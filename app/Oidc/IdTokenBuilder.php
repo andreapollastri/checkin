@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Oidc;
+
+use App\Models\User;
+use Firebase\JWT\JWT;
+use Laravel\Passport\Passport;
+
+/**
+ * Builds and signs ID tokens with Passport's private key.
+ */
+class IdTokenBuilder
+{
+    public function __construct(protected Keys $keys) {}
+
+    /**
+     * @param  list<string>  $scopes
+     */
+    public function build(string $userId, string $clientId, array $scopes, ?string $nonce = null, ?string $accessToken = null): ?string
+    {
+        $user = User::query()->find($userId);
+
+        if ($user === null) {
+            return null;
+        }
+
+        $now = now();
+
+        $claims = array_merge([
+            'iss' => self::issuer(),
+            'aud' => $clientId,
+            'iat' => $now->getTimestamp(),
+            'exp' => $now->add(Passport::tokensExpireIn())->getTimestamp(),
+            'auth_time' => ($user->last_login_at ?? $user->created_at)?->getTimestamp(),
+        ], Claims::for($user, $scopes));
+
+        if ($nonce !== null) {
+            $claims['nonce'] = $nonce;
+        }
+
+        if ($accessToken !== null) {
+            $claims['at_hash'] = $this->accessTokenHash($accessToken);
+        }
+
+        return JWT::encode($claims, $this->keys->privateKey(), Keys::ALGORITHM, $this->keys->kid());
+    }
+
+    /**
+     * The issuer identifier: the application URL, without a trailing slash.
+     */
+    public static function issuer(): string
+    {
+        return rtrim((string) config('app.url'), '/');
+    }
+
+    /**
+     * Left half of the SHA-256 of the access token, base64url encoded (OIDC Core 3.1.3.6).
+     */
+    protected function accessTokenHash(string $accessToken): string
+    {
+        $hash = hash('sha256', $accessToken, true);
+
+        return Keys::base64url(substr($hash, 0, 16));
+    }
+}

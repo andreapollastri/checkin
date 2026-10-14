@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - bootstrap/app.php
+        - config/
+        - database/
+        - routes/
+
+    level: 7
+    excludePaths:
+        # app/Updates is shared verbatim with boogle, hackly and indiestats: keep it identical, change it there first.
+        - app/Updates/*

@@ -1,0 +1,311 @@
+<?php
+
+use App\Enums\ClientAccess;
+use App\Models\Client;
+use App\Models\User;
+use Flux\Flux;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+new class extends Component {
+    public const SECRET_FLASH = 'checkin.client_secret';
+
+    #[Locked]
+    public ?Client $client = null;
+
+    public string $name = '';
+
+    public string $slug = '';
+
+    public string $description = '';
+
+    public string $launchUrl = '';
+
+    public int $sort = 100;
+
+    public string $redirectUris = '';
+
+    public bool $trusted = true;
+
+    public bool $disabled = false;
+
+    public string $access = 'assigned';
+
+    /** @var list<int> */
+    public array $userIds = [];
+
+    /** The freshly generated secret, shown once. */
+    #[Locked]
+    public ?string $plainSecret = null;
+
+    public bool $confirmingDelete = false;
+
+    public bool $confirmingRegenerate = false;
+
+    public function mount(?Client $client = null): void
+    {
+        $this->client = $client?->exists ? $client : null;
+
+        if ($this->client !== null) {
+            $this->name = $this->client->name;
+            $this->slug = (string) $this->client->slug;
+            $this->description = (string) $this->client->description;
+            $this->launchUrl = (string) $this->client->launch_url;
+            $this->sort = $this->client->sort;
+            $this->redirectUris = implode("\n", $this->client->redirect_uris);
+            $this->trusted = $this->client->trusted;
+            $this->disabled = $this->client->revoked;
+            $this->access = $this->client->access->value;
+            $this->userIds = $this->client->users()->pluck('users.id')->all();
+
+            // Shown on this page load only.
+            $secret = session()->pull(self::SECRET_FLASH);
+            $this->plainSecret = is_string($secret) ? $secret : null;
+        }
+    }
+
+    public function rendering($view): void
+    {
+        $view->title($this->client === null ? __('Register application') : $this->client->name);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    #[Computed]
+    public function people(): Collection
+    {
+        return User::query()->orderBy('name')->get(['id', 'name', 'email']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function parsedRedirectUris(): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/\r\n|\r|\n|,/', $this->redirectUris) ?: []))));
+    }
+
+    public function save(): void
+    {
+        $this->redirectUris = implode("\n", $this->parsedRedirectUris());
+
+        $validated = $this->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'slug' => ['nullable', 'string', 'alpha_dash', 'max:64', Rule::unique('oauth_clients', 'slug')->ignore($this->client?->id)],
+            'description' => ['nullable', 'string', 'max:500'],
+            'launchUrl' => ['nullable', 'url:http,https', 'max:500'],
+            'sort' => ['required', 'integer', 'min:0', 'max:65535'],
+            'redirectUris' => ['required', 'string'],
+            'trusted' => ['boolean'],
+            'disabled' => ['boolean'],
+            'access' => ['required', Rule::enum(ClientAccess::class)],
+            'userIds' => ['array'],
+            'userIds.*' => ['integer', Rule::exists('users', 'id')],
+        ]);
+
+        $uris = $this->parsedRedirectUris();
+
+        foreach ($uris as $uri) {
+            if (! filter_var($uri, FILTER_VALIDATE_URL) || ! in_array(parse_url($uri, PHP_URL_SCHEME), ['http', 'https'], true)) {
+                $this->addError('redirectUris', __('":uri" is not a valid http(s) URL.', ['uri' => $uri]));
+
+                return;
+            }
+        }
+
+        $isNew = $this->client === null;
+        $client = $this->client ?? new Client;
+        $plainSecret = null;
+
+        $client->forceFill([
+            'name' => $validated['name'],
+            'slug' => $validated['slug'] ?: Str::slug($validated['name']),
+            'description' => $validated['description'] ?: null,
+            'launch_url' => $validated['launchUrl'] ?: null,
+            'sort' => $validated['sort'],
+            'redirect_uris' => $uris,
+            'trusted' => $validated['trusted'],
+            'revoked' => $validated['disabled'],
+            'access' => ClientAccess::from($validated['access']),
+        ]);
+
+        if ($isNew) {
+            $plainSecret = Str::random(40);
+            $client->forceFill([
+                'secret' => $plainSecret,
+                'provider' => 'users',
+                'grant_types' => ['authorization_code', 'refresh_token'],
+            ]);
+        }
+
+        $client->save();
+        $client->users()->sync($validated['access'] === ClientAccess::Assigned->value ? $validated['userIds'] : []);
+
+        if ($isNew) {
+            session()->flash(self::SECRET_FLASH, $plainSecret);
+            Flux::toast(variant: 'success', text: __(':name was registered. Copy its secret now.', ['name' => $client->name]));
+            $this->redirectRoute('admin.clients.edit', $client, navigate: true);
+
+            return;
+        }
+
+        Flux::toast(variant: 'success', text: __('Changes saved.'));
+        $this->redirectRoute('admin.clients.index', navigate: true);
+    }
+
+    public function regenerateSecret(): void
+    {
+        if ($this->client === null) {
+            return;
+        }
+
+        $plainSecret = Str::random(40);
+        $this->client->forceFill(['secret' => $plainSecret])->save();
+
+        $this->plainSecret = $plainSecret;
+        $this->confirmingRegenerate = false;
+
+        Flux::toast(variant: 'success', text: __('A new secret was generated; the old one no longer works.'));
+    }
+
+    public function deleteClient(): void
+    {
+        if ($this->client === null) {
+            return;
+        }
+
+        $name = $this->client->name;
+        $this->client->delete();
+
+        Flux::toast(variant: 'success', text: __(':name was deleted.', ['name' => $name]));
+
+        $this->redirectRoute('admin.clients.index', navigate: true);
+    }
+
+    public function envSnippet(): string
+    {
+        return 'CHECKIN_URL='.rtrim((string) config('app.url'), '/')."\n"
+            .'CHECKIN_CLIENT_ID='.($this->client?->getKey() ?? '')."\n"
+            .'CHECKIN_CLIENT_SECRET='.($this->plainSecret ?? '');
+    }
+}; ?>
+
+<div class="flex w-full flex-col gap-6">
+    <x-admin.page-header :title="$client === null ? __('Register application') : $client->name" :description="$client === null ? __('An application that signs people in with Checkin.') : ($client->description ?: $client->slug)">
+        <x-slot name="actions">
+            <flux:button :href="route('admin.clients.index')" variant="ghost" icon="arrow-left" wire:navigate>{{ __('Applications') }}</flux:button>
+            @if ($client !== null)
+                <flux:button variant="filled" icon="arrow-path" wire:click="$set('confirmingRegenerate', true)">{{ __('Regenerate secret') }}</flux:button>
+                <flux:button variant="danger" icon="trash" wire:click="$set('confirmingDelete', true)">{{ __('Delete') }}</flux:button>
+            @endif
+        </x-slot>
+    </x-admin.page-header>
+
+    @if ($plainSecret)
+        <flux:callout icon="key" variant="warning" data-test="client-secret">
+            <flux:callout.heading>{{ __('Client secret — copy it now') }}</flux:callout.heading>
+            <flux:callout.text>
+                {{ __('It is stored hashed and will not be shown again. Paste these lines in the application\'s .env:') }}
+                <pre class="mt-3 overflow-x-auto rounded-lg bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">{{ $this->envSnippet() }}</pre>
+            </flux:callout.text>
+        </flux:callout>
+    @endif
+
+    @if ($client !== null)
+        <div class="grid gap-4 sm:grid-cols-2">
+            <flux:input :value="$client->getKey()" :label="__('Client ID')" readonly copyable class="font-mono" />
+            <flux:input :value="rtrim((string) config('app.url'), '/').'/.well-known/openid-configuration'" :label="__('Discovery URL')" readonly copyable />
+        </div>
+    @endif
+
+    <form wire:submit="save" class="grid gap-8 lg:grid-cols-3">
+        <div class="flex flex-col gap-6 lg:col-span-2">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input wire:model="name" :label="__('Name')" required autofocus />
+                <flux:input wire:model="slug" :label="__('Slug')" :description="__('Derived from the name when empty.')" />
+                <div class="sm:col-span-2">
+                    <flux:textarea wire:model="description" :label="__('Description')" rows="2" :description="__('Shown on the consent screen and on the launcher.')" />
+                </div>
+                <div class="sm:col-span-2">
+                    <flux:input wire:model="launchUrl" :label="__('Launch URL')" type="url" placeholder="https://app.example.com/auth/checkin/redirect" :description="__('Opened from the launcher. With the checkin-client package, the app\'s /auth/checkin/redirect signs the person straight in.')" />
+                </div>
+                <div class="sm:col-span-2">
+                    <flux:textarea wire:model="redirectUris" :label="__('Redirect URIs')" rows="3" placeholder="https://app.example.com/auth/checkin/callback" :description="__('One per line, exact matches only. With the checkin-client package: {app url}/auth/checkin/callback.')" required />
+                </div>
+                <flux:input wire:model="sort" :label="__('Sort')" type="number" min="0" :description="__('Lower comes first on the launcher.')" />
+            </div>
+
+            <flux:separator />
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:switch wire:model="trusted" :label="__('Trusted (first-party)')" :description="__('Skips the consent screen. Keep on for your own applications.')" />
+                <flux:switch wire:model="disabled" :label="__('Disabled')" :description="__('Nobody can sign in to a disabled application.')" />
+            </div>
+
+            <div class="flex items-center gap-3">
+                <flux:button type="submit" variant="primary" data-test="save-client">{{ $client === null ? __('Register application') : __('Save') }}</flux:button>
+                <flux:button :href="route('admin.clients.index')" variant="ghost" wire:navigate>{{ __('Cancel') }}</flux:button>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+            <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
+                <flux:radio.group wire:model.live="access" :label="__('Who can sign in')">
+                    @foreach (ClientAccess::cases() as $case)
+                        <flux:radio :value="$case->value" :label="$case->label()" :description="$case->description()" />
+                    @endforeach
+                </flux:radio.group>
+
+                @if ($access === ClientAccess::Assigned->value)
+                    <div class="mt-5">
+                        <flux:heading size="sm">{{ __('Assigned people') }}</flux:heading>
+                        <div class="mt-3 max-h-80 overflow-y-auto">
+                            @if ($this->people->isEmpty())
+                                <flux:text class="text-xs">{{ __('No people yet.') }}</flux:text>
+                            @else
+                                <flux:checkbox.group wire:model="userIds">
+                                    @foreach ($this->people as $person)
+                                        <flux:checkbox :value="$person->id" :label="$person->name" :description="$person->email" />
+                                    @endforeach
+                                </flux:checkbox.group>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </form>
+
+    @if ($client !== null)
+        <flux:modal name="regenerate-secret" wire:model="confirmingRegenerate" class="max-w-md md:min-w-md">
+            <div class="space-y-6">
+                <div class="space-y-2">
+                    <flux:heading size="lg">{{ __('Regenerate the secret?') }}</flux:heading>
+                    <flux:text>{{ __('The current secret stops working immediately: update the application\'s CHECKIN_CLIENT_SECRET right after.') }}</flux:text>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <flux:button variant="outline" wire:click="$set('confirmingRegenerate', false)">{{ __('Cancel') }}</flux:button>
+                    <flux:button variant="primary" wire:click="regenerateSecret" data-test="confirm-regenerate">{{ __('Regenerate') }}</flux:button>
+                </div>
+            </div>
+        </flux:modal>
+
+        <flux:modal name="delete-client" wire:model="confirmingDelete" class="max-w-md md:min-w-md">
+            <div class="space-y-6">
+                <div class="space-y-2">
+                    <flux:heading size="lg">{{ __('Delete :name', ['name' => $client->name]) }}</flux:heading>
+                    <flux:text>{{ __('Its tokens and assignments are removed; people can no longer sign in to it with Checkin.') }}</flux:text>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <flux:button variant="outline" wire:click="$set('confirmingDelete', false)">{{ __('Cancel') }}</flux:button>
+                    <flux:button variant="danger" wire:click="deleteClient" data-test="confirm-delete-client">{{ __('Delete') }}</flux:button>
+                </div>
+            </div>
+        </flux:modal>
+    @endif
+</div>

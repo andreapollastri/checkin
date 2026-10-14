@@ -1,0 +1,277 @@
+# Checkin
+
+[![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/)
+[![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9)](https://livewire.laravel.com/)
+[![License](https://img.shields.io/badge/License-MIT-005f73)](LICENSE)
+
+> **The identity portal behind `iam.ap.it`** — one account, protected by passkeys, security keys and TOTP, that signs you in to every application through OpenID Connect.
+
+Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** (on top of Laravel Passport) with a **launcher** for people and an **administration** area for administrators, all in one Livewire + Flux interface. It keeps itself up to date like the other `ap.it` applications. Applications integrate it with the companion package [`andreapollastri/checkin-client`](https://github.com/andreapollastri/checkin-client) — a "Continue with Checkin" button next to their native login — or with any standard OpenID Connect client.
+
+---
+
+## Contents
+
+- [What you get](#what-you-get)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Local setup](#local-setup)
+- [Registering an application](#registering-an-application)
+- [Who can sign in where](#who-can-sign-in-where)
+- [OpenID Connect endpoints](#openid-connect-endpoints)
+- [Administration](#administration)
+- [Updates](#updates)
+- [Artisan commands](#artisan-commands)
+- [Configuration](#configuration)
+- [Production](#production)
+- [Testing](#testing)
+- [Documentation](#documentation)
+- [License](#license)
+
+---
+
+## What you get
+
+| Area | Details |
+| :--- | :--- |
+| **Sign-in** | E-mail + password, **passkeys / security keys** (WebAuthn: Touch ID, Face ID, iCloud Keychain, YubiKey…), **TOTP two-factor** with recovery codes, password reset, e-mail verification, password confirmation for sensitive actions — all via Laravel Fortify |
+| **Single sign-on** | OAuth 2.0 Authorization Code with **PKCE** and **OpenID Connect**: discovery, RS256 ID tokens with `nonce`/`at_hash`, JWKS, UserInfo, RP-initiated logout |
+| **Access control** | Each application is *open to everyone* or *restricted to assigned people*; people can be suspended; first-party ("trusted") apps skip the consent screen |
+| **Launcher** | `/dashboard` lists the applications a person may open and nudges them to add a second factor |
+| **Administration** | `/admin`, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access), access log, overview, updates |
+| **Audit** | Every sign-in, failure, lockout, passkey/2FA change, token issued and access denied lands in `access_logs` |
+| **Updates** | Self-updating from the GitHub releases (stable) or `main` (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats |
+
+---
+
+## Architecture
+
+```
+                      ┌─────────────────────────── Checkin (this app) ───────────────────────────┐
+                      │                                                                           │
+  Browser ──────────▶ │  Fortify ── login / passkeys / 2FA ── session (web guard)                 │
+                      │      │                                                                    │
+                      │      ▼                                                                    │
+  App ◀── code ────── │  /oauth/authorize ── EnsureUserMayUseClient ── Passport AuthorizationCtl  │
+  App ──── code ────▶ │  /oauth/token ──── App\Oidc\AuthCodeGrant (nonce) ── IdTokenResponse      │
+  App ◀── tokens ──── │                     access_token (Passport JWT) + id_token (RS256)        │
+  App ──── bearer ──▶ │  /oauth/userinfo ── auth:api (Passport guard) ── Claims                   │
+  App ─────────────▶  │  /.well-known/openid-configuration · /oauth/jwks · /oauth/logout          │
+                      │                                                                           │
+                      │  Livewire /admin ── People · Applications · Access log · Updates          │
+                      └───────────────────────────────────────────────────────────────────────────┘
+```
+
+- **`app/Oidc/`** — the OpenID Connect layer over Passport: a nonce-aware authorization code grant, the ID token response, claims, keys (JWKS/kid from Passport's RSA key).
+- **`app/Http/Controllers/Oidc/`** — discovery, JWKS, UserInfo and end-session endpoints.
+- **`app/Http/Middleware/EnsureUserMayUseClient`** — the access check on `/oauth/authorize`.
+- **`routes/oauth.php`** — Passport's routes, declared by hand (`Passport::ignoreRoutes()`) so the middleware can sit on them; loaded without the `web` group.
+- **`app/Models/Client`** — Passport's client plus `slug`, `description`, `launch_url`, `trusted`, `access`, `sort` and the people assigned.
+- **`resources/views/pages/admin/`** — the administration pages (Livewire 4 single-file components, Flux UI).
+- **`app/Updates/`** — the self-updater (`app:update`).
+
+Read [docs/architecture.md](docs/architecture.md) for the full picture and the reasons behind the choices (why OIDC and not SAML, why Passport, how the nonce travels).
+
+---
+
+## Requirements
+
+- PHP 8.3+ with `openssl`
+- A database (SQLite is fine locally; MySQL/PostgreSQL in production)
+- Node 20+ to build the assets
+- **HTTPS**, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: `herd secure checkin`.
+
+---
+
+## Local setup
+
+```bash
+git clone … checkin && cd checkin
+composer install
+cp .env.example .env            # then set CHECKIN_ADMIN_EMAIL / CHECKIN_ADMIN_PASSWORD
+php artisan key:generate
+php artisan passport:keys       # RSA key pair in storage/ (git-ignored)
+php artisan migrate
+php artisan db:seed             # first administrator + the local applications (non-production only)
+npm install && npm run build
+herd secure checkin             # https://checkin.test
+```
+
+Sign in at `https://checkin.test/login`, open **Security** and add a passkey (or a security key) and/or TOTP, then find **Administration** in the sidebar.
+
+`db:seed` registers four local applications — **Studio, Hackly, Boogle, IndieStats** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks, and assigns them to the administrator. It prints the `CHECKIN_*` lines to paste in each project's `.env`. Re-running the seeder is safe.
+
+---
+
+## Registering an application
+
+From **Administration → Applications → Register application** or the command line:
+
+```bash
+php artisan checkin:client "Boogle" \
+    --redirect=https://boogle.app/auth/checkin/callback \
+    --launch=https://boogle.app/auth/checkin/redirect \
+    --everyone        # optional: otherwise only assigned people may sign in
+```
+
+Both print the three values the application needs:
+
+```dotenv
+CHECKIN_URL=https://iam.ap.it
+CHECKIN_CLIENT_ID=…
+CHECKIN_CLIENT_SECRET=…   # shown once, stored hashed
+```
+
+Then, in the application:
+
+```bash
+composer require andreapollastri/checkin-client
+php artisan checkin:install && php artisan migrate
+```
+
+and drop `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel. See [docs/integration.md](docs/integration.md) for the four first-party projects and for third-party OIDC clients (Grafana, Portainer, …).
+
+**Redirect URIs** must match exactly (scheme, host, port, path). The **launch URL** is what the launcher opens — with the client package, the app's `/auth/checkin/redirect`, which signs the person straight in.
+
+---
+
+## Who can sign in where
+
+| Setting | Effect |
+| :--- | :--- |
+| Application **access = Everyone** | Any active Checkin account signs in |
+| Application **access = Assigned people only** | Only the people listed on the application (or on the person's page) |
+| Application **trusted** | No consent screen (first-party). Untrusted apps ask once, then remember |
+| Application **disabled** | Nobody; the app receives `invalid_client` |
+| Person **suspended** | Nobody signs in with that account, anywhere; existing sessions keep working until they expire |
+| Person **role = Administrator** | Access to `/admin` |
+
+A refused person sees a friendly "You cannot use X" page (logged as *App access denied*) with a way back to the app, which receives the standard `error=access_denied` redirect.
+
+---
+
+## OpenID Connect endpoints
+
+| Endpoint | Path |
+| :--- | :--- |
+| Discovery | `GET /.well-known/openid-configuration` |
+| Authorization | `GET /oauth/authorize` (`response_type=code`, PKCE `S256`, `nonce` supported) |
+| Token | `POST /oauth/token` (`authorization_code`, `refresh_token`, `client_credentials`; `client_secret_post`, `client_secret_basic` or public + PKCE) |
+| UserInfo | `GET|POST /oauth/userinfo` (Bearer access token with `openid` scope) |
+| JWKS | `GET /oauth/jwks` |
+| End session | `GET|POST /oauth/logout` (`id_token_hint`, `client_id`, `post_logout_redirect_uri`, `state`) |
+
+Scopes and claims:
+
+| Scope | Claims |
+| :--- | :--- |
+| `openid` | `sub` (the person's UUID, stable for life) |
+| `profile` | `name`, `preferred_username`, `updated_at`, `amr` (`pwd`, `otp`, `hwk`) |
+| `email` | `email`, `email_verified` |
+
+ID tokens are signed with Passport's RSA private key (`RS256`, `kid` = RFC 7638 thumbprint) and carry `iss`, `aud`, `iat`, `exp`, `auth_time`, `nonce`, `at_hash`. Access tokens last 1 hour, refresh tokens 14 days. Full reference: [docs/oidc.md](docs/oidc.md).
+
+---
+
+## Administration
+
+Administrators (`role = admin`) get an **Administration** group in the sidebar; there is no separate login or UI. Everything is Livewire + Flux, like the rest of Checkin.
+
+- **Overview** — people, applications, sign-ins (7 days), failures (24 h), people without a second factor, latest activity, update available.
+- **People** — search and filters, create (with a password, or leave it empty to e-mail an invitation link), edit role/username, mark the e-mail verified, suspend, assign applications, 2FA/passkey status and last sign-in, resend a password link, delete.
+- **Applications** — register, edit redirect URIs, trusted/disabled flags, access mode and assigned people, copy the client id, regenerate the secret (shown once, with the `.env` lines to paste).
+- **Access log** — filter by event, person, application, e-mail or IP; refreshes every minute.
+- **Updates** — see below.
+
+---
+
+## Updates
+
+Checkin keeps itself up to date exactly like Boogle, Hackly and IndieStats (`app/Updates` is the same code). Administrators find **Updates** in the sidebar: the installed release, the newest one, **Check now**, **Update to …** and **Force update**, the channel and the nightly update.
+
+- **Channels**: *Stable* installs the release tags (`1.2.3`; `v1.2.3` and `1.2` are accepted too) and nothing in between; *Beta* follows the head of `main`.
+- **Never backwards**: a build is installed only when it contains the installed one.
+- **Every night** at `APP_UPDATE_TIME` (04:00 by default) while automatic updates are on; an update asked for on the page starts within a minute (`app:update pending` runs every minute). Both run from the scheduler: `* * * * * php artisan schedule:run` is required.
+- **Safe**: each update backs up the database, installs the build, runs `composer install --no-dev`, builds the assets when the release does not carry `public/build`, migrates, rebuilds the caches, restarts the queue workers and checks that Checkin boots. If a step fails, the previous code and the database come back. The log of the last run is on the page and in `storage/app/updates/update.log`.
+- Works for a git checkout (updated in place, maintenance mode for a moment) and for a `releases/` + `current` + `shared/` deploy (Cipi, Deployer: a new release is built next to the running one, then `current` switches).
+- Off in local environments (`APP_UPDATES=false` or `APP_ENV` not `production`): update with git.
+
+```bash
+php artisan app:update status          # what the last check and the last run said (JSON)
+php artisan app:update check           # what the channel would install
+php artisan app:update apply [--force] # update now (--auto: only while automatic updates are on)
+php artisan app:update channel stable  # or beta
+php artisan app:update auto off        # or on
+```
+
+The `VERSION` file at the root is the installed version and must match the release tag.
+
+---
+
+## Artisan commands
+
+| Command | Role |
+| :--- | :--- |
+| `checkin:admin {email?} [--name] [--password]` | Create an administrator or promote an existing person (also lifts a suspension) |
+| `checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--description=…]` | Register an application and print its credentials |
+| `passport:keys` | Generate the RSA key pair (first install) |
+| `app:update …` | Self-update (see [Updates](#updates)) |
+| `passport:purge` | Remove revoked and expired tokens and codes (scheduled daily) |
+| `db:seed` | First administrator from `.env` + local applications (never in production) |
+
+---
+
+## Configuration
+
+| Variable | Default | Role |
+| :--- | :--- | :--- |
+| `APP_URL` | `https://checkin.test` | Also the OIDC **issuer** and the passkey relying-party id: must be the public HTTPS origin |
+| `CHECKIN_REGISTRATION` | `false` | Allow self-registration from the login page (invite-only otherwise) |
+| `CHECKIN_ADMIN_NAME/EMAIL/PASSWORD` | — | First administrator, created by `db:seed` |
+| `APP_UPDATES`, `APP_UPDATE_CHANNEL`, `APP_UPDATE_AUTO`, `APP_UPDATE_TIME`, `APP_UPDATE_BACKUP`, `APP_UPDATE_COMPOSER` | on in production, `stable`, on, `04:00`, on, from `PATH` | The self-updater |
+| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY` | Set explicitly before rotating `APP_KEY`, or every passkey stops matching |
+| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | files in `storage/` | Keys via environment instead of files |
+| `MAIL_*` | — | Invitations, password resets and e-mail verification need a working mailer |
+
+Token lifetimes and scopes live in `App\Providers\AppServiceProvider::configurePassport()`; Fortify features in `config/fortify.php`.
+
+---
+
+## Production
+
+1. Serve the app over HTTPS at `https://iam.ap.it`, `APP_URL=https://iam.ap.it`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`.
+2. `php artisan passport:keys` once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).
+3. `php artisan migrate --force`, then `php artisan checkin:admin you@ap.it` and add a passkey immediately.
+4. `php artisan checkin:client …` for each application; set the application's `CHECKIN_*`.
+5. Add the cron entry for the scheduler (`passport:purge` and the updater run from it); configure the mailer; keep `storage/` out of git and out of the web root.
+6. Optional hardening: rate limits (`login`, `two-factor`, `passkeys`, `oauth-token`) are in the providers; put fail2ban on the access log if you like.
+
+Details and a checklist: [docs/deployment.md](docs/deployment.md).
+
+---
+
+## Testing
+
+```bash
+composer test     # pint --test, phpstan, pest
+```
+
+The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, `at_hash`, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, access log, overview, updates), the access log and the Artisan commands. Keys are generated in memory per test process.
+
+---
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md) — components, decisions, how a sign-in travels
+- [docs/oidc.md](docs/oidc.md) — endpoint and claim reference, token formats, errors
+- [docs/integration.md](docs/integration.md) — the four first-party apps, Filament panels, any OIDC client
+- [docs/administration.md](docs/administration.md) — day-to-day: people, applications, access log
+- [docs/deployment.md](docs/deployment.md) — going live on iam.ap.it
+- [docs/security.md](docs/security.md) — threat model and the controls in place
+
+---
+
+## License
+
+MIT © [Andrea Pollastri](https://andreapollastri.net)

@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
+use App\Models\Client;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * On /oauth/authorize: the signed-in person must be allowed to use the application.
+ * Guests pass through (Passport sends them to the login page and back).
+ */
+class EnsureUserMayUseClient
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+        $clientId = $request->query('client_id');
+
+        if ($user === null || ! is_string($clientId) || $clientId === '') {
+            return $next($request);
+        }
+
+        $client = Client::query()->find($clientId);
+
+        // Unknown or disabled applications get Passport's own "invalid_client" answer.
+        if ($client === null || $client->revoked) {
+            return $next($request);
+        }
+
+        if (! $user->canAccessClient($client)) {
+            AccessLog::record(AccessEvent::AppDenied, $user, $client, ['reason' => $user->isSuspended() ? 'suspended' : 'not_assigned']);
+
+            return response()->view('pages.oauth.denied', [
+                'client' => $client,
+                'user' => $user,
+                'redirectUri' => $this->redirectUriFor($request, $client),
+            ], 403);
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * A safe "Back to the app" link: the error redirect the OAuth client expects, when valid.
+     */
+    protected function redirectUriFor(Request $request, Client $client): ?string
+    {
+        $redirectUri = $request->query('redirect_uri');
+
+        if (! is_string($redirectUri) || ! in_array($redirectUri, $client->redirect_uris, true)) {
+            return null;
+        }
+
+        $query = http_build_query(array_filter([
+            'error' => 'access_denied',
+            'error_description' => 'You do not have access to '.$client->name.'.',
+            'state' => $request->query('state'),
+        ]), '', '&', PHP_QUERY_RFC3986);
+
+        return $redirectUri.(str_contains($redirectUri, '?') ? '&' : '?').$query;
+    }
+}
