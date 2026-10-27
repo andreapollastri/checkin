@@ -33,6 +33,10 @@ Passport provides clients, authorization codes, access/refresh tokens, PKCE, sco
 
 `App\Providers\PassportServiceProvider` extends Passport's provider to build the custom grant; `composer.json` disables Passport's auto-discovery so only this provider registers.
 
+### External identities as a door, not as accounts
+
+Sign-in with Google, GitHub and Microsoft (Laravel Socialite + `socialiteproviders/microsoft`) is optional and enabled per provider by its credentials. An external identity is a *connection* to an existing person (`social_accounts`), never a source of new accounts, and it stands in for the password only: `SocialLoginController` hands people with TOTP to Fortify's two-factor challenge exactly like `RedirectIfTwoFactorAuthenticatable` does, then answers with Fortify's `LoginResponse`, so the intended `/oauth/authorize` URL survives. Applications see no difference. Details and the reasoning in [social-login.md](social-login.md).
+
 ### Routes declared by hand
 
 `Passport::ignoreRoutes()` and `routes/oauth.php` re-declare the four Passport routes we use (`token`, `authorize` GET/POST/DELETE) so `EnsureUserMayUseClient` can protect `/oauth/authorize`, and add the OIDC endpoints. The file is loaded **without** the `web` group (see `bootstrap/app.php`): the token, JWKS, discovery and UserInfo endpoints stay stateless; the browser-facing ones add `web` explicitly. `/oauth/logout` is excluded from CSRF because applications POST to it from another origin.
@@ -54,7 +58,7 @@ Consent is skipped for trusted applications (`Client::skipsAuthorization()`); Pa
 ## How a sign-in travels
 
 1. The person clicks **Continue with Checkin** in an app; the client package stores `state`, `nonce` and a PKCE verifier in the app's session and redirects to `/oauth/authorize?...&code_challenge=…&nonce=…`.
-2. Not signed in at Checkin? Fortify's login (password, passkey or security key; then TOTP if enabled) and back.
+2. Not signed in at Checkin? Fortify's login (password, passkey or security key, or a connected Google/GitHub/Microsoft account; then TOTP if enabled) and back.
 3. `EnsureUserMayUseClient` checks the person may use the app. Passport validates the request; `AuthCodeGrant` keeps the nonce.
 4. Trusted app (or prior consent) → an authorization code (encrypted JSON carrying client, user, scopes, PKCE challenge, nonce) is sent to the app's redirect URI with the `state`.
 5. The app posts the code and the PKCE verifier (plus its secret) to `/oauth/token`. `AuthCodeGrant` verifies, issues the access and refresh tokens, and `IdTokenResponse` adds an RS256 ID token with `sub` = the person's UUID, the nonce, `auth_time` (last login) and `at_hash`.
@@ -67,6 +71,7 @@ Consent is skipped for trusted applications (`Client::skipsAuthorization()`); Pa
 | :--- | :--- |
 | `users` | starter-kit columns + `uuid` (public `sub`), `role` (`admin`/`user`), `username`, `last_login_at`, `suspended_at`, Fortify 2FA columns |
 | `passkeys` | `laravel/passkeys` credentials (one row per passkey or security key) |
+| `social_accounts` | Google/GitHub/Microsoft identities connected to a person: `provider`, `provider_id` (unique together), profile copy, `last_used_at`; no tokens |
 | `oauth_clients` | Passport + `slug`, `description`, `launch_url`, `trusted`, `access` (`everyone`/`assigned`), `sort` |
 | `client_user` | people assigned to restricted applications |
 | `oauth_auth_codes`, `oauth_access_tokens`, `oauth_refresh_tokens` | Passport |

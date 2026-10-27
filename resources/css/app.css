@@ -64,3 +64,18 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+@keyframes auth-artwork-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(4%, -3%, 0) scale(1.08); }
+}
+
+.auth-artwork-drift {
+    animation: auth-artwork-drift 24s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-artwork-drift {
+        animation: none;
+    }
+}

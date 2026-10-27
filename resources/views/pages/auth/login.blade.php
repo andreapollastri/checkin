@@ -5,7 +5,12 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <x-passkey-verify />
+        <div class="flex flex-col gap-2">
+            {{-- With Google, GitHub or Microsoft enabled, their buttons follow the passkey one and draw the separator. --}}
+            <x-passkey-verify :separator="\App\Enums\SocialProvider::enabled() === [] ? __('Or continue with email') : null" />
+
+            <x-social-login />
+        </div>
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf

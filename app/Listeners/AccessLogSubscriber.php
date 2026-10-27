@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Enums\AccessEvent;
+use App\Http\Controllers\Auth\SocialLoginController;
 use App\Models\AccessLog;
 use App\Models\Client;
 use App\Models\User;
@@ -54,8 +55,24 @@ class AccessLogSubscriber
 
         AccessLog::record(AccessEvent::Login, $event->user, context: array_filter([
             'remember' => $event->remember ?: null,
-            'method' => request()->routeIs('passkey.login') ? 'passkey' : 'password',
+            'method' => $this->loginMethod(),
         ]));
+    }
+
+    /**
+     * "passkey", "password", or the provider ("google", "github", "microsoft") when the
+     * sign-in started there, including when it ends at the two-factor challenge.
+     */
+    private function loginMethod(): string
+    {
+        $request = request();
+        $via = $request->hasSession() ? $request->session()->pull(SocialLoginController::VIA) : null;
+
+        return match (true) {
+            $request->routeIs('passkey.login') => 'passkey',
+            is_string($via) && $request->routeIs('social.callback', 'two-factor.login.store') => $via,
+            default => 'password',
+        };
     }
 
     public function onLogout(Logout $event): void

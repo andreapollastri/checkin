@@ -87,6 +87,16 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         return $this->hasMany(AccessLog::class);
     }
 
+    /**
+     * Google, GitHub or Microsoft identities connected to the account.
+     *
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

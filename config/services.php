@@ -35,4 +35,35 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-in with Google, GitHub and Microsoft (Laravel Socialite)
+    |--------------------------------------------------------------------------
+    |
+    | A provider shows up on the login page only when its client id and secret
+    | are set. Register the callback URL APP_URL/auth/{provider}/callback with
+    | each provider. See docs/social-login.md.
+    |
+    */
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => '/auth/google/callback',
+    ],
+
+    'github' => [
+        'client_id' => env('GITHUB_CLIENT_ID'),
+        'client_secret' => env('GITHUB_CLIENT_SECRET'),
+        'redirect' => '/auth/github/callback',
+    ],
+
+    'microsoft' => [
+        'client_id' => env('MICROSOFT_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_CLIENT_SECRET'),
+        'redirect' => '/auth/microsoft/callback',
+        // "common" (work and personal accounts), "organizations", "consumers" or a tenant id.
+        'tenant' => env('MICROSOFT_TENANT', 'common'),
+    ],
+
 ];

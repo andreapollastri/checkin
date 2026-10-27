@@ -30,4 +30,23 @@ return [
         'password' => env('CHECKIN_ADMIN_PASSWORD'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-in with Google, GitHub and Microsoft
+    |--------------------------------------------------------------------------
+    |
+    | Providers are enabled by their credentials in config/services.php. They
+    | never create accounts: an external identity signs in only once it is
+    | connected to an existing person, from Security settings.
+    |
+    | With link_by_email, the first sign-in with Google or GitHub also connects
+    | the identity to the account with the same e-mail, when the provider has
+    | verified that address. Microsoft is never matched by e-mail.
+    |
+    */
+
+    'social' => [
+        'link_by_email' => (bool) env('CHECKIN_SOCIAL_LINK_BY_EMAIL', false),
+    ],
+
 ];

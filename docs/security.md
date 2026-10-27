@@ -5,7 +5,8 @@
 - Passwords: bcrypt (12 rounds), Laravel's `Password::defaults()` in production (12+ chars, mixed case, numbers, symbols, not in known breaches).
 - Passkeys / security keys: WebAuthn via `laravel/passkeys`, bound to `APP_URL`'s host, user handle derived from `PASSKEYS_USER_HANDLE_SECRET`. Registration requires password confirmation.
 - TOTP: Fortify, confirmed on enrolment, recovery codes, password confirmation to enable/disable.
-- Rate limits: 5 logins/min per e-mail+IP, 5 two-factor attempts/min, 10 passkey ceremonies/min, 120 token requests/min per IP.
+- Google / GitHub / Microsoft (optional, Socialite): only identities connected to an existing account sign in (no account creation); `state` checked on every callback; TOTP still required; no provider token stored; e-mail matching off by default and never for Microsoft. See [social-login.md](social-login.md).
+- Rate limits: 5 logins/min per e-mail+IP, 5 two-factor attempts/min, 10 passkey ceremonies/min, 20 social sign-in requests/min per IP, 120 token requests/min per IP.
 - Session regenerated at login; `AuthenticateSession` on the admin panel; secure/HttpOnly cookies in production.
 
 ## Single sign-on

@@ -13,6 +13,8 @@ enum AccessEvent: string
     case PasskeyRegistered = 'passkey_registered';
     case PasskeyDeleted = 'passkey_deleted';
     case PasswordReset = 'password_reset';
+    case SocialConnected = 'social_connected';
+    case SocialDisconnected = 'social_disconnected';
     case AppAuthorized = 'app_authorized';
     case AppDenied = 'app_denied';
     case TokenIssued = 'token_issued';
@@ -29,6 +31,8 @@ enum AccessEvent: string
             self::PasskeyRegistered => 'Passkey added',
             self::PasskeyDeleted => 'Passkey removed',
             self::PasswordReset => 'Password reset',
+            self::SocialConnected => 'Account connected',
+            self::SocialDisconnected => 'Account disconnected',
             self::AppAuthorized => 'App authorized',
             self::AppDenied => 'App access denied',
             self::TokenIssued => 'Token issued',
@@ -41,7 +45,7 @@ enum AccessEvent: string
         return match ($this) {
             self::Login, self::TokenIssued, self::AppAuthorized => 'emerald',
             self::Failed, self::Lockout, self::AppDenied => 'red',
-            self::TwoFactorDisabled, self::PasskeyDeleted => 'amber',
+            self::TwoFactorDisabled, self::PasskeyDeleted, self::SocialDisconnected => 'amber',
             default => 'zinc',
         };
     }

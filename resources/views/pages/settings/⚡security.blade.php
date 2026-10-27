@@ -1,6 +1,9 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Enums\AccessEvent;
+use App\Enums\SocialProvider;
+use App\Models\AccessLog;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +43,10 @@ new #[Title('Security settings')] class extends Component {
     #[Locked]
     public string $deletingPasskeyName = '';
 
+    /** Google, GitHub, Microsoft: those enabled, with the identity connected to this account if any. */
+    #[Locked]
+    public array $socialAccounts = [];
+
     /**
      * Mount the component.
      */
@@ -61,6 +68,8 @@ new #[Title('Security settings')] class extends Component {
         if ($this->canManagePasskeys) {
             $this->loadPasskeys();
         }
+
+        $this->loadSocialAccounts();
     }
 
     /**
@@ -144,6 +153,42 @@ new #[Title('Security settings')] class extends Component {
         $this->showDeleteModal = false;
         $this->deletingPasskeyId = null;
         $this->deletingPasskeyName = '';
+    }
+
+    /**
+     * Load the enabled providers and the identities connected to them.
+     */
+    public function loadSocialAccounts(): void
+    {
+        $connected = auth()->user()->socialAccounts()->get()->keyBy(fn ($account) => $account->provider->value);
+
+        $this->socialAccounts = collect(SocialProvider::enabled())
+            ->map(fn (SocialProvider $provider) => [
+                'provider' => $provider->value,
+                'label' => $provider->label(),
+                'account' => ($account = $connected->get($provider->value)) ? [
+                    'name' => $account->displayName(),
+                    'connected_at_diff' => $account->created_at->diffForHumans(),
+                    'last_used_at_diff' => $account->last_used_at?->diffForHumans(),
+                ] : null,
+            ])
+            ->all();
+    }
+
+    /**
+     * Disconnect a provider: it can no longer be used to sign in to this account.
+     */
+    public function disconnectSocialAccount(string $provider): void
+    {
+        $provider = SocialProvider::from($provider);
+
+        if (auth()->user()->socialAccounts()->where('provider', $provider->value)->delete() > 0) {
+            AccessLog::record(AccessEvent::SocialDisconnected, auth()->user(), context: ['provider' => $provider->value]);
+
+            Flux::toast(variant: 'success', text: __(':provider disconnected.', ['provider' => $provider->label()]));
+        }
+
+        $this->loadSocialAccounts();
     }
 
     /**
@@ -303,6 +348,60 @@ new #[Title('Security settings')] class extends Component {
                     </div>
 
                     <x-passkey-registration />
+                </div>
+            </section>
+        @endif
+        @if ($socialAccounts !== [])
+            <section class="mt-12">
+                <flux:heading>{{ __('Connected accounts') }}</flux:heading>
+                <flux:subheading>{{ __('Sign in with Google, GitHub or Microsoft instead of your password. Two-factor authentication still applies.') }}</flux:subheading>
+
+                <div class="mt-6 flex flex-col w-full mx-auto space-y-4 text-sm">
+                    @if (session('social.error'))
+                        <flux:callout variant="danger" icon="exclamation-triangle" :text="session('social.error')" />
+                    @elseif (session('social.status'))
+                        <flux:callout variant="success" icon="check-circle" :text="session('social.status')" />
+                    @endif
+
+                    <div class="border rounded-lg border-zinc-200 dark:border-zinc-700 overflow-hidden">
+                        @foreach ($socialAccounts as $social)
+                            <div class="flex items-center justify-between gap-4 p-4 {{ ! $loop->last ? 'border-b border-zinc-200 dark:border-zinc-700' : '' }}" data-test="social-account-{{ $social['provider'] }}">
+                                <div class="flex min-w-0 items-center gap-4">
+                                    <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800">
+                                        <x-social-icon :provider="\App\Enums\SocialProvider::from($social['provider'])" class="size-5" />
+                                    </div>
+                                    <div class="min-w-0 space-y-1">
+                                        <p class="font-medium tracking-tight">{{ $social['label'] }}</p>
+                                        <p class="truncate text-zinc-500 dark:text-zinc-400 text-xs">
+                                            @if ($social['account'])
+                                                {{ $social['account']['name'] }}
+                                                <span class="opacity-50 mx-1">/</span>
+                                                {{ $social['account']['last_used_at_diff'] ? __('Last used :time', ['time' => $social['account']['last_used_at_diff']]) : __('Connected :time', ['time' => $social['account']['connected_at_diff']]) }}
+                                            @else
+                                                {{ __('Not connected') }}
+                                            @endif
+                                        </p>
+                                    </div>
+                                </div>
+
+                                @if ($social['account'])
+                                    <flux:button
+                                        variant="ghost"
+                                        size="sm"
+                                        wire:click="disconnectSocialAccount('{{ $social['provider'] }}')"
+                                        wire:confirm="{{ __('Disconnect :provider? You will no longer be able to use it to sign in.', ['provider' => $social['label']]) }}"
+                                        class="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
+                                    >
+                                        {{ __('Disconnect') }}
+                                    </flux:button>
+                                @else
+                                    <flux:button variant="outline" size="sm" :href="route('social.link', $social['provider'])">
+                                        {{ __('Connect') }}
+                                    </flux:button>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             </section>
         @endif

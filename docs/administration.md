@@ -7,6 +7,7 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 - **Add person** — name, e-mail, optional username, role. Leave the password empty to send an **invitation**: the person receives a link to choose their password (Fortify's reset flow). Tick *E-mail verified* when you trust the address, otherwise they must confirm it first.
 - **Second factor** — the list shows 2FA (TOTP) and the number of passkeys. Checkin cannot enrol a passkey for someone: ask them to open *Security* after their first sign-in. The overview counts people without any second factor.
 - **Suspend** — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions). Delete the person to revoke everything at once.
+- **Connected accounts** — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see [social-login.md](social-login.md)). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 - **Assigned applications** — the restricted applications this person may use. Applications open to everyone are not listed here.
 - **Send password link** — re-sends the reset e-mail.
 - You cannot suspend or demote yourself.
@@ -23,7 +24,8 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 
 | Event | Source |
 | :--- | :--- |
-| Signed in / Signed out | Laravel auth events (method: password or passkey) |
+| Signed in / Signed out | Laravel auth events (method: password, passkey, google, github or microsoft) |
+| Account connected / disconnected | A Google, GitHub or Microsoft identity connected to or removed from a person |
 | Failed sign-in / Locked out | wrong credentials / rate limit |
 | 2FA enabled / disabled, Passkey added / removed | Fortify and Passkeys events |
 | Password reset | Fortify |

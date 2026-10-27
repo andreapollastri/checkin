@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\AccessEvent;
 use App\Enums\ClientAccess;
 use App\Enums\UserRole;
+use App\Models\AccessLog;
 use App\Models\Client;
+use App\Models\SocialAccount;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -128,6 +131,37 @@ new class extends Component {
         $this->redirectRoute('admin.users.index', navigate: true);
     }
 
+    /**
+     * Google, GitHub or Microsoft identities connected to this person.
+     *
+     * @return Collection<int, SocialAccount>
+     */
+    #[Computed]
+    public function socialAccounts(): Collection
+    {
+        return $this->user?->socialAccounts()->orderBy('provider')->get() ?? new Collection;
+    }
+
+    /**
+     * Revoke a connected identity, e.g. when the external account was compromised.
+     */
+    public function disconnectSocialAccount(int $accountId): void
+    {
+        $account = $this->user?->socialAccounts()->find($accountId);
+
+        if ($account === null) {
+            return;
+        }
+
+        $account->delete();
+
+        AccessLog::record(AccessEvent::SocialDisconnected, $this->user, context: ['provider' => $account->provider->value, 'by' => auth()->user()->email]);
+
+        unset($this->socialAccounts);
+
+        Flux::toast(variant: 'success', text: __(':provider disconnected.', ['provider' => $account->provider->label()]));
+    }
+
     public function deleteUser(): void
     {
         if ($this->user === null || $this->isSelf()) {
@@ -218,6 +252,32 @@ new class extends Component {
                     </dl>
                     <flux:text class="mt-3 text-xs">{{ __('Passkeys and 2FA are set up by the person from Security settings.') }}</flux:text>
                 </div>
+
+                @if ($this->socialAccounts->isNotEmpty())
+                    <div class="rounded-xl border border-zinc-200 p-5 text-sm dark:border-zinc-700">
+                        <flux:heading>{{ __('Connected accounts') }}</flux:heading>
+                        <flux:text class="mt-1 text-xs">{{ __('External identities that can sign in as this person.') }}</flux:text>
+
+                        <ul class="mt-3 space-y-2">
+                            @foreach ($this->socialAccounts as $account)
+                                <li class="flex items-center justify-between gap-3" wire:key="social-{{ $account->id }}">
+                                    <div class="flex min-w-0 items-center gap-2">
+                                        <x-social-icon :provider="$account->provider" />
+                                        <span class="truncate" title="{{ $account->displayName() }}">{{ $account->displayName() }}</span>
+                                    </div>
+                                    <flux:button
+                                        size="xs"
+                                        variant="ghost"
+                                        icon="x-mark"
+                                        wire:click="disconnectSocialAccount({{ $account->id }})"
+                                        wire:confirm="{{ __('Disconnect :provider from :name?', ['provider' => $account->provider->label(), 'name' => $user->name]) }}"
+                                        :tooltip="__('Disconnect')"
+                                    />
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             @endif
         </div>
     </form>
@@ -227,7 +287,7 @@ new class extends Component {
             <div class="space-y-6">
                 <div class="space-y-2">
                     <flux:heading size="lg">{{ __('Delete :name', ['name' => $user->name]) }}</flux:heading>
-                    <flux:text>{{ __('Their passkeys, tokens and application assignments go with them. The applications keep their own local accounts.') }}</flux:text>
+                    <flux:text>{{ __('Their passkeys, connected accounts, tokens and application assignments go with them. The applications keep their own local accounts.') }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-3">
                     <flux:button variant="outline" wire:click="$set('confirmingDelete', false)">{{ __('Cancel') }}</flux:button>

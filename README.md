@@ -36,6 +36,7 @@ Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** 
 | Area | Details |
 | :--- | :--- |
 | **Sign-in** | E-mail + password, **passkeys / security keys** (WebAuthn: Touch ID, Face ID, iCloud Keychain, YubiKey…), **TOTP two-factor** with recovery codes, password reset, e-mail verification, password confirmation for sensitive actions — all via Laravel Fortify |
+| **Google, GitHub, Microsoft** | Optional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, TOTP still asked — see [docs/social-login.md](docs/social-login.md) |
 | **Single sign-on** | OAuth 2.0 Authorization Code with **PKCE** and **OpenID Connect**: discovery, RS256 ID tokens with `nonce`/`at_hash`, JWKS, UserInfo, RP-initiated logout |
 | **Access control** | Each application is *open to everyone* or *restricted to assigned people*; people can be suspended; first-party ("trusted") apps skip the consent screen |
 | **Launcher** | `/dashboard` lists the applications a person may open and nudges them to add a second factor |
@@ -230,6 +231,8 @@ The `VERSION` file at the root is the installed version and must match the relea
 | `CHECKIN_REGISTRATION` | `false` | Allow self-registration from the login page (invite-only otherwise) |
 | `CHECKIN_ADMIN_NAME/EMAIL/PASSWORD` | — | First administrator, created by `db:seed` |
 | `APP_UPDATES`, `APP_UPDATE_CHANNEL`, `APP_UPDATE_AUTO`, `APP_UPDATE_TIME`, `APP_UPDATE_BACKUP`, `APP_UPDATE_COMPOSER` | on in production, `stable`, on, `04:00`, on, from `PATH` | The self-updater |
+| `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET`, `MICROSOFT_TENANT` | —, `common` | Enable sign-in with that provider when both id and secret are set ([docs/social-login.md](docs/social-login.md)) |
+| `CHECKIN_SOCIAL_LINK_BY_EMAIL` | `false` | Connect a Google/GitHub identity to the account with the same verified e-mail on first sign-in |
 | `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY` | Set explicitly before rotating `APP_KEY`, or every passkey stops matching |
 | `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | files in `storage/` | Keys via environment instead of files |
 | `MAIL_*` | — | Invitations, password resets and e-mail verification need a working mailer |
@@ -265,6 +268,7 @@ The Pest suite covers the Fortify flows (starter kit), the full authorization co
 
 - [docs/architecture.md](docs/architecture.md) — components, decisions, how a sign-in travels
 - [docs/oidc.md](docs/oidc.md) — endpoint and claim reference, token formats, errors
+- [docs/social-login.md](docs/social-login.md) — optional sign-in with Google, GitHub and Microsoft: setup, rules, whether to enable it
 - [docs/integration.md](docs/integration.md) — the four first-party apps, Filament panels, any OIDC client
 - [docs/administration.md](docs/administration.md) — day-to-day: people, applications, access log
 - [docs/deployment.md](docs/deployment.md) — going live on iam.ap.it

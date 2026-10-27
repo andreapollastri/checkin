@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Passport\Passport;
+use SocialiteProviders\Manager\SocialiteWasCalled;
+use SocialiteProviders\Microsoft\MicrosoftExtendSocialite;
 use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
@@ -44,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         Event::subscribe(AccessLogSubscriber::class);
+
+        // Google and GitHub ship with Socialite; Microsoft comes from SocialiteProviders.
+        Event::listen(SocialiteWasCalled::class, [MicrosoftExtendSocialite::class, 'handle']);
     }
 
     /**
@@ -93,9 +98,13 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * The token endpoint is called server-to-server by every application: generous, but bounded.
+     * Social sign-in round trips are bounded per IP.
      */
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('oauth-token', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
+        // Each round trip to Google, GitHub or Microsoft hits the redirect and the callback once.
+        RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
     }
 }
