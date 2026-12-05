@@ -39,7 +39,7 @@ class RefuseBruteForce
 
         $email = $request->routeIs('login.store')
             ? $request->input('email')
-            : User::query()->find($request->session()->get('login.id'))?->email;
+            : User::query()->whereKey($request->session()->get('login.id'))->first()?->email;
 
         if (($until = $this->guard->accountLockedUntil(is_string($email) ? $email : null)) !== null) {
             return $this->refuse($request, __('This account is locked after too many failed sign-ins. Try again :when, or reset your password.', ['when' => $until->diffForHumans()]));

@@ -37,7 +37,7 @@ class IdTokenBuilder
         ], Claims::for($user, $scopes, Client::query()->find($clientId)));
 
         if ($amr !== null && $amr !== []) {
-            $claims['amr'] = array_values($amr);
+            $claims['amr'] = $amr;
             // "mfa" in the methods: the sign-in used two factors.
             $claims['acr'] = in_array('mfa', $amr, true) ? 'urn:checkin:mfa' : 'urn:checkin:single';
         }

@@ -28,7 +28,7 @@ class AccountLocked extends Notification
     {
         return (new MailMessage)
             ->subject(__('Your :app account was locked', ['app' => config('app.name')]))
-            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->greeting(__('Hello :name,', ['name' => data_get($notifiable, 'name')]))
             ->line(__('Somebody typed the wrong password or code for your account too many times, so it is locked for :minutes minutes.', ['minutes' => $this->minutes]))
             ->line(__('Last attempt from :address, :when.', ['address' => $this->entry->ip_address ?? __('an unknown address'), 'when' => $this->entry->created_at->toDayDateTimeString().' UTC']))
             ->action(__('This was not me'), $this->entry->reportUrl())

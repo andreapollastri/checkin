@@ -160,10 +160,8 @@ class AccessLogSubscriber
 
     public function onTwoFactorFailed(TwoFactorAuthenticationFailed $event): void
     {
-        if ($event->user instanceof User) {
-            AccessLog::record(AccessEvent::TwoFactorFailed, $event->user, context: ['method' => 'app']);
-            app(BruteForce::class)->failed($event->user->email, request()->ip());
-        }
+        AccessLog::record(AccessEvent::TwoFactorFailed, $event->user, context: ['method' => 'app']);
+        app(BruteForce::class)->failed($event->user->email, request()->ip());
     }
 
     public function onLockout(Lockout $event): void

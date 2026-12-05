@@ -30,7 +30,7 @@ class NewSignIn extends Notification
 
         return (new MailMessage)
             ->subject(__('New sign-in to your :app account', ['app' => config('app.name')]))
-            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->greeting(__('Hello :name,', ['name' => data_get($notifiable, 'name')]))
             ->line(__('Your account was used from a browser or a place it had not used lately.'))
             ->line(__('When: :when', ['when' => $this->entry->created_at->toDayDateTimeString().' UTC']))
             ->line(__('Address: :address', ['address' => $this->entry->ip_address ?? __('unknown')]))

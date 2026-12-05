@@ -150,7 +150,7 @@ class AccessLog extends Model
     public static function scrub(array $context): array
     {
         foreach ($context as $key => $value) {
-            if (is_string($key) && in_array(strtolower($key), self::SECRETS, true)) {
+            if (in_array(strtolower((string) $key), self::SECRETS, true)) {
                 unset($context[$key]);
             } elseif (is_array($value)) {
                 $context[$key] = self::scrub($value);

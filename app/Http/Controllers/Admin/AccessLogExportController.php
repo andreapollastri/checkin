@@ -33,6 +33,11 @@ class AccessLogExportController extends Controller
 
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
+
+            if ($out === false) {
+                return;
+            }
+
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['time (UTC)', 'event', 'person', 'by', 'application', 'ip', 'user_agent', 'details'], escape: '');
 
@@ -40,7 +45,7 @@ class AccessLogExportController extends Controller
                 fputcsv($out, [
                     $entry->created_at->toIso8601String(),
                     $entry->event->value,
-                    $entry->user?->email ?? $entry->email,
+                    $entry->user->email ?? $entry->email,
                     $entry->actor?->email,
                     $entry->client?->name,
                     $entry->ip_address,

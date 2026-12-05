@@ -228,7 +228,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
      */
     public function rolesFor(Client $client): array
     {
-        $assigned = $this->clients()->whereKey($client->getKey())->first()?->pivot?->roles;
+        $assigned = $this->clients()->whereKey($client->getKey())->first()?->pivot?->getAttribute('roles');
         $roles = is_string($assigned) ? json_decode($assigned, true) : $assigned;
 
         if (is_array($roles) && $roles !== []) {
