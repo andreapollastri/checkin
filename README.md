@@ -1,3 +1,5 @@
+<p align="center"><img src="public/favicon.svg" width="96" alt="Checkin"></p>
+
 # Checkin
 
 [![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
@@ -5,9 +7,9 @@
 [![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9)](https://livewire.laravel.com/)
 [![License](https://img.shields.io/badge/License-MIT-005f73)](LICENSE)
 
-> **The identity portal behind `iam.ap.it`** — one account, protected by passkeys, security keys and TOTP, that signs you in to every application through OpenID Connect.
+> **One account for every application.** A self-hosted identity portal: passkeys, security keys, authenticator apps and codes by email in front, OpenID Connect behind. Documentation and screenshots: **[checkin.web.ap.it](https://checkin.web.ap.it/)**.
 
-Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** (on top of Laravel Passport) with a **launcher** for people and an **administration** area for administrators, all in one Livewire + Flux interface. It keeps itself up to date like the other `ap.it` applications. Applications integrate it with the companion package [`andreapollastri/checkin-client`](https://github.com/andreapollastri/checkin-client) — a "Continue with Checkin" button next to their native login — or with any standard OpenID Connect client.
+Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** (on top of Laravel Passport) with a **launcher** for people and an **administration** area for administrators, all in one Livewire + Flux interface. It keeps itself up to date like the other applications of the family. The products of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) sign in with it out of the box — *Single sign-on → Add provider → Checkin* — and receive the roles of each person; any other application uses a standard OpenID Connect client or the companion package [`andreapollastri/checkin-client`](https://github.com/andreapollastri/checkin-client).
 
 ---
 
@@ -35,13 +37,17 @@ Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** 
 
 | Area | Details |
 | :--- | :--- |
-| **Sign-in** | E-mail + password, **passkeys / security keys** (WebAuthn: Touch ID, Face ID, iCloud Keychain, YubiKey…), **TOTP two-factor** with recovery codes, password reset, e-mail verification, password confirmation for sensitive actions — all via Laravel Fortify |
-| **Google, GitHub, Microsoft** | Optional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, TOTP still asked — see [docs/social-login.md](docs/social-login.md) |
-| **Single sign-on** | OAuth 2.0 Authorization Code with **PKCE** and **OpenID Connect**: discovery, RS256 ID tokens with `nonce`/`at_hash`, JWKS, UserInfo, RP-initiated logout |
+| **Sign-in** | E-mail + password, **passkeys / security keys** (WebAuthn: Touch ID, Face ID, iCloud Keychain, YubiKey…) with or without the password, password reset, e-mail verification, password confirmation for sensitive actions — all via Laravel Fortify |
+| **Second factor** | After the password: the **authenticator app** (QR code, recovery codes), a **passkey or security key** of the same account, or a **code by email**. Required of the administrators by default (`CHECKIN_REQUIRE_SECOND_FACTOR`: `none`, `admins`, `everyone`) |
+| **Brute force** | Per-minute rate limits, plus locks per account (from anywhere) and per address that double at every new lock; Administration → Security lists and lifts them |
+| **Notifications** | Emails for sign-ins from new devices and for locked accounts, with a **"This was not me"** link that signs the account out everywhere and sends a new-password link; alerts to the administrators |
+| **Google, GitHub, Microsoft** | Optional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, the second factor still asked — see [docs/social-login.md](docs/social-login.md) |
+| **Single sign-on** | OAuth 2.0 Authorization Code with **PKCE** and **OpenID Connect**: discovery, RS256 ID tokens with `nonce`/`at_hash` and the real `amr`/`acr`/`auth_time` of the sign-in, JWKS, UserInfo, RP-initiated logout |
+| **Roles** | Per application: default roles and each person's roles, sent in the `roles` claim (scope `roles`) for the application to map onto its own |
 | **Access control** | Each application is *open to everyone* or *restricted to assigned people*; people can be suspended; first-party ("trusted") apps skip the consent screen |
 | **Launcher** | `/dashboard` lists the applications a person may open and nudges them to add a second factor |
-| **Administration** | `/admin`, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access), access log, overview, updates |
-| **Audit** | Every sign-in, failure, lockout, passkey/2FA change, token issued and access denied lands in `access_logs` |
+| **Administration** | `/admin`, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access, roles), audit log, security, overview, updates |
+| **Audit log** | Every sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. GDPR: retention, shortened addresses, pseudonyms for deleted accounts |
 | **Updates** | Self-updating from the GitHub releases (stable) or `main` (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats |
 
 ---
@@ -101,7 +107,7 @@ herd secure checkin             # https://checkin.test
 
 Sign in at `https://checkin.test/login`, open **Security** and add a passkey (or a security key) and/or TOTP, then find **Administration** in the sidebar.
 
-`db:seed` registers four local applications — **Studio, Hackly, Boogle, IndieStats** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks, and assigns them to the administrator. It prints the `CHECKIN_*` lines to paste in each project's `.env`. Re-running the seeder is safe.
+`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets `member`), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` (with `SSO_OIDC_ISSUER=https://checkin.test`, `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin"`). Re-running the seeder is safe.
 
 ---
 
@@ -119,7 +125,7 @@ php artisan checkin:client "Boogle" \
 Both print the three values the application needs:
 
 ```dotenv
-CHECKIN_URL=https://iam.ap.it
+CHECKIN_URL=https://checkin.example.com
 CHECKIN_CLIENT_ID=…
 CHECKIN_CLIENT_SECRET=…   # shown once, stored hashed
 ```
@@ -235,7 +241,11 @@ The `VERSION` file at the root is the installed version and must match the relea
 | `CHECKIN_SOCIAL_LINK_BY_EMAIL` | `false` | Connect a Google/GitHub identity to the account with the same verified e-mail on first sign-in |
 | `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY` | Set explicitly before rotating `APP_KEY`, or every passkey stops matching |
 | `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | files in `storage/` | Keys via environment instead of files |
-| `MAIL_*` | — | Invitations, password resets and e-mail verification need a working mailer |
+| `MAIL_*` | — | Invitations, password resets, e-mail verification, codes by email and security emails need a working mailer |
+| `CHECKIN_REQUIRE_SECOND_FACTOR` | `admins` | `none`, `admins` or `everyone`: who must set up a second factor before anything else |
+| `CHECKIN_LOCK_WINDOW_MINUTES`, `CHECKIN_LOCK_ACCOUNT_FAILURES`, `CHECKIN_LOCK_ADDRESS_FAILURES`, `CHECKIN_LOCK_MINUTES`, `CHECKIN_LOCK_MAX_MINUTES` | 15, 8, 25, 5, 1440 | Brute force: failures before an account or an address is locked, and for how long (doubling) |
+| `CHECKIN_NOTIFY_NEW_DEVICE`, `CHECKIN_NOTIFY_LOCKED_ACCOUNT`, `CHECKIN_ALERT_ADMINISTRATORS` | `true` | The security emails |
+| `CHECKIN_AUDIT_RETENTION_DAYS`, `CHECKIN_AUDIT_MASK_IP`, `CHECKIN_AUDIT_STORE_USER_AGENT` | 365, `false`, `true` | Audit log and GDPR |
 
 Token lifetimes and scopes live in `App\Providers\AppServiceProvider::configurePassport()`; Fortify features in `config/fortify.php`.
 
@@ -243,12 +253,12 @@ Token lifetimes and scopes live in `App\Providers\AppServiceProvider::configureP
 
 ## Production
 
-1. Serve the app over HTTPS at `https://iam.ap.it`, `APP_URL=https://iam.ap.it`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`.
+1. Serve the app over HTTPS at its own host (say `https://checkin.example.com`), `APP_URL=https://checkin.example.com`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`.
 2. `php artisan passport:keys` once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).
 3. `php artisan migrate --force`, then `php artisan checkin:admin you@ap.it` and add a passkey immediately.
 4. `php artisan checkin:client …` for each application; set the application's `CHECKIN_*`.
-5. Add the cron entry for the scheduler (`passport:purge` and the updater run from it); configure the mailer; keep `storage/` out of git and out of the web root.
-6. Optional hardening: rate limits (`login`, `two-factor`, `passkeys`, `oauth-token`) are in the providers; put fail2ban on the access log if you like.
+5. Add the cron entry for the scheduler (`passport:purge`, `model:prune` for the audit log and the updater run from it); configure the mailer; keep `storage/` out of git and out of the web root.
+6. Hardening: rate limits (`login`, `two-factor`, `passkeys`, `oauth-token`) are in the providers, brute-force locks in `CHECKIN_LOCK_*`; keep `CHECKIN_REQUIRE_SECOND_FACTOR=admins` (or `everyone`).
 
 Details and a checklist: [docs/deployment.md](docs/deployment.md).
 
@@ -271,7 +281,7 @@ The Pest suite covers the Fortify flows (starter kit), the full authorization co
 - [docs/social-login.md](docs/social-login.md) — optional sign-in with Google, GitHub and Microsoft: setup, rules, whether to enable it
 - [docs/integration.md](docs/integration.md) — the four first-party apps, Filament panels, any OIDC client
 - [docs/administration.md](docs/administration.md) — day-to-day: people, applications, access log
-- [docs/deployment.md](docs/deployment.md) — going live on iam.ap.it
+- [docs/deployment.md](docs/deployment.md) — going live
 - [docs/security.md](docs/security.md) — threat model and the controls in place
 
 ---

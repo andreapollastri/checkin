@@ -2,6 +2,7 @@
 
 namespace App\Oidc;
 
+use App\Models\Client;
 use App\Models\User;
 use Firebase\JWT\JWT;
 use Laravel\Passport\Passport;
@@ -15,8 +16,9 @@ class IdTokenBuilder
 
     /**
      * @param  list<string>  $scopes
+     * @param  list<string>|null  $amr  how the person signed in (App\Auth\AuthenticationMethods); unknown on a refresh
      */
-    public function build(string $userId, string $clientId, array $scopes, ?string $nonce = null, ?string $accessToken = null): ?string
+    public function build(string $userId, string $clientId, array $scopes, ?string $nonce = null, ?string $accessToken = null, ?array $amr = null, ?int $authTime = null): ?string
     {
         $user = User::query()->find($userId);
 
@@ -31,8 +33,14 @@ class IdTokenBuilder
             'aud' => $clientId,
             'iat' => $now->getTimestamp(),
             'exp' => $now->add(Passport::tokensExpireIn())->getTimestamp(),
-            'auth_time' => ($user->last_login_at ?? $user->created_at)?->getTimestamp(),
-        ], Claims::for($user, $scopes));
+            'auth_time' => $authTime ?? ($user->last_login_at ?? $user->created_at)?->getTimestamp(),
+        ], Claims::for($user, $scopes, Client::query()->find($clientId)));
+
+        if ($amr !== null && $amr !== []) {
+            $claims['amr'] = array_values($amr);
+            // "mfa" in the methods: the sign-in used two factors.
+            $claims['acr'] = in_array('mfa', $amr, true) ? 'urn:checkin:mfa' : 'urn:checkin:single';
+        }
 
         if ($nonce !== null) {
             $claims['nonce'] = $nonce;

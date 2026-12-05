@@ -1,8 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {{ $attributes }}>
-    <path
-        fill="currentColor"
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M12 1.5 3.75 4.875v6.063c0 5.03 3.45 9.69 8.25 11.062 4.8-1.372 8.25-6.032 8.25-11.062V4.875L12 1.5Zm4.53 7.78a.75.75 0 0 0-1.06-1.06L11 12.69 8.53 10.22a.75.75 0 0 0-1.06 1.06l3 3a.75.75 0 0 0 1.06 0l5-5Z"
-    />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true" {{ $attributes }}>
+  <rect width="32" height="32" rx="7" fill="#1f0a16"/>
+  <path d="M10 14.2v-3.1a5.4 5.4 0 0 1 10.8 0v3.1" fill="none" stroke="#ec4899" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="5.8" y="13" width="19.2" height="14" rx="4.2" fill="#ec4899"/>
+  <circle cx="12.1" cy="18.6" r="1.35" fill="#1f0a16"/>
+  <circle cx="18.7" cy="18.6" r="1.35" fill="#1f0a16"/>
+  <circle cx="9.7" cy="21.3" r="1.05" fill="#f9a8d4"/>
+  <circle cx="21" cy="21.3" r="1.05" fill="#f9a8d4"/>
+  <path d="M13 21.4q2.4 2.3 4.8 0" fill="none" stroke="#1f0a16" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="25.9" cy="25.9" r="4.3" fill="#fbcfe8" stroke="#1f0a16" stroke-width="1.3"/>
+  <path d="M24 26l1.25 1.25 2.4-2.6" fill="none" stroke="#1f0a16" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

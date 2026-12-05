@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
 use App\Enums\ClientAccess;
 use App\Models\Client;
 use App\Models\User;
@@ -38,6 +40,16 @@ new class extends Component {
     /** @var list<int> */
     public array $userIds = [];
 
+    /** The `roles` claim of everyone without roles of their own here, comma separated. */
+    public string $defaultRoles = '';
+
+    /**
+     * The roles of each person in this application, comma separated, by person id.
+     *
+     * @var array<int|string, string>
+     */
+    public array $roles = [];
+
     /** The freshly generated secret, shown once. */
     #[Locked]
     public ?string $plainSecret = null;
@@ -61,6 +73,11 @@ new class extends Component {
             $this->disabled = $this->client->revoked;
             $this->access = $this->client->access->value;
             $this->userIds = $this->client->users()->pluck('users.id')->all();
+            $this->defaultRoles = implode(', ', $this->client->default_roles ?? []);
+            $this->roles = $this->client->users()->get()
+                ->mapWithKeys(fn (User $person): array => [$person->id => implode(', ', (array) (is_string($roles = $person->pivot->roles) ? json_decode($roles, true) : $roles))])
+                ->filter()
+                ->all();
 
             // Shown on this page load only.
             $secret = session()->pull(self::SECRET_FLASH);
@@ -90,6 +107,14 @@ new class extends Component {
         return array_values(array_unique(array_filter(array_map('trim', preg_split('/\r\n|\r|\n|,/', $this->redirectUris) ?: []))));
     }
 
+    /**
+     * @return list<string>
+     */
+    private static function parseRoles(?string $value): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $value)), fn (string $role): bool => $role !== '')));
+    }
+
     public function save(): void
     {
         $this->redirectUris = implode("\n", $this->parsedRedirectUris());
@@ -106,7 +131,20 @@ new class extends Component {
             'access' => ['required', Rule::enum(ClientAccess::class)],
             'userIds' => ['array'],
             'userIds.*' => ['integer', Rule::exists('users', 'id')],
+            'defaultRoles' => ['nullable', 'string', 'max:500'],
+            'roles' => ['array'],
+            'roles.*' => ['nullable', 'string', 'max:500'],
         ]);
+
+        foreach (['defaultRoles' => $this->defaultRoles, ...collect($this->roles)->mapWithKeys(fn ($value, $id) => ["roles.{$id}" => (string) $value])->all()] as $field => $value) {
+            foreach (self::parseRoles($value) as $role) {
+                if (! preg_match('/^[\w:.\/-]{1,64}$/u', $role)) {
+                    $this->addError($field, __('":role" is not a role: letters, digits and _ : . / - only, up to 64.', ['role' => $role]));
+
+                    return;
+                }
+            }
+        }
 
         $uris = $this->parsedRedirectUris();
 
@@ -143,8 +181,26 @@ new class extends Component {
             ]);
         }
 
+        $client->default_roles = self::parseRoles($this->defaultRoles) ?: null;
+        $changes = collect($client->getDirty())->except(['secret', 'updated_at', 'created_at'])->keys()->all();
         $client->save();
-        $client->users()->sync($validated['access'] === ClientAccess::Assigned->value ? $validated['userIds'] : []);
+
+        // Assigned people may sign in; with roles of their own, a person is listed in an open application too.
+        $people = $validated['access'] === ClientAccess::Assigned->value
+            ? $validated['userIds']
+            : array_keys(array_filter(array_map(fn ($value): array => self::parseRoles((string) $value), $this->roles)));
+        $assignments = $client->users()->sync(collect($people)->mapWithKeys(fn ($id): array => [
+            (int) $id => ['roles' => ($roles = self::parseRoles((string) ($this->roles[$id] ?? ''))) === [] ? null : json_encode($roles)],
+        ])->all());
+
+        if ($isNew) {
+            AccessLog::action(AccessEvent::ClientCreated, client: $client, context: ['access' => $client->access->value, 'trusted' => $client->trusted]);
+        } elseif ($changes !== [] || array_filter($assignments) !== []) {
+            AccessLog::action(AccessEvent::ClientUpdated, client: $client, context: array_filter([
+                'changes' => $changes ?: null,
+                'people' => array_filter($assignments) ?: null,
+            ]));
+        }
 
         if ($isNew) {
             session()->flash(self::SECRET_FLASH, $plainSecret);
@@ -166,6 +222,7 @@ new class extends Component {
 
         $plainSecret = Str::random(40);
         $this->client->forceFill(['secret' => $plainSecret])->save();
+        AccessLog::action(AccessEvent::SecretRegenerated, client: $this->client);
 
         $this->plainSecret = $plainSecret;
         $this->confirmingRegenerate = false;
@@ -180,6 +237,7 @@ new class extends Component {
         }
 
         $name = $this->client->name;
+        AccessLog::action(AccessEvent::ClientDeleted, context: ['application' => $name, 'id' => $this->client->getKey()]);
         $this->client->delete();
 
         Flux::toast(variant: 'success', text: __(':name was deleted.', ['name' => $name]));
@@ -268,13 +326,31 @@ new class extends Component {
                             @if ($this->people->isEmpty())
                                 <flux:text class="text-xs">{{ __('No people yet.') }}</flux:text>
                             @else
-                                <flux:checkbox.group wire:model="userIds">
+                                <flux:checkbox.group wire:model.live="userIds">
                                     @foreach ($this->people as $person)
                                         <flux:checkbox :value="$person->id" :label="$person->name" :description="$person->email" />
                                     @endforeach
                                 </flux:checkbox.group>
                             @endif
                         </div>
+                    </div>
+                @endif
+            </div>
+
+            <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-test="client-roles">
+                <flux:heading size="sm">{{ __('Roles') }}</flux:heading>
+                <flux:text class="mt-1 text-xs">{{ __('Sent in the `roles` claim when the application asks for the roles scope. The application maps them onto its own roles: with the products of the family, in Single sign-on → Role claim "roles".') }}</flux:text>
+
+                <div class="mt-4">
+                    <flux:input wire:model="defaultRoles" :label="__('Default roles')" placeholder="member" :description="__('For everyone without roles of their own here. Comma separated.')" />
+                </div>
+
+                @php($rolePeople = $access === ClientAccess::Assigned->value ? $this->people->whereIn('id', array_map('intval', $userIds)) : $this->people)
+                @if ($rolePeople->isNotEmpty())
+                    <div class="mt-4 flex max-h-80 flex-col gap-3 overflow-y-auto">
+                        @foreach ($rolePeople as $person)
+                            <flux:input wire:model="roles.{{ $person->id }}" :label="$person->name" size="sm" placeholder="{{ $defaultRoles ?: 'admin, member' }}" wire:key="roles-{{ $person->id }}" />
+                        @endforeach
                     </div>
                 @endif
             </div>

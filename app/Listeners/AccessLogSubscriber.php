@@ -2,11 +2,14 @@
 
 namespace App\Listeners;
 
+use App\Auth\AuthenticationMethods;
 use App\Enums\AccessEvent;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Models\AccessLog;
 use App\Models\Client;
 use App\Models\User;
+use App\Notifications\NewSignIn;
+use App\Security\BruteForce;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -15,6 +18,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Events\Dispatcher;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Passkeys\Events\PasskeyDeleted;
 use Laravel\Passkeys\Events\PasskeyRegistered;
 use Laravel\Passport\Events\AccessTokenCreated;
@@ -38,6 +42,7 @@ class AccessLogSubscriber
             PasswordReset::class => 'onPasswordReset',
             TwoFactorAuthenticationConfirmed::class => 'onTwoFactorConfirmed',
             TwoFactorAuthenticationDisabled::class => 'onTwoFactorDisabled',
+            TwoFactorAuthenticationFailed::class => 'onTwoFactorFailed',
             PasskeyRegistered::class => 'onPasskeyRegistered',
             PasskeyDeleted::class => 'onPasskeyDeleted',
             AccessTokenCreated::class => 'onAccessTokenCreated',
@@ -53,10 +58,64 @@ class AccessLogSubscriber
         // "auth_time" in ID tokens; updated quietly so "updated_at" keeps meaning a profile change.
         $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
 
-        AccessLog::record(AccessEvent::Login, $event->user, context: array_filter([
+        $method = $this->loginMethod();
+        $request = request();
+
+        // How the person proved who they are: the `amr` and `auth_time` of the ID tokens.
+        AuthenticationMethods::remember($request, $method);
+        app(BruteForce::class)->succeeded($event->user->email);
+
+        $knownDevice = $this->isKnownDevice($event->user, $request->ip(), $request->userAgent());
+
+        $entry = AccessLog::record(AccessEvent::Login, $event->user, context: array_filter([
             'remember' => $event->remember ?: null,
-            'method' => $this->loginMethod(),
+            'method' => $method,
+            'amr' => AuthenticationMethods::of($request),
         ]));
+
+        // A browser or a place not seen lately: the person hears of it, with a "this was not me" link.
+        if ($knownDevice === false && config('checkin.security.notify_new_device', true)) {
+            AccessLog::record(AccessEvent::NewDevice, $event->user, context: ['login' => $entry->getKey()]);
+
+            rescue(fn () => $event->user->notify(new NewSignIn($entry)));
+        }
+    }
+
+    /**
+     * Null for the first sign-in ever (nothing to compare with), else whether this browser signed in
+     * from this network (IPv4 /24, IPv6 /48) in the last 90 days.
+     */
+    private function isKnownDevice(User $user, ?string $ip, ?string $agent): ?bool
+    {
+        $previous = AccessLog::query()
+            ->where('user_id', $user->getKey())
+            ->where('event', AccessEvent::Login->value)
+            ->where('created_at', '>=', now()->subDays(90))
+            ->latest('id')
+            ->limit(200)
+            ->get(['ip_address', 'user_agent']);
+
+        if ($previous->isEmpty()) {
+            return $user->accessLogs()->where('event', AccessEvent::Login->value)->exists() ? false : null;
+        }
+
+        $network = self::network($ip);
+
+        return $previous->contains(fn (AccessLog $login): bool => $login->user_agent === ($agent === null ? null : mb_substr($agent, 0, 512))
+            && self::network($login->ip_address) === $network);
+    }
+
+    private static function network(?string $ip): ?string
+    {
+        if ($ip === null) {
+            return null;
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return (string) preg_replace('/\.\d+$/', '.0', $ip);
+        }
+
+        return ($packed = @inet_pton($ip)) === false ? $ip : bin2hex(substr($packed, 0, 6));
     }
 
     /**
@@ -70,7 +129,7 @@ class AccessLogSubscriber
 
         return match (true) {
             $request->routeIs('passkey.login') => 'passkey',
-            is_string($via) && $request->routeIs('social.callback', 'two-factor.login.store') => $via,
+            is_string($via) && $request->routeIs('social.callback', 'two-factor.login.store', 'email-code.store', 'two-factor.passkey') => $via,
             default => 'password',
         };
     }
@@ -88,11 +147,23 @@ class AccessLogSubscriber
             return;
         }
 
+        $email = isset($event->credentials['email']) ? (string) $event->credentials['email'] : null;
+
         AccessLog::record(
             AccessEvent::Failed,
             $event->user instanceof User ? $event->user : null,
-            email: isset($event->credentials['email']) ? (string) $event->credentials['email'] : null,
+            email: $email,
         );
+
+        app(BruteForce::class)->failed($email, request()->ip());
+    }
+
+    public function onTwoFactorFailed(TwoFactorAuthenticationFailed $event): void
+    {
+        if ($event->user instanceof User) {
+            AccessLog::record(AccessEvent::TwoFactorFailed, $event->user, context: ['method' => 'app']);
+            app(BruteForce::class)->failed($event->user->email, request()->ip());
+        }
     }
 
     public function onLockout(Lockout $event): void

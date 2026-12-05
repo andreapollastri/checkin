@@ -1,13 +1,13 @@
-# Deployment (iam.ap.it)
+# Deployment
 
 ## Checklist
 
-1. **DNS + TLS** — `iam.ap.it` served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.
+1. **DNS + TLS** — `checkin.example.com` served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.
 2. **Environment**
    ```dotenv
    APP_ENV=production
    APP_DEBUG=false
-   APP_URL=https://iam.ap.it
+   APP_URL=https://checkin.example.com
    SESSION_SECURE_COOKIE=true
    SESSION_DRIVER=database        # or redis
    CACHE_STORE=redis              # or database

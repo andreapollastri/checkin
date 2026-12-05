@@ -46,11 +46,24 @@ class LocalApplicationsSeeder extends Seeder
                 'url' => 'https://indiestats.test',
                 'secret' => 'local-indiestats-secret-0123456789abcd',
             ],
+            'newsletter' => [
+                'name' => 'Newsletter',
+                'description' => 'Campaigns, lists and automations.',
+                'url' => 'https://newsletter.test',
+                'secret' => 'local-newsletter-secret-0123456789abcd',
+            ],
+            'johnny' => [
+                'name' => 'Johnny',
+                'description' => 'S3 storage with a panel.',
+                'url' => 'https://johnny.test',
+                'secret' => 'local-johnny-secret-0123456789abcdef01',
+            ],
         ];
     }
 
     /**
-     * The Herd URL of the app plus the usual `artisan serve` / Vite origins.
+     * The Herd URL of the app plus the usual `artisan serve` / Vite origins, with the callback of
+     * the products' built-in single sign-on (a provider named "checkin") and of the checkin-client package.
      *
      * @return list<string>
      */
@@ -65,7 +78,10 @@ class LocalApplicationsSeeder extends Seeder
             'http://127.0.0.1:8765',
         ];
 
-        return array_map(fn (string $origin): string => $origin.'/auth/checkin/callback', array_values(array_unique($origins)));
+        return array_merge(...array_map(fn (string $origin): array => [
+            $origin.'/auth/sso/checkin/callback',
+            $origin.'/auth/checkin/callback',
+        ], array_values(array_unique($origins))));
     }
 
     public function run(): void
@@ -91,6 +107,8 @@ class LocalApplicationsSeeder extends Seeder
                 'trusted' => true,
                 'access' => ClientAccess::Assigned,
                 'sort' => 10,
+                // The `roles` claim: every product of the family maps "admin" onto its administrators.
+                'default_roles' => ['member'],
             ]);
 
             if (! $client->exists) {
@@ -102,10 +120,10 @@ class LocalApplicationsSeeder extends Seeder
             $client->save();
 
             if ($admin !== null) {
-                $client->users()->syncWithoutDetaching([$admin->getKey()]);
+                $client->users()->syncWithoutDetaching([$admin->getKey() => ['roles' => json_encode(['admin'])]]);
             }
 
-            $this->command->line('  '.$app['name'].': CHECKIN_CLIENT_ID='.$client->getKey().'  CHECKIN_CLIENT_SECRET='.$app['secret']);
+            $this->command->line('  '.$app['name'].': SSO_OIDC_CLIENT_ID='.$client->getKey().'  SSO_OIDC_CLIENT_SECRET='.$app['secret']);
         }
     }
 }

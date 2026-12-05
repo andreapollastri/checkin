@@ -130,13 +130,13 @@ This option makes invitations smoother (an administrator adds `ada@company.com`,
 
 ## Setting up the providers
 
-The callback URL is always **`{APP_URL}/auth/{provider}/callback`**, e.g. `https://iam.ap.it/auth/google/callback`. Register one per environment (`https://checkin.test/...` locally).
+The callback URL is always **`{APP_URL}/auth/{provider}/callback`**, e.g. `https://checkin.example.com/auth/google/callback`. Register one per environment (`https://checkin.test/...` locally).
 
 ### Google
 
 1. [Google Cloud Console](https://console.cloud.google.com/) → create or pick a project → **APIs & Services → OAuth consent screen**: user type *External* (any Google account) or *Internal* (Workspace only — then only your organisation's accounts can use it), app name "Checkin", support e-mail, scopes `openid`, `email`, `profile`.
 2. **Credentials → Create credentials → OAuth client ID → Web application**.
-3. *Authorized redirect URIs*: `https://iam.ap.it/auth/google/callback`.
+3. *Authorized redirect URIs*: `https://checkin.example.com/auth/google/callback`.
 4. Copy the client id and secret:
 
 ```env
@@ -149,7 +149,7 @@ An *External* app in "Testing" status only accepts the test users you list; publ
 ### GitHub
 
 1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App** (under an organisation's settings to own it as the organisation).
-2. *Homepage URL*: `https://iam.ap.it`; *Authorization callback URL*: `https://iam.ap.it/auth/github/callback`.
+2. *Homepage URL*: `https://checkin.example.com`; *Authorization callback URL*: `https://checkin.example.com/auth/github/callback`.
 3. **Generate a new client secret** and copy both values:
 
 ```env
@@ -171,7 +171,7 @@ Socialite asks for the `user:email` scope (read-only access to the addresses, us
    | Any organizational directory and personal Microsoft accounts | `common` (default) |
    | Personal Microsoft accounts only | `consumers` |
 
-3. *Redirect URI*: platform **Web**, `https://iam.ap.it/auth/microsoft/callback`.
+3. *Redirect URI*: platform **Web**, `https://checkin.example.com/auth/microsoft/callback`.
 4. **Certificates & secrets → New client secret**; copy the *Value* (not the *Secret ID*). Note the expiry date: Entra secrets expire (6–24 months) and sign-in with Microsoft stops when they do.
 5. **API permissions**: `User.Read` (delegated, present by default) is enough.
 

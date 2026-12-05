@@ -1,6 +1,17 @@
 # Integrating applications
 
-## First-party Laravel apps (the client package)
+## The products of the family (built-in single sign-on)
+
+Boogle, Hackly, IndieStats, Johnny, Newsletter and Studio speak OpenID Connect natively: no package to install.
+
+1. On Checkin, **Register application** with the redirect URI the product shows (*{product}/auth/sso/checkin/callback*, the name of the provider in the product) and, for the launcher, its sign-in page as launch URL. Copy the client id and the secret.
+2. In the product, **Single sign-on → Add provider → Checkin**: issuer = Checkin's URL (`https://checkin.example.com`), client id and secret, scopes `openid profile email roles`.
+3. **Roles**: *Role claim* `roles`, then one rule per value — for example `admin → Administrator`, `member → Member` (Boogle), `pm → PM`, `client → Client` (Studio). Give each person their roles on Checkin (Applications → Roles), or default roles to everyone. Turn on *Keep roles in sync* to apply them at every sign-in (the last administrator of the product is never demoted).
+4. Leave *Ask for the second factor of the product* off: Checkin already asked for one (`amr` contains `mfa`). With *Single sign-on only*, passwords stay for the product's administrators.
+
+The same settings fit the `.env` of every product: `SSO_OIDC_ISSUER`, `SSO_OIDC_CLIENT_ID`, `SSO_OIDC_CLIENT_SECRET`, `SSO_OIDC_SCOPES="openid profile email roles"`, `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`.
+
+## Other Laravel apps (the client package)
 
 ```bash
 composer require andreapollastri/checkin-client
@@ -8,7 +19,7 @@ php artisan checkin:install && php artisan migrate
 ```
 
 ```dotenv
-CHECKIN_URL=https://iam.ap.it
+CHECKIN_URL=https://checkin.example.com
 CHECKIN_CLIENT_ID=…
 CHECKIN_CLIENT_SECRET=…
 ```
@@ -73,7 +84,7 @@ Same as Hackly: `->plugin(CheckinPlugin::make())`. Options: `->label()`, `->befo
 
 ## Local development
 
-`php artisan db:seed` on Checkin registers Studio, Hackly, Boogle and IndieStats with fixed credentials and these callback origins: `https://{app}.test`, `http://{app}.test`, `http://localhost`, `http://localhost:8000`, `http://127.0.0.1:8000`, `http://127.0.0.1:8765`. Paste the printed `CHECKIN_*` lines in each project's `.env` with `CHECKIN_URL=https://checkin.test`, then `php artisan checkin:status` in the project.
+`php artisan db:seed` on Checkin registers Studio, Hackly, Boogle and IndieStats with fixed credentials and these callback origins: `https://{app}.test`, `http://{app}.test`, `http://localhost`, `http://localhost:8000`, `http://127.0.0.1:8000`, `http://127.0.0.1:8765`. Paste the printed `SSO_OIDC_*` lines (or, with the package, `CHECKIN_*`) in each project's `.env` with `CHECKIN_URL=https://checkin.test`, then `php artisan checkin:status` in the project.
 
 Checkin itself must run over HTTPS (`herd secure checkin`) for passkeys; the applications may stay on HTTP locally.
 
@@ -83,9 +94,9 @@ Any client that supports discovery works. Typical settings:
 
 | Setting | Value |
 | :--- | :--- |
-| Issuer / discovery URL | `https://iam.ap.it` / `https://iam.ap.it/.well-known/openid-configuration` |
+| Issuer / discovery URL | `https://checkin.example.com` / `https://checkin.example.com/.well-known/openid-configuration` |
 | Client id / secret | from the admin panel |
-| Scopes | `openid profile email` |
+| Scopes | `openid profile email` (and `roles` for the roles claim) |
 | Redirect URI | the one the tool documents, registered exactly on Checkin |
 | Username claim | `preferred_username` or `email`; user id claim `sub` |
 | PKCE | S256 |

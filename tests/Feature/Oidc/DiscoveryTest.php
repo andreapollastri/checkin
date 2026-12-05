@@ -17,10 +17,10 @@ test('the discovery document describes the provider', function () {
             'id_token_signing_alg_values_supported' => ['RS256'],
             'code_challenge_methods_supported' => ['S256'],
         ])
-        ->assertJsonPath('scopes_supported', ['openid', 'profile', 'email'])
+        ->assertJsonPath('scopes_supported', ['openid', 'profile', 'email', 'roles'])
         ->assertHeader('Cache-Control', 'max-age=3600, public');
 
-    expect($response->json('claims_supported'))->toContain('sub', 'email', 'email_verified', 'name', 'preferred_username', 'nonce');
+    expect($response->json('claims_supported'))->toContain('sub', 'email', 'email_verified', 'name', 'preferred_username', 'nonce', 'roles', 'amr', 'acr');
 });
 
 test('the JWKS publishes the RSA signing key with a stable kid', function () {

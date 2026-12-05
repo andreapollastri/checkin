@@ -22,6 +22,7 @@ use Laravel\Passport\Scope;
  * @property bool $trusted first-party: no consent screen
  * @property ClientAccess $access
  * @property int $sort
+ * @property list<string>|null $default_roles the `roles` claim of everyone who has no roles of their own here
  * @property list<string> $redirect_uris
  * @property list<string> $grant_types
  * @property bool $revoked
@@ -49,6 +50,7 @@ class Client extends PassportClient
             'trusted' => 'boolean',
             'access' => ClientAccess::class,
             'sort' => 'integer',
+            'default_roles' => 'array',
         ]);
     }
 
@@ -59,7 +61,7 @@ class Client extends PassportClient
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'client_user')->withTimestamps();
+        return $this->belongsToMany(User::class, 'client_user')->withPivot('roles')->withTimestamps();
     }
 
     /**

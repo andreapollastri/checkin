@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
 use App\Enums\UserRole;
 use App\Models\User;
 use Flux\Flux;
@@ -122,6 +124,7 @@ new #[Title('People')] class extends Component {
 
         if (! $user->is(auth()->user())) {
             $user->delete();
+            AccessLog::action(AccessEvent::UserDeleted, context: ['account' => AccessLog::alias($user)]);
             Flux::toast(variant: 'success', text: __(':name was deleted.', ['name' => $user->name]));
         }
 

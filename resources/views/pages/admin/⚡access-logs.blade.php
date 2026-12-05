@@ -13,7 +13,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Access log')] class extends Component {
+new #[Title('Audit log')] class extends Component {
     use WithPagination;
 
     #[Url(as: 'q')]
@@ -28,9 +28,13 @@ new #[Title('Access log')] class extends Component {
     #[Url]
     public string $client = '';
 
+    /** Sign-ins and accounts ("access"), or what the administrators did ("admin"). */
+    #[Url]
+    public string $kind = '';
+
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'event', 'user', 'client'], true)) {
+        if (in_array($property, ['search', 'event', 'user', 'client', 'kind'], true)) {
             $this->resetPage();
         }
     }
@@ -42,7 +46,7 @@ new #[Title('Access log')] class extends Component {
     public function logs(): LengthAwarePaginator
     {
         return AccessLog::query()
-            ->with(['user:id,name,email', 'client:id,name'])
+            ->with(['user:id,name,email', 'actor:id,name,email', 'client:id,name'])
             ->when($this->search !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q
                 ->where('email', 'like', '%'.$this->search.'%')
                 ->orWhere('ip_address', 'like', $this->search.'%')
@@ -50,6 +54,8 @@ new #[Title('Access log')] class extends Component {
             ->when($this->event !== '', fn (Builder $query) => $query->where('event', $this->event))
             ->when($this->user !== '', fn (Builder $query) => $query->where('user_id', $this->user))
             ->when($this->client !== '', fn (Builder $query) => $query->where('client_id', $this->client))
+            ->when($this->kind === 'admin', fn (Builder $query) => $query->whereIn('event', array_map(fn (AccessEvent $event): string => $event->value, AccessEvent::administrative())))
+            ->when($this->kind === 'access', fn (Builder $query) => $query->whereNotIn('event', array_map(fn (AccessEvent $event): string => $event->value, AccessEvent::administrative())))
             ->latest('created_at')
             ->latest('id')
             ->paginate(25);
@@ -89,9 +95,18 @@ new #[Title('Access log')] class extends Component {
 }; ?>
 
 <div class="flex w-full flex-col gap-6" wire:poll.60s.visible>
-    <x-admin.page-header :title="__('Access log')" :description="__('Sign-ins, failures, passkeys, 2FA changes and tokens issued to applications.')" />
+    <x-admin.page-header :title="__('Audit log')" :description="__('Sign-ins, failures, locks, second factors and tokens issued to applications, and what the administrators changed. Kept :days days; a deleted account leaves a pseudonym.', ['days' => (int) config('checkin.audit.retention_days')])">
+        <x-slot:actions>
+            <flux:button icon="arrow-down-tray" size="sm" :href="route('admin.access-logs.export', array_filter(['event' => $event, 'kind' => $kind, 'search' => $search]))">{{ __('Export CSV') }}</flux:button>
+        </x-slot:actions>
+    </x-admin.page-header>
 
-    <div class="grid gap-3 md:grid-cols-4">
+    <div class="grid gap-3 md:grid-cols-5">
+        <flux:select wire:model.live="kind">
+            <flux:select.option value="">{{ __('Everything') }}</flux:select.option>
+            <flux:select.option value="access">{{ __('Sign-ins and accounts') }}</flux:select.option>
+            <flux:select.option value="admin">{{ __('Administration') }}</flux:select.option>
+        </flux:select>
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search person, e-mail or IP')" clearable />
         <flux:select wire:model.live="event">
             <flux:select.option value="">{{ __('Any event') }}</flux:select.option>
@@ -118,6 +133,7 @@ new #[Title('Access log')] class extends Component {
             <flux:table.column>{{ __('When') }}</flux:table.column>
             <flux:table.column>{{ __('Event') }}</flux:table.column>
             <flux:table.column>{{ __('Person') }}</flux:table.column>
+            <flux:table.column>{{ __('By') }}</flux:table.column>
             <flux:table.column>{{ __('Application') }}</flux:table.column>
             <flux:table.column>{{ __('IP') }}</flux:table.column>
             <flux:table.column>{{ __('Details') }}</flux:table.column>
@@ -127,7 +143,10 @@ new #[Title('Access log')] class extends Component {
             @forelse ($this->logs as $log)
                 <flux:table.row :key="$log->id" data-test="log-row">
                     <flux:table.cell><span title="{{ $log->created_at->toDayDateTimeString() }}">{{ $log->created_at->diffForHumans() }}</span></flux:table.cell>
-                    <flux:table.cell><flux:badge size="sm" :color="$log->event->color()">{{ $log->event->label() }}</flux:badge></flux:table.cell>
+                    <flux:table.cell>
+                        <flux:badge size="sm" :color="$log->event->color()">{{ $log->event->label() }}</flux:badge>
+                        @if ($log->reported_at)<flux:badge size="sm" color="red" class="ms-1">{{ __('reported') }}</flux:badge>@endif
+                    </flux:table.cell>
                     <flux:table.cell>
                         @if ($log->user)
                             <flux:link :href="route('admin.users.edit', $log->user)" wire:navigate>{{ $log->user->name }}</flux:link>
@@ -136,6 +155,7 @@ new #[Title('Access log')] class extends Component {
                             <span class="text-zinc-500">{{ $log->email ?? '—' }}</span>
                         @endif
                     </flux:table.cell>
+                    <flux:table.cell>{{ $log->actor?->name ?? '—' }}</flux:table.cell>
                     <flux:table.cell>{{ $log->client?->name ?? '—' }}</flux:table.cell>
                     <flux:table.cell><code class="text-xs">{{ $log->ip_address ?? '—' }}</code></flux:table.cell>
                     <flux:table.cell>
@@ -144,7 +164,7 @@ new #[Title('Access log')] class extends Component {
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="6">
+                    <flux:table.cell colspan="7">
                         <div class="py-10 text-center">
                             <flux:heading>{{ __('Nothing logged yet') }}</flux:heading>
                             <flux:text class="mt-1">{{ __('Sign-ins and security events will appear here.') }}</flux:text>

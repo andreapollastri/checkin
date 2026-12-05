@@ -5,7 +5,7 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 ## People
 
 - **Add person** — name, e-mail, optional username, role. Leave the password empty to send an **invitation**: the person receives a link to choose their password (Fortify's reset flow). Tick *E-mail verified* when you trust the address, otherwise they must confirm it first.
-- **Second factor** — the list shows 2FA (TOTP) and the number of passkeys. Checkin cannot enrol a passkey for someone: ask them to open *Security* after their first sign-in. The overview counts people without any second factor.
+- **Second factor** — the list shows 2FA (TOTP) and the number of passkeys. Checkin cannot enrol a passkey for someone: ask them to open *Security* after their first sign-in. With `CHECKIN_REQUIRE_SECOND_FACTOR` (`admins` by default, or `everyone`) they must add one — app, passkey or codes by email — before anything else. The overview and Security count people without any second factor.
 - **Suspend** — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions). Delete the person to revoke everything at once.
 - **Connected accounts** — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see [social-login.md](social-login.md)). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 - **Assigned applications** — the restricted applications this person may use. Applications open to everyone are not listed here.
@@ -19,8 +19,11 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 - **Disabled** — stops every sign-in to that application (`invalid_client`).
 - **Trusted** — no consent screen. Keep it on for your own apps; turn it off for tools other people run.
 - **Access** — *Everyone* or *Assigned people only*. The launcher shows a person only the applications they may use.
+- **Roles** — the *default roles* of the application and the roles of each person there, comma separated. They travel in the `roles` claim (scope `roles`); the application maps them onto its own roles. See [oidc.md](oidc.md#roles).
 
-## Access log
+## Audit log
+
+Everything security-relevant, and every change made by an administrator, with who made it (*By*). Filter by kind (sign-ins and accounts, or administration), event, person or application; **Export CSV** downloads what the filters show (and is logged too). Entries the person reported as *not me* are marked.
 
 | Event | Source |
 | :--- | :--- |
@@ -31,8 +34,18 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 | Password reset | Fortify |
 | Token issued | Passport (`AccessTokenCreated`): a successful sign-in to an application |
 | App access denied | `EnsureUserMayUseClient` |
+| Second factor failed, Codes by email on / off | the second step (app, passkey, email) |
+| New device | a sign-in from a browser or network not seen in 90 days (the person gets an email) |
+| Account locked / Address blocked / Unblocked | brute-force protection, and an administrator lifting a lock |
+| Reported as not me | the person used the link of an email, or *Not me* in Settings → Security |
+| Person added / changed / suspended / reactivated / deleted | People pages (the changed fields, never the password) |
+| Application registered / changed / deleted, Secret regenerated | Applications pages (never the secret) |
 
-Filter by event, person or application. Rows are never updated; prune old ones with a scheduled query if the table grows large.
+GDPR: entries older than `CHECKIN_AUDIT_RETENTION_DAYS` (365) are deleted every night, `CHECKIN_AUDIT_MASK_IP=true` keeps addresses shortened, and deleting a person replaces their e-mail, address and browser with a pseudonym in every entry about them.
+
+## Security
+
+Brute-force protection at work: the accounts locked and the addresses blocked right now (with **Unlock**), the failed attempts of the last 24 hours by address, the sign-ins people reported as not theirs, the second-factor policy and the emails sent. Thresholds: `CHECKIN_LOCK_*` in `.env`.
 
 ## Updates
 
@@ -40,5 +53,5 @@ Filter by event, person or application. Rows are never updated; prune old ones w
 
 ## Routine
 
-- `passport:purge` and the updater run from the scheduler (`routes/console.php`).
+- `passport:purge`, `model:prune` (the audit log) and the updater run from the scheduler (`routes/console.php`).
 - Watch the overview: failed sign-ins in the last 24 hours, people without a second factor, and the update banner.

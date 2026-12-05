@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Oidc;
 
+use App\Models\Client;
 use App\Models\User;
 use App\Oidc\Claims;
 use Illuminate\Http\JsonResponse;
@@ -18,9 +19,11 @@ class UserInfoController
         $user = $request->user();
 
         $scopes = array_keys(array_filter(
-            ['openid' => true, 'profile' => $user->tokenCan('profile'), 'email' => $user->tokenCan('email')],
+            ['openid' => true, 'profile' => $user->tokenCan('profile'), 'email' => $user->tokenCan('email'), 'roles' => $user->tokenCan('roles')],
         ));
 
-        return response()->json(Claims::for($user, $scopes))->header('Cache-Control', 'no-store');
+        $client = Client::query()->find($user->token()?->oauth_client_id);
+
+        return response()->json(Claims::for($user, $scopes, $client))->header('Cache-Control', 'no-store');
     }
 }

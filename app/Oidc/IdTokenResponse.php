@@ -13,11 +13,27 @@ class IdTokenResponse extends BearerTokenResponse
 {
     protected ?string $nonce = null;
 
+    /** @var list<string>|null */
+    protected ?array $amr = null;
+
+    protected ?int $authTime = null;
+
     public function __construct(protected IdTokenBuilder $builder) {}
 
     public function setNonce(?string $nonce): void
     {
         $this->nonce = $nonce;
+    }
+
+    /**
+     * How and when the person signed in, carried by the authorization code.
+     *
+     * @param  list<string>|null  $amr
+     */
+    public function setAuthentication(?array $amr, ?int $authTime): void
+    {
+        $this->amr = $amr;
+        $this->authTime = $authTime;
     }
 
     /**
@@ -37,6 +53,8 @@ class IdTokenResponse extends BearerTokenResponse
             scopes: $scopes,
             nonce: $this->nonce,
             accessToken: $accessToken->toString(),
+            amr: $this->amr,
+            authTime: $this->authTime,
         );
 
         return $idToken === null ? [] : ['id_token' => $idToken];
