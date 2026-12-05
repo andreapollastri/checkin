@@ -46,12 +46,11 @@
             </form>
         </div>
 
-        <flux:text class="text-center text-xs">
+        {{-- A form cannot sit inside a paragraph: the browser would close the paragraph before it. --}}
+        <form method="POST" action="{{ route('logout') }}" class="text-center text-xs text-zinc-500 dark:text-white/70">
+            @csrf
             {{ __('Not you?') }}
-            <form method="POST" action="{{ route('logout') }}" class="inline">
-                @csrf
-                <button type="submit" class="underline">{{ __('Sign out') }}</button>
-            </form>
-        </flux:text>
+            <button type="submit" class="cursor-pointer font-medium text-zinc-800 underline dark:text-white">{{ __('Sign out') }}</button>
+        </form>
     </div>
 </x-layouts::auth>

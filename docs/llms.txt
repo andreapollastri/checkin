@@ -1,0 +1,49 @@
+# Checkin
+
+> Checkin is an open-source (MIT), self-hosted identity portal built with Laravel (andreapollastri/checkin): one account for every application. People sign in with a password, a passkey or a security key, or Google, GitHub and Microsoft, then a second factor — an authenticator app, a passkey or a code by email. Applications sign people in with OpenID Connect (authorization code with PKCE, RS256 ID tokens with the real amr/acr of the sign-in, a roles claim per application). Brute-force locks, emails for new devices with a “this was not me” link, an audit log kept the way the GDPR asks, a launcher for people and an administration for administrators. The products of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) connect to it out of the box.
+
+Install: `git clone https://github.com/andreapollastri/checkin.git && cd checkin && composer run setup` on a server with PHP 8.3 and HTTPS. The whole documentation as one text file: https://checkin.web.ap.it/llms-full.txt
+
+## Start
+
+- [Overview](https://checkin.web.ap.it/docs/): Everything Checkin does, and where each part is explained.
+- [How it works](https://checkin.web.ap.it/docs/how-it-works/): Fortify in front, Passport and a thin OpenID Connect layer behind, one interface for people and administrators.
+- [Requirements](https://checkin.web.ap.it/docs/requirements/): PHP 8.3+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20+ to build the assetsHTTPS, even locally: WebAuthn (passkeys…
+- [Installation](https://checkin.web.ap.it/docs/installation/): From an empty folder to the first passkey.
+
+## Applications
+
+- [Registering an application](https://checkin.web.ap.it/docs/applications/): A client id and a secret: then the application signs people in with Checkin.
+- [Connecting applications](https://checkin.web.ap.it/docs/integration/): The products of the family, other Laravel applications, and any OpenID Connect client.
+- [Who can sign in where](https://checkin.web.ap.it/docs/access/): Open to everyone or to the people assigned, trusted or with a consent screen.
+- [Roles](https://checkin.web.ap.it/docs/roles/): Who is what in each application: set on Checkin, sent in the tokens, mapped by the application.
+
+## Signing in
+
+- [Security](https://checkin.web.ap.it/docs/security/): Passkeys and second factors, brute-force locks, security emails, and what single sign-on guarantees.
+- [Google, GitHub and Microsoft](https://checkin.web.ap.it/docs/social-login/): An optional way in for accounts that already exist — the second factor still applies.
+
+## Administration
+
+- [Administration](https://checkin.web.ap.it/docs/administration/): People, applications, roles, the audit log and the locks, day to day.
+- [Updates](https://checkin.web.ap.it/docs/updates/): Checkin keeps itself up to date, with a backup and a way back.
+- [Artisan commands](https://checkin.web.ap.it/docs/commands/): 
+
+## OpenID Connect
+
+- [OpenID Connect endpoints](https://checkin.web.ap.it/docs/endpoints/): Discovery, authorization, token, UserInfo, keys and logout, at a glance.
+- [OpenID Connect reference](https://checkin.web.ap.it/docs/oidc/): The endpoints, the ID token and its claims, scopes and roles, and how to verify a token.
+
+## Run
+
+- [Configuration](https://checkin.web.ap.it/docs/configuration/): Every setting of .env, in one table.
+- [Production](https://checkin.web.ap.it/docs/production/): Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…
+- [Deployment checklist](https://checkin.web.ap.it/docs/deployment/): Checklist DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.E…
+- [Design decisions](https://checkin.web.ap.it/docs/architecture/): Why OpenID Connect, why Passport, and how a sign-in travels.
+- [Testing](https://checkin.web.ap.it/docs/testing/): Terminalcomposer test # pint --test, phpstan, pest The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID…
+
+## Elsewhere
+
+- [Source and README](https://github.com/andreapollastri/checkin): Checkin on GitHub
+- [checkin-client](https://github.com/andreapollastri/checkin-client): the Laravel package for applications without single sign-on of their own
+- [Cipi](https://cipi.sh/): servers and deploys for Laravel, where Checkin runs well

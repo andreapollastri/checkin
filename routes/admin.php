@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccessLogExportController;
 use App\Http\Controllers\Admin\UpdateStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,8 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::livewire('clients/{client}/edit', 'pages::admin.client-form')->name('clients.edit');
 
     Route::livewire('access-logs', 'pages::admin.access-logs')->name('access-logs.index');
+    Route::get('access-logs/export', AccessLogExportController::class)->middleware('throttle:12,1')->name('access-logs.export');
+    Route::livewire('security', 'pages::admin.security')->name('security');
 
     Route::livewire('updates', 'pages::admin.updates')->name('updates.index');
     Route::get('updates/status', UpdateStatusController::class)->name('updates.status');

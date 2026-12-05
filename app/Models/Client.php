@@ -18,10 +18,11 @@ use Laravel\Passport\Scope;
  * @property string $name
  * @property string|null $slug
  * @property string|null $description
- * @property string|null $launch_url the URL opened from the dashboard; usually the app's /auth/checkin/redirect
+ * @property string|null $launch_url the URL opened from the dashboard; a product of the family: its /auth/sso/checkin; with the client package: the app's /auth/checkin/redirect
  * @property bool $trusted first-party: no consent screen
  * @property ClientAccess $access
  * @property int $sort
+ * @property list<string>|null $default_roles the `roles` claim of everyone who has no roles of their own here
  * @property list<string> $redirect_uris
  * @property list<string> $grant_types
  * @property bool $revoked
@@ -49,6 +50,7 @@ class Client extends PassportClient
             'trusted' => 'boolean',
             'access' => ClientAccess::class,
             'sort' => 'integer',
+            'default_roles' => 'array',
         ]);
     }
 
@@ -59,7 +61,7 @@ class Client extends PassportClient
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'client_user')->withTimestamps();
+        return $this->belongsToMany(User::class, 'client_user')->withPivot('roles')->withTimestamps();
     }
 
     /**

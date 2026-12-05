@@ -5,9 +5,6 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
-        </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
@@ -21,6 +18,7 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_URL" value="https://checkin.test"/>
         <env name="CHECKIN_REGISTRATION" value="true"/>
+        <env name="CHECKIN_REQUIRE_SECOND_FACTOR" value="none"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

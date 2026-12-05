@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\RefuseBruteForce;
+use App\Http\Middleware\RequireSecondFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);
+
+        // Every sign-in step refuses blocked addresses and locked accounts (brute force); a person who
+        // must add a second factor reaches only Settings → Security until they do.
+        $middleware->web(append: [RefuseBruteForce::class, RequireSecondFactor::class]);
 
         // RP-initiated logout may be POSTed by another origin (OpenID Connect RP-Initiated Logout 1.0).
         $middleware->validateCsrfTokens(except: [

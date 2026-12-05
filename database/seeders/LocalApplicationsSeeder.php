@@ -17,7 +17,10 @@ use Ramsey\Uuid\Uuid;
 class LocalApplicationsSeeder extends Seeder
 {
     /**
-     * @return array<string, array{name: string, description: string, url: string, secret: string}>
+     * The roles each product understands: the default for everyone without roles of their own, and the
+     * SSO_OIDC_ROLE_MAP that turns Checkin's values into the product's roles (Hackly and Johnny have none).
+     *
+     * @return array<string, array{name: string, description: string, url: string, secret: string, default_roles: list<string>, role_map: string|null}>
      */
     public static function applications(): array
     {
@@ -27,30 +30,55 @@ class LocalApplicationsSeeder extends Seeder
                 'description' => 'Projects, workspaces and agents.',
                 'url' => 'https://studio.test',
                 'secret' => 'local-studio-secret-0123456789abcdef01',
+                'default_roles' => ['dev'],
+                'role_map' => 'admin=admin,pm=pm,dev=dev,client=client',
             ],
             'hackly' => [
                 'name' => 'Hackly',
                 'description' => 'Security scanning of targets and repositories.',
                 'url' => 'https://hackly.test',
                 'secret' => 'local-hackly-secret-0123456789abcdef01',
+                'default_roles' => [],
+                'role_map' => null,
             ],
             'boogle' => [
                 'name' => 'Boogle',
                 'description' => 'Exception tracking for Laravel applications.',
                 'url' => 'https://boogle.test',
                 'secret' => 'local-boogle-secret-0123456789abcdef01',
+                'default_roles' => ['member'],
+                'role_map' => 'admin=admin,member=member',
             ],
             'indiestats' => [
                 'name' => 'IndieStats',
                 'description' => 'Privacy-friendly web analytics.',
                 'url' => 'https://indiestats.test',
                 'secret' => 'local-indiestats-secret-0123456789abcd',
+                'default_roles' => ['base'],
+                'role_map' => 'admin=admin,base=base',
+            ],
+            'newsletter' => [
+                'name' => 'Newsletter',
+                'description' => 'Campaigns, lists and automations.',
+                'url' => 'https://newsletter.test',
+                'secret' => 'local-newsletter-secret-0123456789abcd',
+                'default_roles' => ['editor'],
+                'role_map' => 'admin=administrator,manager=manager,editor=editor',
+            ],
+            'johnny' => [
+                'name' => 'Johnny',
+                'description' => 'S3 storage with a panel.',
+                'url' => 'https://johnny.test',
+                'secret' => 'local-johnny-secret-0123456789abcdef01',
+                'default_roles' => [],
+                'role_map' => null,
             ],
         ];
     }
 
     /**
-     * The Herd URL of the app plus the usual `artisan serve` / Vite origins.
+     * The Herd URL of the app plus the usual `artisan serve` / Vite origins, with the callback of
+     * the products' built-in single sign-on (a provider named "checkin") and of the checkin-client package.
      *
      * @return list<string>
      */
@@ -65,7 +93,10 @@ class LocalApplicationsSeeder extends Seeder
             'http://127.0.0.1:8765',
         ];
 
-        return array_map(fn (string $origin): string => $origin.'/auth/checkin/callback', array_values(array_unique($origins)));
+        return array_merge(...array_map(fn (string $origin): array => [
+            $origin.'/auth/sso/checkin/callback',
+            $origin.'/auth/checkin/callback',
+        ], array_values(array_unique($origins))));
     }
 
     public function run(): void
@@ -83,7 +114,8 @@ class LocalApplicationsSeeder extends Seeder
                 'name' => $app['name'],
                 'slug' => $slug,
                 'description' => $app['description'],
-                'launch_url' => $app['url'].'/auth/checkin/redirect',
+                // The products start their single sign-on at /auth/sso/{provider}: one click from the launcher.
+                'launch_url' => $app['url'].'/auth/sso/checkin',
                 'provider' => 'users',
                 'redirect_uris' => self::callbackUris($app['url']),
                 'grant_types' => ['authorization_code', 'refresh_token'],
@@ -91,6 +123,8 @@ class LocalApplicationsSeeder extends Seeder
                 'trusted' => true,
                 'access' => ClientAccess::Assigned,
                 'sort' => 10,
+                // The `roles` claim: "admin" for the administrator below, the product's default role for everyone else.
+                'default_roles' => $app['default_roles'],
             ]);
 
             if (! $client->exists) {
@@ -102,10 +136,11 @@ class LocalApplicationsSeeder extends Seeder
             $client->save();
 
             if ($admin !== null) {
-                $client->users()->syncWithoutDetaching([$admin->getKey()]);
+                $client->users()->syncWithoutDetaching([$admin->getKey() => ['roles' => json_encode(['admin'])]]);
             }
 
-            $this->command->line('  '.$app['name'].': CHECKIN_CLIENT_ID='.$client->getKey().'  CHECKIN_CLIENT_SECRET='.$app['secret']);
+            $this->command->line('  '.$app['name'].': SSO_OIDC_CLIENT_ID='.$client->getKey().'  SSO_OIDC_CLIENT_SECRET='.$app['secret']
+                .($app['role_map'] !== null ? '  SSO_OIDC_ROLE_CLAIM=roles  SSO_OIDC_ROLE_MAP="'.$app['role_map'].'"' : ''));
         }
     }
 }

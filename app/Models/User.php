@@ -34,6 +34,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
+ * @property Carbon|null $email_two_factor_at
  * @property string|null $remember_token
  * @property Carbon|null $last_login_at
  * @property Carbon|null $suspended_at
@@ -52,6 +53,9 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         static::creating(function (User $user): void {
             $user->uuid ??= (string) Str::uuid();
         });
+
+        // What the account did stays in the audit log; who it was does not (GDPR, art. 17).
+        static::deleted(fn (User $user) => AccessLog::forget($user));
     }
 
     /**
@@ -66,6 +70,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
             'two_factor_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'email_two_factor_at' => 'datetime',
         ];
     }
 
@@ -76,7 +81,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
      */
     public function clients(): BelongsToMany
     {
-        return $this->belongsToMany(Client::class, 'client_user')->withTimestamps();
+        return $this->belongsToMany(Client::class, 'client_user')->withPivot('roles')->withTimestamps();
     }
 
     /**
@@ -143,7 +148,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
     }
 
     /**
-     * The authentication methods set up on the account, as OIDC "amr" values.
+     * The second factors the account has set up (the `amr` of a sign-in is in App\Auth\AuthenticationMethods).
      *
      * @return list<string>
      */
@@ -151,7 +156,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
     {
         $methods = ['pwd'];
 
-        if ($this->hasEnabledTwoFactorAuthentication()) {
+        if ($this->hasEnabledTwoFactorAuthentication() || $this->usesEmailCodes()) {
             $methods[] = 'otp';
         }
 
@@ -162,9 +167,75 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         return $methods;
     }
 
+    /**
+     * Any second factor: the authenticator app, a passkey or security key, or codes by email.
+     */
     public function hasSecondFactor(): bool
     {
-        return $this->hasEnabledTwoFactorAuthentication() || $this->passkeys()->exists();
+        return $this->hasEnabledTwoFactorAuthentication() || $this->usesEmailCodes() || $this->passkeys()->exists();
+    }
+
+    /**
+     * Codes by email as the second factor.
+     */
+    public function usesEmailCodes(): bool
+    {
+        return $this->email_two_factor_at !== null;
+    }
+
+    /**
+     * Whether `checkin.security.require_second_factor` asks this account for one.
+     */
+    public function requiresSecondFactor(): bool
+    {
+        return match ((string) config('checkin.security.require_second_factor', 'none')) {
+            'everyone', 'all' => true,
+            'admins', 'administrators' => $this->isAdmin(),
+            default => false,
+        };
+    }
+
+    /**
+     * People with no second factor at all: no authenticator app, no passkey, no codes by email.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithoutSecondFactor(Builder $query): void
+    {
+        $query->whereNull('two_factor_confirmed_at')->whereNull('email_two_factor_at')->whereDoesntHave('passkeys');
+    }
+
+    /**
+     * People with at least one second factor.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithSecondFactor(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNotNull('two_factor_confirmed_at')->orWhereNotNull('email_two_factor_at')->orWhereHas('passkeys'));
+    }
+
+    public function mustSetUpSecondFactor(): bool
+    {
+        return $this->requiresSecondFactor() && ! $this->hasSecondFactor();
+    }
+
+    /**
+     * The roles of this person in the application, for the `roles` claim: the ones given to them
+     * there, or else the application's default roles (for everyone who may sign in to it).
+     *
+     * @return list<string>
+     */
+    public function rolesFor(Client $client): array
+    {
+        $assigned = $this->clients()->whereKey($client->getKey())->first()?->pivot?->getAttribute('roles');
+        $roles = is_string($assigned) ? json_decode($assigned, true) : $assigned;
+
+        if (is_array($roles) && $roles !== []) {
+            return array_values(array_filter($roles, 'is_string'));
+        }
+
+        return array_values(array_filter($client->default_roles ?? [], 'is_string'));
     }
 
     public function emailLocalPart(): string

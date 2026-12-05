@@ -2,6 +2,7 @@
 
 namespace App\Oidc;
 
+use App\Auth\AuthenticationMethods;
 use DateInterval;
 use DateTimeImmutable;
 use League\OAuth2\Server\Entities\UserEntityInterface;
@@ -84,6 +85,9 @@ class AuthCodeGrant extends BaseAuthCodeGrant
             'code_challenge' => $authorizationRequest->getCodeChallenge(),
             'code_challenge_method' => $authorizationRequest->getCodeChallengeMethod(),
             'nonce' => $authorizationRequest instanceof AuthorizationRequest ? $authorizationRequest->getNonce() : null,
+            // How and when the person signed in, for the `amr` and `auth_time` of the ID token.
+            'amr' => AuthenticationMethods::of(request()) ?? ['pwd'],
+            'auth_time' => AuthenticationMethods::time(request()),
         ];
 
         $jsonPayload = json_encode($payload);
@@ -110,11 +114,15 @@ class AuthCodeGrant extends BaseAuthCodeGrant
         DateInterval $accessTokenTTL,
     ): ResponseTypeInterface {
         $nonce = null;
+        $amr = null;
+        $authTime = null;
 
         if (($encryptedAuthCode = $this->getRequestParameter('code', $request)) !== null) {
             try {
                 $payload = json_decode($this->decrypt($encryptedAuthCode));
                 $nonce = is_object($payload) && isset($payload->nonce) ? (string) $payload->nonce : null;
+                $amr = is_object($payload) && isset($payload->amr) && is_array($payload->amr) ? array_values(array_filter($payload->amr, 'is_string')) : null;
+                $authTime = is_object($payload) && isset($payload->auth_time) && is_int($payload->auth_time) ? $payload->auth_time : null;
             } catch (\Throwable) {
                 // The parent reports a malformed code with the proper OAuth error.
             }
@@ -124,6 +132,7 @@ class AuthCodeGrant extends BaseAuthCodeGrant
 
         if ($responseType instanceof IdTokenResponse) {
             $responseType->setNonce($nonce);
+            $responseType->setAuthentication($amr, $authTime);
         }
 
         return $responseType;

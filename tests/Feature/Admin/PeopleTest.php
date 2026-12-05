@@ -13,8 +13,9 @@ beforeEach(function () {
 });
 
 test('the list shows people with their status and second factor', function () {
-    $ada = User::factory()->withTwoFactor()->create(['name' => 'Ada Lovelace']);
-    User::factory()->suspended()->create(['name' => 'Grace Hopper']);
+    // Fixed e-mails: a random one may contain "ada" (lavada10@…) and match the search below.
+    $ada = User::factory()->withTwoFactor()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+    User::factory()->suspended()->create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
 
     $this->get(route('admin.users.index'))
         ->assertOk()
@@ -34,6 +35,24 @@ test('the list shows people with their status and second factor', function () {
         ->set('factor', 'yes')
         ->assertSee('Ada Lovelace')
         ->assertDontSee('Grace Hopper');
+});
+
+test('codes by email count as a second factor in the list and on the overview', function () {
+    $marco = User::factory()->create(['name' => 'Marco Verdi']);
+    $marco->forceFill(['email_two_factor_at' => now()])->save();
+    User::factory()->create(['name' => 'Paolo Esposito']);
+
+    Livewire::test('pages::admin.users')
+        ->assertSee('Email codes')
+        ->set('factor', 'yes')
+        ->assertSee('Marco Verdi')
+        ->assertDontSee('Paolo Esposito')
+        ->set('factor', 'no')
+        ->assertSee('Paolo Esposito')
+        ->assertDontSee('Marco Verdi');
+
+    // The administrator signed in and Paolo have none.
+    expect(User::query()->withoutSecondFactor()->pluck('name')->all())->toEqualCanonicalizing([$this->admin->name, 'Paolo Esposito']);
 });
 
 test('a person is created with a password and assigned to applications', function () {

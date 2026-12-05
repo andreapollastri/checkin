@@ -23,16 +23,17 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
+    /* Checkin's colour in the family: pink (the padlock of the logo). */
+    --color-accent: #db2777;
+    --color-accent-content: #be185d;
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-white);
-        --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
+        --color-accent: #f472b6;
+        --color-accent-content: #f9a8d4;
+        --color-accent-foreground: #1f0a16;
     }
 }
 

@@ -85,6 +85,7 @@ class AppServiceProvider extends ServiceProvider
             'openid' => 'Know who you are (a stable, anonymous identifier)',
             'profile' => 'Read your name and username',
             'email' => 'Read your e-mail address',
+            'roles' => 'Know your roles in the application',
         ]);
 
         Passport::tokensExpireIn(CarbonImmutable::now()->addHour());

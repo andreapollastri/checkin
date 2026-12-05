@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\EmailCodes;
 use App\Concerns\PasswordValidationRules;
 use App\Enums\AccessEvent;
 use App\Enums\SocialProvider;
@@ -47,6 +48,20 @@ new #[Title('Security settings')] class extends Component {
     #[Locked]
     public array $socialAccounts = [];
 
+    /** A second factor is required of this account (CHECKIN_REQUIRE_SECOND_FACTOR). */
+    #[Locked]
+    public bool $secondFactorRequired = false;
+
+    /** Codes by email as a second factor. */
+    #[Locked]
+    public bool $emailCodesEnabled = false;
+
+    /** A code is on its way to prove the mailbox before they are switched on. */
+    #[Locked]
+    public bool $emailCodePending = false;
+
+    public string $emailCode = '';
+
     /**
      * Mount the component.
      */
@@ -70,6 +85,108 @@ new #[Title('Security settings')] class extends Component {
         }
 
         $this->loadSocialAccounts();
+
+        $this->secondFactorRequired = auth()->user()->requiresSecondFactor();
+        $this->emailCodesEnabled = auth()->user()->usesEmailCodes();
+        $this->emailCodePending = app(EmailCodes::class)->isPending(session()->driver(), 'setup');
+    }
+
+    /**
+     * The last sign-ins and attempts on this account, each with "this was not me".
+     *
+     * @return \Illuminate\Support\Collection<int, AccessLog>
+     */
+    #[\Livewire\Attributes\Computed]
+    public function activity(): \Illuminate\Support\Collection
+    {
+        return auth()->user()->accessLogs()
+            ->whereIn('event', [AccessEvent::Login->value, AccessEvent::Failed->value, AccessEvent::TwoFactorFailed->value, AccessEvent::AccountLocked->value, AccessEvent::NewDevice->value])
+            ->latest('id')
+            ->limit(8)
+            ->get();
+    }
+
+    /**
+     * "This was not me", from the list: the same as the link in the emails.
+     */
+    public function report(int $id): void
+    {
+        $entry = auth()->user()->accessLogs()->findOrFail($id);
+
+        $this->redirect($entry->reportUrl());
+    }
+
+    /**
+     * Sends the code that proves the mailbox before codes by email are switched on.
+     */
+    public function sendEmailCode(EmailCodes $codes): void
+    {
+        if (($problem = $codes->send(auth()->user(), session()->driver(), 'setup')) !== null) {
+            $this->addError('emailCode', $problem);
+
+            return;
+        }
+
+        $this->emailCodePending = true;
+        $this->emailCode = '';
+
+        Flux::toast(text: __('We sent a code to :email.', ['email' => auth()->user()->email]));
+    }
+
+    public function enableEmailCodes(EmailCodes $codes): void
+    {
+        $this->validate(['emailCode' => ['required', 'string', 'max:12']]);
+
+        if (! $codes->check(auth()->user(), session()->driver(), 'setup', $this->emailCode)) {
+            $this->emailCodePending = $codes->isPending(session()->driver(), 'setup');
+            $this->addError('emailCode', __('The code is not right.'));
+
+            return;
+        }
+
+        auth()->user()->forceFill(['email_two_factor_at' => now()])->save();
+        AccessLog::record(AccessEvent::EmailCodesEnabled, auth()->user());
+
+        $this->emailCodesEnabled = true;
+        $this->emailCodePending = false;
+        $this->emailCode = '';
+
+        Flux::toast(variant: 'success', text: __('Codes by email are on: you will be asked for one after your password.'));
+    }
+
+    public function disableEmailCodes(): void
+    {
+        if ($this->isLastRequiredFactor('email')) {
+            Flux::toast(variant: 'warning', text: __('A second factor is required for your account: add another one first.'));
+
+            return;
+        }
+
+        auth()->user()->forceFill(['email_two_factor_at' => null])->save();
+        AccessLog::record(AccessEvent::EmailCodesDisabled, auth()->user());
+
+        $this->emailCodesEnabled = false;
+
+        Flux::toast(text: __('Codes by email are off.'));
+    }
+
+    /**
+     * A required second factor (CHECKIN_REQUIRE_SECOND_FACTOR) keeps at least one in place.
+     */
+    private function isLastRequiredFactor(string $method): bool
+    {
+        if (! $this->secondFactorRequired) {
+            return false;
+        }
+
+        $user = auth()->user();
+        $others = array_filter([
+            'app' => $method !== 'app' && $user->hasEnabledTwoFactorAuthentication(),
+            'passkey' => $method !== 'passkey' ? $user->passkeys()->exists() : $user->passkeys()->count() > 1,
+            'email' => $method !== 'email' && $user->usesEmailCodes(),
+        ]);
+
+        return $others === [];
     }
 
     /**
@@ -92,9 +209,13 @@ new #[Title('Security settings')] class extends Component {
             'password' => $validated['password'],
         ]);
 
+        // Whoever held the old password is out: every other session closes and every other
+        // "remember me" cookie dies with its token; this browser stays signed in.
+        Auth::logoutOtherDevices($validated['password']);
+
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        Flux::toast(variant: 'success', text: __('Password updated.'));
+        Flux::toast(variant: 'success', text: __('Password updated. Your other sessions are closed.'));
     }
 
     /**
@@ -138,6 +259,13 @@ new #[Title('Security settings')] class extends Component {
         }
 
         $passkey = auth()->user()->passkeys()->findOrFail($this->deletingPasskeyId);
+
+        if ($this->isLastRequiredFactor('passkey')) {
+            $this->closeDeleteModal();
+            Flux::toast(variant: 'warning', text: __('A second factor is required for your account: add another one first.'));
+
+            return;
+        }
 
         $deletePasskey(auth()->user(), $passkey);
 
@@ -205,6 +333,12 @@ new #[Title('Security settings')] class extends Component {
      */
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
+        if ($this->isLastRequiredFactor('app')) {
+            Flux::toast(variant: 'warning', text: __('A second factor is required for your account: add another one first.'));
+
+            return;
+        }
+
         $disableTwoFactorAuthentication(auth()->user());
 
         $this->twoFactorEnabled = false;
@@ -217,6 +351,13 @@ new #[Title('Security settings')] class extends Component {
     <flux:heading level="2" class="sr-only">{{ __('Security settings') }}</flux:heading>
 
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
+        @if ($secondFactorRequired && ! $twoFactorEnabled && ! $emailCodesEnabled && $passkeys === [])
+            <flux:callout variant="warning" icon="shield-exclamation" class="mt-6" data-test="second-factor-required">
+                <flux:callout.heading>{{ __('Add a second factor to go on') }}</flux:callout.heading>
+                <flux:callout.text>{{ __('It is required for your account: a passkey, the authenticator app or codes by email. Your applications open once one is set up.') }}</flux:callout.text>
+            </flux:callout>
+        @endif
+
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             <flux:input
                 wire:model="current_password"
@@ -351,10 +492,61 @@ new #[Title('Security settings')] class extends Component {
                 </div>
             </section>
         @endif
+        <section class="mt-12" data-test="email-codes">
+            <flux:heading>{{ __('Codes by email') }}</flux:heading>
+            <flux:subheading>{{ __('A second factor without an app: after your password, a 6-digit code arrives at :email.', ['email' => auth()->user()->email]) }}</flux:subheading>
+
+            <div class="mt-6 space-y-4 text-sm">
+                @if ($emailCodesEnabled)
+                    <div class="flex items-center gap-3">
+                        <flux:badge color="green" icon="check">{{ __('On') }}</flux:badge>
+                        <flux:button variant="danger" size="sm" wire:click="disableEmailCodes">{{ __('Turn off') }}</flux:button>
+                    </div>
+                @elseif ($emailCodePending)
+                    <form wire:submit="enableEmailCodes" class="flex flex-wrap items-end gap-3">
+                        <div class="w-48">
+                            <flux:input wire:model="emailCode" :label="__('Code from the email')" inputmode="numeric" autocomplete="one-time-code" maxlength="12" />
+                        </div>
+                        <flux:button type="submit" variant="primary">{{ __('Turn on') }}</flux:button>
+                        <flux:button variant="ghost" wire:click="sendEmailCode">{{ __('Send me a new code') }}</flux:button>
+                    </form>
+                    @error('emailCode')<flux:text color="red">{{ $message }}</flux:text>@enderror
+                @else
+                    <flux:button variant="primary" icon="envelope" wire:click="sendEmailCode">{{ __('Send me a code to turn them on') }}</flux:button>
+                    @error('emailCode')<flux:text color="red">{{ $message }}</flux:text>@enderror
+                @endif
+            </div>
+        </section>
+
+        <section class="mt-12" data-test="recent-activity">
+            <flux:heading>{{ __('Recent activity') }}</flux:heading>
+            <flux:subheading>{{ __('Sign-ins and failed attempts on your account. Something you do not recognise? Report it: you are signed out everywhere and get a link to choose a new password.') }}</flux:subheading>
+
+            <div class="mt-6 border rounded-lg border-zinc-200 dark:border-zinc-700 overflow-hidden text-sm">
+                @forelse ($this->activity as $entry)
+                    <div class="flex items-center justify-between gap-4 p-3 {{ ! $loop->last ? 'border-b border-zinc-200 dark:border-zinc-700' : '' }}" wire:key="activity-{{ $entry->id }}">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <flux:badge size="sm" :color="$entry->event->color()">{{ __($entry->event->label()) }}</flux:badge>
+                                <span class="text-xs text-zinc-500">{{ $entry->created_at->diffForHumans() }}</span>
+                                @if ($entry->reported_at)<flux:badge size="sm" color="red">{{ __('reported') }}</flux:badge>@endif
+                            </div>
+                            <p class="mt-1 truncate text-xs text-zinc-500">{{ $entry->ip_address }} · {{ \Illuminate\Support\Str::limit((string) $entry->user_agent, 70) }}</p>
+                        </div>
+                        @unless ($entry->reported_at)
+                            <flux:button size="sm" variant="ghost" wire:click="report({{ $entry->id }})" class="shrink-0">{{ __('Not me') }}</flux:button>
+                        @endunless
+                    </div>
+                @empty
+                    <div class="p-4 text-center text-zinc-500">{{ __('Nothing yet.') }}</div>
+                @endforelse
+            </div>
+        </section>
+
         @if ($socialAccounts !== [])
             <section class="mt-12">
                 <flux:heading>{{ __('Connected accounts') }}</flux:heading>
-                <flux:subheading>{{ __('Sign in with Google, GitHub or Microsoft instead of your password. Two-factor authentication still applies.') }}</flux:subheading>
+                <flux:subheading>{{ __('Sign in with Google, GitHub or Microsoft instead of your password. Your second factor still applies.') }}</flux:subheading>
 
                 <div class="mt-6 flex flex-col w-full mx-auto space-y-4 text-sm">
                     @if (session('social.error'))

@@ -18,6 +18,24 @@ enum AccessEvent: string
     case AppAuthorized = 'app_authorized';
     case AppDenied = 'app_denied';
     case TokenIssued = 'token_issued';
+    case TwoFactorFailed = 'two_factor_failed';
+    case EmailCodesEnabled = 'email_codes_enabled';
+    case EmailCodesDisabled = 'email_codes_disabled';
+    case NewDevice = 'new_device';
+    case AccountLocked = 'account_locked';
+    case AddressBlocked = 'address_blocked';
+    case Unblocked = 'unblocked';
+    case Reported = 'reported';
+    case UserCreated = 'user_created';
+    case UserUpdated = 'user_updated';
+    case UserDeleted = 'user_deleted';
+    case UserSuspended = 'user_suspended';
+    case UserReactivated = 'user_reactivated';
+    case ClientCreated = 'client_created';
+    case ClientUpdated = 'client_updated';
+    case ClientDeleted = 'client_deleted';
+    case SecretRegenerated = 'secret_regenerated';
+    case Exported = 'exported';
 
     public function label(): string
     {
@@ -36,6 +54,24 @@ enum AccessEvent: string
             self::AppAuthorized => 'App authorized',
             self::AppDenied => 'App access denied',
             self::TokenIssued => 'Token issued',
+            self::TwoFactorFailed => 'Second factor failed',
+            self::EmailCodesEnabled => 'Codes by email on',
+            self::EmailCodesDisabled => 'Codes by email off',
+            self::NewDevice => 'New device',
+            self::AccountLocked => 'Account locked',
+            self::AddressBlocked => 'Address blocked',
+            self::Unblocked => 'Unblocked',
+            self::Reported => 'Reported as not me',
+            self::UserCreated => 'Person added',
+            self::UserUpdated => 'Person changed',
+            self::UserDeleted => 'Person deleted',
+            self::UserSuspended => 'Person suspended',
+            self::UserReactivated => 'Person reactivated',
+            self::ClientCreated => 'Application registered',
+            self::ClientUpdated => 'Application changed',
+            self::ClientDeleted => 'Application deleted',
+            self::SecretRegenerated => 'Secret regenerated',
+            self::Exported => 'Audit log exported',
         };
     }
 
@@ -44,10 +80,38 @@ enum AccessEvent: string
     {
         return match ($this) {
             self::Login, self::TokenIssued, self::AppAuthorized => 'emerald',
-            self::Failed, self::Lockout, self::AppDenied => 'red',
-            self::TwoFactorDisabled, self::PasskeyDeleted, self::SocialDisconnected => 'amber',
+            self::Failed, self::Lockout, self::AppDenied, self::TwoFactorFailed, self::AccountLocked, self::AddressBlocked, self::Reported => 'red',
+            self::TwoFactorDisabled, self::PasskeyDeleted, self::SocialDisconnected, self::EmailCodesDisabled, self::NewDevice, self::UserSuspended, self::UserDeleted, self::ClientDeleted, self::SecretRegenerated => 'amber',
+            self::UserCreated, self::UserUpdated, self::UserReactivated, self::ClientCreated, self::ClientUpdated, self::Unblocked, self::Exported => 'sky',
             default => 'zinc',
         };
+    }
+
+    /**
+     * Something an administrator did, rather than a sign-in or a change to one's own account.
+     */
+    public function isAdministrative(): bool
+    {
+        return in_array($this, [
+            self::UserCreated, self::UserUpdated, self::UserDeleted, self::UserSuspended, self::UserReactivated,
+            self::ClientCreated, self::ClientUpdated, self::ClientDeleted, self::SecretRegenerated, self::Unblocked, self::Exported,
+        ], true);
+    }
+
+    /**
+     * A failed or suspicious attempt: what the brute-force protection and the alerts look at.
+     */
+    public function isFailure(): bool
+    {
+        return in_array($this, [self::Failed, self::Lockout, self::TwoFactorFailed, self::AccountLocked, self::AddressBlocked, self::AppDenied], true);
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function administrative(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $event): bool => $event->isAdministrative()));
     }
 
     /**

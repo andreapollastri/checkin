@@ -24,7 +24,7 @@ new #[Title('Overview')] class extends Component {
             'trusted' => Client::query()->where('revoked', false)->where('trusted', true)->count(),
             'logins' => AccessLog::query()->where('event', AccessEvent::Login)->where('created_at', '>=', now()->subDays(7))->count(),
             'failed' => AccessLog::query()->whereIn('event', [AccessEvent::Failed, AccessEvent::Lockout])->where('created_at', '>=', now()->subDay())->count(),
-            'unprotected' => User::query()->whereNull('two_factor_confirmed_at')->whereDoesntHave('passkeys')->count(),
+            'unprotected' => User::query()->withoutSecondFactor()->count(),
         ];
     }
 
@@ -60,7 +60,7 @@ new #[Title('Overview')] class extends Component {
         <x-admin.stat :label="__('People')" :value="$this->stats['people']" :hint="trans_choice(':count suspended|:count suspended', $this->stats['suspended'])" icon="users" />
         <x-admin.stat :label="__('Applications')" :value="$this->stats['applications']" :hint="trans_choice(':count trusted|:count trusted', $this->stats['trusted'])" icon="rectangle-stack" />
         <x-admin.stat :label="__('Sign-ins, last 7 days')" :value="$this->stats['logins']" :hint="trans_choice(':count failed in the last 24h|:count failed in the last 24h', $this->stats['failed'])" icon="arrow-right-end-on-rectangle" :color="$this->stats['failed'] > 10 ? 'red' : 'emerald'" />
-        <x-admin.stat :label="__('Without a second factor')" :value="$this->stats['unprotected']" :hint="__('No passkey and no 2FA')" icon="shield-exclamation" :color="$this->stats['unprotected'] > 0 ? 'amber' : 'emerald'" />
+        <x-admin.stat :label="__('Without a second factor')" :value="$this->stats['unprotected']" :hint="__('No passkey, app or codes by email')" icon="shield-exclamation" :color="$this->stats['unprotected'] > 0 ? 'amber' : 'emerald'" />
     </div>
 
     <div class="flex flex-col gap-3">

@@ -35,7 +35,10 @@
                             {{ __('Applications') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.access-logs.index')" :current="request()->routeIs('admin.access-logs.*')" wire:navigate>
-                            {{ __('Access log') }}
+                            {{ __('Audit log') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="lock-closed" :href="route('admin.security')" :current="request()->routeIs('admin.security')" wire:navigate>
+                            {{ __('Security') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="arrow-path" :href="route('admin.updates.index')" :current="request()->routeIs('admin.updates.*')" wire:navigate>
                             {{ __('Updates') }}

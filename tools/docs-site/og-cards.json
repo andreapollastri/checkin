@@ -1,0 +1,134 @@
+[
+    {
+        "slug": "404.html",
+        "title": "Page not found",
+        "kicker": "Checkin",
+        "path": "/404.html"
+    },
+    {
+        "slug": "home",
+        "title": "One account. {Every app.}",
+        "kicker": "Single sign-on you host yourself",
+        "path": "/"
+    },
+    {
+        "slug": "docs",
+        "title": "Overview",
+        "kicker": "Docs · Start",
+        "path": "/docs/"
+    },
+    {
+        "slug": "how-it-works",
+        "title": "How it works",
+        "kicker": "Docs · Start",
+        "path": "/docs/how-it-works/"
+    },
+    {
+        "slug": "requirements",
+        "title": "Requirements",
+        "kicker": "Docs · Start",
+        "path": "/docs/requirements/"
+    },
+    {
+        "slug": "installation",
+        "title": "Installation",
+        "kicker": "Docs · Start",
+        "path": "/docs/installation/"
+    },
+    {
+        "slug": "applications",
+        "title": "Registering an application",
+        "kicker": "Docs · Applications",
+        "path": "/docs/applications/"
+    },
+    {
+        "slug": "integration",
+        "title": "Connecting applications",
+        "kicker": "Docs · Applications",
+        "path": "/docs/integration/"
+    },
+    {
+        "slug": "access",
+        "title": "Who can sign in where",
+        "kicker": "Docs · Applications",
+        "path": "/docs/access/"
+    },
+    {
+        "slug": "roles",
+        "title": "Roles",
+        "kicker": "Docs · Applications",
+        "path": "/docs/roles/"
+    },
+    {
+        "slug": "security",
+        "title": "Security",
+        "kicker": "Docs · Signing in",
+        "path": "/docs/security/"
+    },
+    {
+        "slug": "social-login",
+        "title": "Google, GitHub and Microsoft",
+        "kicker": "Docs · Signing in",
+        "path": "/docs/social-login/"
+    },
+    {
+        "slug": "administration",
+        "title": "Administration",
+        "kicker": "Docs · Administration",
+        "path": "/docs/administration/"
+    },
+    {
+        "slug": "updates",
+        "title": "Updates",
+        "kicker": "Docs · Administration",
+        "path": "/docs/updates/"
+    },
+    {
+        "slug": "commands",
+        "title": "Artisan commands",
+        "kicker": "Docs · Administration",
+        "path": "/docs/commands/"
+    },
+    {
+        "slug": "endpoints",
+        "title": "OpenID Connect endpoints",
+        "kicker": "Docs · OpenID Connect",
+        "path": "/docs/endpoints/"
+    },
+    {
+        "slug": "oidc",
+        "title": "OpenID Connect reference",
+        "kicker": "Docs · OpenID Connect",
+        "path": "/docs/oidc/"
+    },
+    {
+        "slug": "configuration",
+        "title": "Configuration",
+        "kicker": "Docs · Run",
+        "path": "/docs/configuration/"
+    },
+    {
+        "slug": "production",
+        "title": "Production",
+        "kicker": "Docs · Run",
+        "path": "/docs/production/"
+    },
+    {
+        "slug": "deployment",
+        "title": "Deployment checklist",
+        "kicker": "Docs · Run",
+        "path": "/docs/deployment/"
+    },
+    {
+        "slug": "architecture",
+        "title": "Design decisions",
+        "kicker": "Docs · Run",
+        "path": "/docs/architecture/"
+    },
+    {
+        "slug": "testing",
+        "title": "Testing",
+        "kicker": "Docs · Run",
+        "path": "/docs/testing/"
+    }
+]

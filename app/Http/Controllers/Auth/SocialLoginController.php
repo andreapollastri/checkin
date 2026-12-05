@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\SecondFactor;
 use App\Enums\AccessEvent;
 use App\Enums\SocialProvider;
 use App\Http\Controllers\Controller;
@@ -12,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\LoginResponse;
-use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
@@ -118,16 +118,9 @@ class SocialLoginController extends Controller
         $user = $account->user;
         $request->session()->put(self::VIA, $provider->value);
 
-        // Same hand-off as Fortify's RedirectIfTwoFactorAuthenticatable: the challenge completes the login.
-        if ($user->hasEnabledTwoFactorAuthentication()) {
-            $request->session()->put([
-                'login.id' => $user->getKey(),
-                'login.remember' => false,
-            ]);
-
-            TwoFactorAuthenticationChallenged::dispatch($user);
-
-            return redirect()->route('two-factor.login');
+        // The same second step as after a password: the authenticator app, a passkey or a code by email.
+        if (($challenge = SecondFactor::handOver($request, $user, remember: false)) !== null) {
+            return $challenge;
         }
 
         Auth::guard(config('fortify.guard'))->login($user);

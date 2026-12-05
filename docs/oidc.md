@@ -1,6 +1,6 @@
 # OpenID Connect reference
 
-Issuer: the value of `APP_URL` without trailing slash (`https://iam.ap.it`). Discovery: `{issuer}/.well-known/openid-configuration`.
+Issuer: the value of `APP_URL` without trailing slash (`https://checkin.example.com`). Discovery: `{issuer}/.well-known/openid-configuration`.
 
 ## Endpoints
 
@@ -65,13 +65,16 @@ Header: `{"alg":"RS256","typ":"JWT","kid":"…"}`. Claims:
 | `aud` | the client id |
 | `sub` | the person's UUID (`users.uuid`), never reused |
 | `iat`, `exp` | issued at / expiry (1 hour) |
-| `auth_time` | the person's last sign-in at Checkin |
+| `auth_time` | when the person signed in to Checkin, for this session |
 | `nonce` | echoed from the authorization request |
 | `at_hash` | left half of SHA-256 of the access token, base64url |
-| `name`, `preferred_username`, `updated_at`, `amr` | with `profile` |
+| `amr` | how the person signed in (RFC 8176): `pwd`, `otp` (authenticator app, recovery code, code by email), `hwk` (passkey or security key), `fed` (Google, GitHub, Microsoft), and `mfa` when two factors were used |
+| `acr` | `urn:checkin:mfa` with two factors, `urn:checkin:single` otherwise |
+| `name`, `preferred_username`, `updated_at` | with `profile` |
 | `email`, `email_verified` | with `email` |
+| `roles` | with `roles`: the person's roles in this application (a list, possibly empty) |
 
-`amr` lists the methods configured on the account: `pwd` always, `otp` when TOTP is enabled, `hwk` when at least one passkey/security key is registered.
+`amr` and `auth_time` describe the sign-in that opened the session: an application that needs a second factor checks that `amr` contains `mfa`. A refreshed ID token has no `amr`.
 
 ## Access token
 
@@ -84,6 +87,11 @@ Passport's JWT (RS256, same key): `aud` = client id, `sub` = the person's intern
 | `openid` | Know who you are (a stable, anonymous identifier) |
 | `profile` | Read your name and username |
 | `email` | Read your e-mail address |
+| `roles` | Know your roles in the application |
+
+### Roles
+
+Administration → Applications → **Roles**: the application's *default roles* (for everyone without roles of their own) and the roles of each person, comma separated (`admin, billing`). With the `roles` scope they come in the `roles` claim of the ID token and of UserInfo. In an application open to everyone, only the people with roles of their own are listed. The products of the family read it with their Checkin preset: *Role claim* `roles`, then map each value onto one of their roles.
 
 Add scopes in `AppServiceProvider::configurePassport()` and the matching claims in `App\Oidc\Claims`.
 

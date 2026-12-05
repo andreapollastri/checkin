@@ -63,7 +63,7 @@ Consent is skipped for trusted applications (`Client::skipsAuthorization()`); Pa
 4. Trusted app (or prior consent) → an authorization code (encrypted JSON carrying client, user, scopes, PKCE challenge, nonce) is sent to the app's redirect URI with the `state`.
 5. The app posts the code and the PKCE verifier (plus its secret) to `/oauth/token`. `AuthCodeGrant` verifies, issues the access and refresh tokens, and `IdTokenResponse` adds an RS256 ID token with `sub` = the person's UUID, the nonce, `auth_time` (last login) and `at_hash`.
 6. The app verifies the ID token with `/oauth/jwks`, fetches `/oauth/userinfo`, finds or creates its local user, logs them in.
-7. `AccessTokenCreated` lands in the access log with the person and the application.
+7. `AccessTokenCreated` lands in the audit log with the person and the application.
 
 ## Data model
 

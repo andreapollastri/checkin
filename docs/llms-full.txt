@@ -1,0 +1,1110 @@
+# Checkin 0.1.0 — the documentation
+
+Source: https://checkin.web.ap.it/
+
+# Checkin — One account for every application
+
+URL: https://checkin.web.ap.it/
+
+Checkin is an open-source, self-hosted identity portal built with Laravel: passkeys, authenticator apps and codes by email in front, OpenID Connect behind, roles per application, brute-force protection, security emails and an audit log.
+
+v0.1.0Passkeys, second factors and single sign-on for the whole family
+ One account.Every app.
+
+ Checkin is the sign-in of your organisation, on your own server: one account per person, a passkey or a second factor in front, OpenID Connect behind — for the products of the family, your Laravel apps and every tool that speaks it. With the roles each person has in each application.
+
+ Install Checkin
+ Watch it work
+
+ $git clone https://github.com/andreapollastri/checkin.git && cd checkin && composer run setup
+ then connect your first app
+
+ Sign in once. With a passkey. Everywhere.
+
+ real screens, in motion
+
+ Signs you in to
+ Studio
+Boogle
+Hackly
+IndieStats
+Newsletter
+Johnny
+Grafana
+Gitea
+any OpenID Connect app
+
+ Why
+ Every app with its own password
+is one more door to watch.
+
+ A team that runs a handful of tools ends up with a handful of accounts per person, each with its own password, its own second factor — or none — and nobody who knows who signed in where. Checkin is one door: the sign-in happens there, once, the way you decide, and every application trusts it.
+
+ “another password to remember?”
+
+ One account
+
+ People sign in once and open every application they may use from the launcher. Leaving the company is one suspension, not ten.
+
+ “what if the password leaks?”
+
+ A second factor, always
+
+ A passkey, an authenticator app or a code by email after the password — required of administrators, or of everyone. Applications can check it in the token.
+
+ “was that really me?”
+
+ They hear of it
+
+ A sign-in from a new browser, a locked account: an email with a “this was not me” link that closes every session at once.
+
+ 01 — Signing in
+ The second factor people already carry
+
+ Passkeys and security keys sign in without a password at all, and stand as a second factor after one. The authenticator app works with a QR code and recovery codes; codes by email cover the day the phone stays at home. Each person picks; you decide who must have one.
+
+ Passkeys — Touch ID, Face ID, Windows Hello, Android, YubiKey
+
+ Authenticator app — any TOTP app, with recovery codes
+
+ Codes by email — six digits, ten minutes, this browser only
+
+ Google, GitHub, Microsoft — optional, for existing accounts
+
+ Signing in and security
+
+ three ways, one account
+
+ 02 — Single sign-on
+ Standard OpenID Connect, honest tokens
+
+ Authorization code with PKCE, discovery, JWKS, UserInfo and logout: any client that speaks OpenID Connect signs people in with Checkin. The ID token says who they are, how they proved it — amr and acr of the sign-in really made — and the roles they have in that application.
+
+ RS256 tokens with nonce, at_hash, auth_time
+
+ Open to everyone, or to the people you assign
+
+ A consent screen for tools other people run
+
+ The OpenID Connect reference
+
+ checkin — an ID token
+~$ curl -s https://checkin.example.com/.well-known/openid-configuration | jq .issuer
+"https://checkin.example.com"
+~$ jwt decode $ID_TOKEN
+{
+ "sub": "1d6d4b04-85f0-4c4e-9a1f-…",
+ "aud": "23687a71-747b-5aab-…",
+ "email": "andrea@example.com",
+ "amr": ["hwk", "mfa"],
+ "acr": "urn:checkin:mfa",
+ "roles": ["admin"]
+}
+
+ 03 — Roles
+ Who is what, in every application
+
+ Give each application its default roles, and each person their own: admin here, pm there, nothing at all somewhere else. They travel in the roles claim, and the products of the family map them onto theirs at every sign-in — the last administrator is never demoted.
+
+ Studio: admin, pm, dev, client — Boogle: admin, member
+
+ IndieStats: admin, base — Newsletter: administrator, manager, editor
+
+ Grafana and friends: one line of role mapping
+
+ Roles, step by step
+
+ dev for everyone, admin for one
+
+ 04 — Brute force
+ Locks that grow, emails that arrive
+
+ Wrong passwords, codes and passkeys are counted per account and per address. Past the threshold the account is locked — even against the right password — or the address is blocked, and every new lock within a day lasts twice as long. Rate limits sit in front of every step.
+
+ New device or place: an email with “this was not me”
+
+ One click signs out everywhere, tokens included
+
+ Administrators hear of every lock and report
+
+ How the protection works
+
+ 05 — The interface
+ For people, and for the people who run it
+
+ One interface: the launcher and the security settings for everyone, the administration for administrators, in the same sidebar — light or dark.
+
+ The applications a person may open: one click, and they are in.
+
+ Codes by email and the recent sign-ins of the account, each with “Not me”.
+
+ Roles, second factors, applications, last sign-in, suspension.
+
+ Every sign-in, failure, lock and token, and what administrators changed — filtered, exported.
+
+ What an application will know, asked once, for the tools other people run.
+
+ Light, dark, or the system’s.
+
+ And also
+ What running it needs
+
+ The family, built inBoogle, Hackly, IndieStats, Johnny, Newsletter, Studio
+ Google, GitHub, MicrosoftOptional, for accounts that already exist
+ Who can sign in whereEveryone, or the people assigned
+ Audit logKept the way the GDPR asks, exported as CSV
+ Security emailsNew devices, locks, “this was not me”
+ Self-updatesNightly, with a backup and a way back
+ Artisan commandsAdministrators and applications from the shell
+ ProductionHTTPS, the keys, the scheduler — and Cipi
+
+ Quickstart
+ Five steps, a few minutes
+
+ Clone it, set it up, make the signing keys and the first administrator — then connect your first application.
+
+Click the terminal to skip to the end of a step. The full walkthrough is in Installation, production in Production.
+
+checkin — clone
+~$ git clone https://github.com/andreapollastri/checkin.git && cd checkin
+Cloning into 'checkin'…
+Receiving objects: 100% done.
+
+ Read the full guide
+
+ QuestionsAsked before installing
+
+ Is Checkin free?
+Yes. Checkin is open source under the MIT license. Install it on your own server, for as many people and applications as you like: no price per user, no plan to outgrow.
+Which applications can sign in with it?
+The products of the family — Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio — out of the box: Single sign-on → Add provider → Checkin. Any other Laravel app with the checkin-client package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. How to connect each one.
+What does a person need to sign in?
+A passkey alone — Touch ID, Face ID, Windows Hello, an Android phone, a YubiKey — or a password plus a second factor: the authenticator app, a passkey of the same account, or a six-digit code by email. Administrators must have a second factor; you can ask it of everyone with one setting.
+What happens when someone tries passwords?
+Every wrong password, code or passkey counts, per account and per address. Past the threshold the account is locked — even against the right password — or the address is blocked, and every new lock lasts twice as long. The person and the administrators get an email; Administration → Security shows the locks and lifts them.
+How do roles reach my applications?
+You give each person their roles in each application on Checkin — or default roles to everyone. They travel in the roles claim; the application maps them onto its own roles at every sign-in. Roles, step by step.
+Is it ready for the GDPR?
+It runs on your server and sends nothing anywhere. The audit log keeps what the GDPR asks of a security log and nothing more: entries are deleted after 365 days, addresses can be shortened, secrets never reach it, and a deleted account leaves only a pseudonym behind.
+SAML?
+No: OpenID Connect only, which every modern self-hosted tool speaks. The design decisions say why, and what it would take.
+
+ One account. Every app.
+
+ Open source, MIT. One Laravel app, your server, your people.
+
+ $git clone https://github.com/andreapollastri/checkin.git && cd checkin && composer run setup
+
+ Get started Star on GitHub
+
+---
+
+# Overview
+
+URL: https://checkin.web.ap.it/docs/
+
+Everything Checkin does, and where each part is explained.
+
+Install itPHP 8.3, a database and HTTPS: the first passkey in a few minutes.
+ Connect an applicationThe products of the family in four fields; any other with OpenID Connect.
+ Give out rolesPer application and per person, sent in the tokens, mapped by the application.
+ Keep it safePasskeys, second factors, brute-force locks, emails and the audit log.
+
+AreaDetails
+Sign-inE-mail + password, passkeys / security keys (WebAuthn: Touch ID, Face ID, iCloud Keychain, YubiKey…) with or without the password, password reset, e-mail verification, password confirmation for sensitive actions — all via Laravel Fortify
+Second factorAfter the password: the authenticator app (QR code, recovery codes), a passkey or security key of the same account, or a code by email. Required of the administrators by default (CHECKIN_REQUIRE_SECOND_FACTOR: none, admins, everyone)
+Brute forcePer-minute rate limits, plus locks per account (from anywhere) and per address that double at every new lock; Administration → Security lists and lifts them
+NotificationsEmails for sign-ins from new devices and for locked accounts, with a "This was not me" link that signs the account out everywhere and sends a new-password link; alerts to the administrators
+Google, GitHub, MicrosoftOptional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, the second factor still asked — see docs/social-login.md
+Single sign-onOAuth 2.0 Authorization Code with PKCE and OpenID Connect: discovery, RS256 ID tokens with nonce/at_hash and the real amr/acr/auth_time of the sign-in, JWKS, UserInfo, RP-initiated logout
+RolesPer application: default roles and each person's roles, sent in the roles claim (scope roles) for the application to map onto its own
+Access controlEach application is open to everyone or restricted to assigned people; people can be suspended; first-party ("trusted") apps skip the consent screen
+Launcher/dashboard lists the applications a person may open and nudges them to add a second factor
+Administration/admin, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access, roles), audit log, security, overview, updates
+Audit logEvery sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. GDPR: retention, shortened addresses, pseudonyms for deleted accounts
+UpdatesSelf-updating from the GitHub releases (stable) or main (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats
+
+---
+
+# How it works
+
+URL: https://checkin.web.ap.it/docs/how-it-works/
+
+Fortify in front, Passport and a thin OpenID Connect layer behind, one interface for people and administrators.
+
+Text
+ ┌─────────────────────────── Checkin (this app) ───────────────────────────┐
+ │ │
+ Browser ──────────▶ │ Fortify ── login / passkeys / 2FA ── session (web guard) │
+ │ │ │
+ │ ▼ │
+ App ◀── code ────── │ /oauth/authorize ── EnsureUserMayUseClient ── Passport AuthorizationCtl │
+ App ──── code ────▶ │ /oauth/token ──── App\Oidc\AuthCodeGrant (nonce) ── IdTokenResponse │
+ App ◀── tokens ──── │ access_token (Passport JWT) + id_token (RS256) │
+ App ──── bearer ──▶ │ /oauth/userinfo ── auth:api (Passport guard) ── Claims │
+ App ─────────────▶ │ /.well-known/openid-configuration · /oauth/jwks · /oauth/logout │
+ │ │
+ │ Livewire /admin ── People · Applications · Audit log · Security · Updates│
+ └───────────────────────────────────────────────────────────────────────────┘
+
+app/Oidc/ — the OpenID Connect layer over Passport: a nonce-aware authorization code grant, the ID token response, claims, keys (JWKS/kid from Passport's RSA key).
+app/Http/Controllers/Oidc/ — discovery, JWKS, UserInfo and end-session endpoints.
+app/Http/Middleware/EnsureUserMayUseClient — the access check on /oauth/authorize.
+routes/oauth.php — Passport's routes, declared by hand (Passport::ignoreRoutes()) so the middleware can sit on them; loaded without the web group.
+app/Models/Client — Passport's client plus slug, description, launch_url, trusted, access, sort and the people assigned.
+resources/views/pages/admin/ — the administration pages (Livewire 4 single-file components, Flux UI).
+app/Updates/ — the self-updater (app:update).
+
+Read docs/architecture.md for the full picture and the reasons behind the choices (why OIDC and not SAML, why Passport, how the nonce travels).
+
+---
+
+# Requirements
+
+URL: https://checkin.web.ap.it/docs/requirements/
+
+PHP 8.3+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20+ to build the assetsHTTPS, even locally: WebAuthn (passkeys…
+
+PHP 8.3+ with openssl
+A database (SQLite is fine locally; MySQL/PostgreSQL in production)
+Node 20+ to build the assets
+HTTPS, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: herd secure checkin.
+
+---
+
+# Installation
+
+URL: https://checkin.web.ap.it/docs/installation/
+
+From an empty folder to the first passkey.
+
+Terminal
+git clone … checkin && cd checkin
+composer install
+cp .env.example .env # then set CHECKIN_ADMIN_EMAIL / CHECKIN_ADMIN_PASSWORD
+php artisan key:generate
+php artisan passport:keys # RSA key pair in storage/ (git-ignored)
+php artisan migrate
+php artisan db:seed # first administrator + the local applications (non-production only)
+npm install && npm run build
+herd secure checkin # https://checkin.test
+
+Sign in at https://checkin.test/login, open Security and add a passkey (or a security key) and/or TOTP, then find Administration in the sidebar.
+
+db:seed registers the local products of the family — Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny — with fixed client ids and secrets for *.test, localhost and 127.0.0.1 callbacks (/auth/sso/checkin/callback and the package's /auth/checkin/callback), assigns them to the administrator with the role admin (everyone else gets the product's default role: dev in Studio, member in Boogle, base in IndieStats, editor in Newsletter), and prints the SSO_OIDC_* lines to paste in each product's .env — client id, secret and role map — with SSO_OIDC_ISSUER=https://checkin.test. Re-running the seeder is safe.
+
+---
+
+# Registering an application
+
+URL: https://checkin.web.ap.it/docs/applications/
+
+A client id and a secret: then the application signs people in with Checkin.
+
+From Administration → Applications → Register application or the command line:
+
+Terminal
+php artisan checkin:client "Boogle" \
+ --redirect=https://boogle.example.com/auth/sso/checkin/callback \
+ --launch=https://boogle.example.com/auth/sso/checkin \
+ --everyone # optional: otherwise only assigned people may sign in
+
+Both print the client id and the secret (shown once, stored hashed). Then:
+
+A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: Single sign-on → Add provider → Checkin, with Checkin's URL as issuer, the client id and secret, the scopes openid profile email roles and the role claim roles — or the same values as SSO_OIDC_* in its .env.
+Another Laravel application takes the companion package — composer require andreapollastri/checkin-client, php artisan checkin:install — and <x-checkin-button /> in its login view, or CheckinPlugin::make() in its Filament panel, with CHECKIN_URL, CHECKIN_CLIENT_ID and CHECKIN_CLIENT_SECRET.
+Any other OpenID Connect client (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL https://checkin.example.com/.well-known/openid-configuration.
+
+Step by step, with the roles: docs/integration.md.
+
+Redirect URIs must match exactly (scheme, host, port, path). The launch URL is what the launcher opens, and signs the person straight in: for a product of the family its /auth/sso/checkin (the name of the provider in the product), with the client package the app's /auth/checkin/redirect.
+
+---
+
+# Connecting applications
+
+URL: https://checkin.web.ap.it/docs/integration/
+
+The products of the family, other Laravel applications, and any OpenID Connect client.
+
+The products of the family (built-in single sign-on)
+
+Boogle, Hackly, IndieStats, Johnny, Newsletter and Studio speak OpenID Connect natively: no package to install.
+
+On Checkin, Register application with the redirect URI the product shows ({product}/auth/sso/checkin/callback, the name of the provider in the product) and, for the launcher, the launch URL {product}/auth/sso/checkin. Copy the client id and the secret.
+In the product, Single sign-on → Add provider → Checkin: issuer = Checkin's URL (https://checkin.example.com), client id and secret, scopes openid profile email roles.
+Roles: Role claim roles, then one rule per value — for example admin → Administrator, member → Member (Boogle), pm → PM, client → Client (Studio). Give each person their roles on Checkin (Applications → Roles), or default roles to everyone. Turn on Keep roles in sync to apply them at every sign-in (the last administrator of the product is never demoted). Hackly and Johnny have no roles — whoever signs in administers them —: set them to Assigned people only on Checkin and assign the people who may.
+Leave Ask for the second factor of the product off: Checkin already asked for one (amr contains mfa). With Single sign-on only, passwords stay for the product's administrators.
+
+The same settings fit the .env of every product: SSO_OIDC_ISSUER, SSO_OIDC_CLIENT_ID, SSO_OIDC_CLIENT_SECRET, SSO_OIDC_SCOPES="openid profile email roles", SSO_OIDC_ROLE_CLAIM=roles, SSO_OIDC_ROLE_MAP="admin=admin,member=member".
+
+Other Laravel apps (the client package)
+
+For a Laravel application that has no single sign-on of its own, the companion package adds the button, the callback and the account linking:
+
+Terminal
+composer require andreapollastri/checkin-client
+php artisan checkin:install && php artisan migrate
+
+.env
+CHECKIN_URL=https://checkin.example.com
+CHECKIN_CLIENT_ID=…
+CHECKIN_CLIENT_SECRET=…
+
+Register the app on Checkin with redirect URI {app}/auth/checkin/callback and launch URL {app}/auth/checkin/redirect. Then add the button to the sign-in page:
+
+blade
+@if (\Checkin\Facade::isEnabled())
+ <x-checkin-button class="…your button classes…" />
+@endif
+@error('checkin') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+
+A Filament panel takes the plugin instead: ->plugin(\Checkin\Filament\CheckinPlugin::make()), with ->label(), ->before(), ->color(), ->icon(), ->divider(false). Sign-ins through Checkin skip the application's own second factor (Checkin verified one); listen to Checkin\Events\LoggedIn if the application keeps its own flag. New people get the application's default role; CHECKIN_AUTO_CREATE_USERS=false makes the package sign in only the people who already have an account. Package documentation: checkin-client README.
+
+Local development
+
+php artisan db:seed on Checkin registers Studio, Hackly, Boogle, IndieStats, Newsletter and Johnny with fixed credentials, the launch URL https://{app}.test/auth/sso/checkin, and these callback origins: https://{app}.test, http://{app}.test, http://localhost, http://localhost:8000, http://127.0.0.1:8000, http://127.0.0.1:8765. Paste the printed SSO_OIDC_* lines in each product's .env with SSO_OIDC_ISSUER=https://checkin.test (an application with the package: CHECKIN_* with CHECKIN_URL=https://checkin.test, then php artisan checkin:status in it).
+
+Checkin itself must run over HTTPS (herd secure checkin) for passkeys; the applications may stay on HTTP locally.
+
+Third-party OpenID Connect clients
+
+Any client that supports discovery works. Typical settings:
+
+SettingValue
+Issuer / discovery URLhttps://checkin.example.com / https://checkin.example.com/.well-known/openid-configuration
+Client id / secretfrom the admin panel
+Scopesopenid profile email (and roles for the roles claim)
+Redirect URIthe one the tool documents, registered exactly on Checkin
+Username claimpreferred_username or email; user id claim sub
+PKCES256
+
+Examples: Grafana ([auth.generic_oauth], auth_url/token_url/api_url from discovery), Portainer (OAuth → Custom), Gitea/Forgejo (OpenID Connect), Nextcloud (user_oidc), Proxmox (OpenID Connect realm), Outline, MinIO. Mark these applications untrusted if you want people to see the consent screen the first time.
+
+Switching an app from the path repository to the published package
+
+Local projects point composer.json to ../checkin-client (repositories → path). Once the package is on Packagist (or reachable as a VCS repository), remove the repositories entry and require a version: composer require andreapollastri/checkin-client:^1.0.
+
+---
+
+# Who can sign in where
+
+URL: https://checkin.web.ap.it/docs/access/
+
+Open to everyone or to the people assigned, trusted or with a consent screen.
+
+SettingEffect
+Application access = EveryoneAny active Checkin account signs in
+Application access = Assigned people onlyOnly the people listed on the application (or on the person's page)
+Application trustedNo consent screen (first-party). Untrusted apps ask once, then remember
+Application disabledNobody; the app receives invalid_client
+Person suspendedNobody signs in with that account, anywhere; existing sessions keep working until they expire
+Person role = AdministratorAccess to /admin
+
+A refused person sees a friendly "You cannot use X" page (logged as App access denied) with a way back to the app, which receives the standard error=access_denied redirect.
+
+---
+
+# Roles
+
+URL: https://checkin.web.ap.it/docs/roles/
+
+Who is what in each application: set on Checkin, sent in the tokens, mapped by the application.
+
+Checkin does not decide what a person may do inside an application: it tells the application which roles the person has there, and the application maps them onto its own.
+
+On Checkin — Administration → Applications → the application → Roles: the default roles (for everyone without roles of their own there) and the roles of each person, comma separated (admin, or pm, billing).
+In the tokens — an application that asks for the roles scope finds them in the roles claim of the ID token and of UserInfo: "roles": ["admin"].
+
+In the application — a product of the family: Single sign-on → Checkin → Role claim roles, one rule per value, a default role for everyone else, and Keep roles in sync to apply them at every sign-in (the last administrator is never demoted). Or in its .env: SSO_OIDC_ROLE_CLAIM=roles, SSO_OIDC_ROLE_MAP="admin=admin,member=member", SSO_OIDC_SYNC_ROLES=true. Any other client maps a claim onto its roles its own way (Grafana: role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer').
+
+ProductIts rolesRole map
+Studioadmin, pm, dev, clientadmin=admin,pm=pm,dev=dev,client=client
+Boogleadmin, memberadmin=admin,member=member
+IndieStatsadmin, base (only the sites assigned)admin=admin,base=base
+Newsletteradministrator, manager, editoradmin=administrator,manager=manager,editor=editor
+Hackly, Johnnynone: whoever signs in administers— (use Assigned people only on Checkin)
+
+---
+
+# Security
+
+URL: https://checkin.web.ap.it/docs/security/
+
+Passkeys and second factors, brute-force locks, security emails, and what single sign-on guarantees.
+
+Authentication
+
+Passwords: bcrypt (12 rounds), Laravel's Password::defaults() in production (12+ chars, mixed case, numbers, symbols, not in known breaches).
+Passkeys / security keys: WebAuthn via laravel/passkeys, bound to APP_URL's host, user handle derived from PASSKEYS_USER_HANDLE_SECRET. Registration requires password confirmation.
+Second factor after the password, whichever the person set up: the authenticator app (TOTP, Fortify, confirmed on enrolment, recovery codes), a passkey or security key of the same account (only its own credentials are offered), or a code by email (6 digits, 10 minutes, this browser only, 5 attempts, stored as an HMAC). A passkey used without a password, with user verification, counts as both factors.
+CHECKIN_REQUIRE_SECOND_FACTOR (none, admins — the default —, everyone): until a second factor is set up, the person reaches only Settings → Security; applications and /oauth/authorize wait. The last second factor cannot be removed while one is required.
+Google / GitHub / Microsoft (optional, Socialite): only identities connected to an existing account sign in (no account creation); state checked on every callback; the second factor still applies; no provider token stored; e-mail matching off by default and never for Microsoft. See social-login.md.
+Rate limits (per minute): 5 logins per e-mail+IP and 20 per IP, 5 second-factor attempts per account and 20 per IP, 10 passkey ceremonies, 20 code-by-email requests, 20 social sign-in requests per IP, 120 token requests per IP.
+Brute force (App\Security\BruteForce), on a longer window: wrong passwords, codes and passkeys are counted per account (from anywhere) and per address (whatever the account). Past CHECKIN_LOCK_ACCOUNT_FAILURES (8) in CHECKIN_LOCK_WINDOW_MINUTES (15) the account is locked — even against the right password —, past CHECKIN_LOCK_ADDRESS_FAILURES (25) the address is blocked. Every new lock within a day lasts twice as long (5, 10, 20… minutes up to a day). Resetting the password stays open. Administration → Security lists the locks and lifts them.
+Emails: a sign-in from a browser or network not seen in 90 days, and a locked account, are sent to the person with a "This was not me" link (signed, 7 days). Reporting signs the account out everywhere (sessions, "remember me", access and refresh tokens of every application), sends a link to choose a new password and alerts the administrators, who also hear of every lock (once an hour per account or address). Settings → Security shows the recent activity with Not me on each line.
+Changing the password closes every other session.
+Session regenerated at login; AuthenticateSession on the admin panel; secure/HttpOnly cookies in production.
+
+Single sign-on
+
+Authorization Code only (no implicit, no password grant, device code off). PKCE S256 supported for all clients and required for public ones.
+Redirect URIs matched exactly; secrets stored hashed (Passport); client secrets shown once.
+ID tokens RS256 with nonce, at_hash, auth_time, and the amr/acr of the sign-in really made (password, one-time code, passkey, federated; mfa when two factors were used): applications can require a second factor. Access tokens 1 h; refresh tokens 14 days, revoked on use (Passport default).
+roles scope: the roles of the person in that application (Administration → Applications → Roles), for the products of the family and any client that maps groups to roles.
+Consent screen for untrusted applications; per-application access control; suspended people refused at /oauth/authorize and logged.
+RP-initiated logout accepts redirects only to registered origins; id_token_hint is verified with our own key.
+/oauth/token, /oauth/userinfo, discovery and JWKS run without session or CSRF; /oauth/logout is CSRF-exempt by design (cross-origin POST), it only ends a session.
+
+Administration
+
+No separate admin login or UI: the same passkey/2FA-protected session; the admin middleware (User::canAdminister()) enforces the role on every /admin/* route.
+Updates: only administrators can ask for one; the updater verifies that a release's VERSION matches its tag, never installs an older build, and refuses tracked files changed by hand unless forced.
+Administrators cannot suspend or demote themselves.
+Every security-relevant event — and every change an administrator makes to people and applications, with who made it — is written to the audit log (access_logs) with IP and user agent. GDPR: entries are deleted after CHECKIN_AUDIT_RETENTION_DAYS (365) by model:prune, addresses can be shortened (CHECKIN_AUDIT_MASK_IP: IPv4 /24, IPv6 /48), secrets never reach the log, and a deleted account leaves only a pseudonym (Deleted account #…) in its entries and in the failed attempts typed with its address.
+
+Known limits / to-do candidates
+
+Suspending a person does not revoke sessions already open in applications (they expire by themselves). Back-channel logout to the applications would close this gap.
+
+---
+
+# Google, GitHub and Microsoft
+
+URL: https://checkin.web.ap.it/docs/social-login/
+
+An optional way in for accounts that already exist — the second factor still applies.
+
+Checkin can let people sign in with an existing Google, GitHub or Microsoft account instead of typing their Checkin password. The feature is built on Laravel Socialite (Google and GitHub) and socialiteproviders/microsoft (Microsoft personal and work/school accounts). It is off until you configure it: each provider appears on the login page only once its client id and secret are set.
+
+Is it worth it here?
+What people see
+How a sign-in works
+The rules
+Connecting and disconnecting
+Setting up the providers
+Configuration
+Security notes
+Audit log
+Troubleshooting
+Where the code lives
+
+Is it worth it here?
+
+Checkin is the identity provider for every other application: an external account that can sign in to Checkin can sign in to all of them. So the question is not "is it convenient?" but "is that external account at least as safe as a Checkin password?".
+
+ForAgainst
+One click for people who already live in Google Workspace, Microsoft 365 or GitHubEvery connected Google/GitHub/Microsoft account becomes another key to every app
+No password to remember, or to resetCheckin depends on the provider being up and on its OAuth app staying configured
+The provider's own protections (its 2FA, device checks, Workspace/Entra policies) applyCheckin cannot see whether the person used 2FA at the provider
+Disabling the person at the provider (e.g. leaving the company) stops that route inIt does not stop the password or passkeys: suspending the person in Checkin is still what locks them out
+
+Recommendation
+
+Worth enabling when the people are already managed somewhere else — a company on Google Workspace or Microsoft 365 (with MICROSOFT_TENANT set to that tenant), or a team of developers who all use GitHub with 2FA turned on.
+Not worth it for a handful of people who already use passkeys: a passkey is phishing-resistant and needs no third party, so it is the better "no password" option. Leave the variables empty and nothing changes.
+Whatever you choose, ask people with access to sensitive applications to turn on TOTP in Checkin: it is still asked after a Google/GitHub/Microsoft sign-in (see below).
+
+This is why the implementation is opt-in per provider, never creates accounts, and keeps Checkin's second factor.
+
+What people see
+
+On the login page, under the passkey button, one button per enabled provider ("Google", "GitHub", "Microsoft"; "Continue with Google" when only one is enabled), then Or continue with email and the usual form.
+
+In Settings → Security, a Connected accounts section lists the enabled providers with, for each one, the connected identity (e-mail or GitHub handle, last use) and a Connect or Disconnect button.
+
+In Administration → People → a person, a Connected accounts card lists the identities connected to that person, each with a button to disconnect it.
+
+Nothing is shown anywhere while no provider is configured.
+
+How a sign-in works
+
+Text
+ Browser Checkin Google / GitHub / Microsoft
+ │ click "Google" │ │
+ │ ───────────────────────────────▶│ GET /auth/google/redirect │
+ │ │ state → session, redirect ─────────────────────▶│
+ │ │ │ person signs in there
+ │◀────────────────────────────────────────────────────────── redirect with code+state │
+ │ ───────────────────────────────▶│ GET /auth/google/callback?code&state │
+ │ │ checks state, swaps code for a token ──────────▶│
+ │ │ reads the profile (id, e-mail, name) ◀──────────│
+ │ │ social_accounts: (google, id) → person? │
+ │ │ ├─ none → back to /login with a message │
+ │ │ ├─ TOTP on → /two-factor-challenge │
+ │ │ └─ otherwise → signed in │
+ │◀────────────────────────────────│ redirect to the intended URL or /dashboard │
+
+Step by step:
+
+GET /auth/{provider}/redirect (guests only). Socialite stores a random state in the session and sends the browser to the provider's consent page, with APP_URL/auth/{provider}/callback as the return address.
+The person signs in at the provider (with whatever the provider asks: password, its own 2FA, a Workspace/Entra policy…) and approves Checkin the first time.
+GET /auth/{provider}/callback. Socialite checks state (CSRF protection), exchanges the code for an access token server-to-server and reads the profile: a stable id (Google sub, GitHub numeric id, Microsoft object id), the e-mail, name, handle and avatar. The provider's token is used for that single request and then thrown away: Checkin stores no provider token.
+Checkin looks up social_accounts by (provider, provider id). The e-mail is not the key: people change addresses, and an e-mail match is only used in the optional case described in link by e-mail.
+No connected person → back to /login with "No account is connected to this Google account…", and a Failed sign-in row in the audit log. No account is created, whatever CHECKIN_REGISTRATION says.
+Connected person with TOTP enabled → the same hand-off Fortify uses after a correct password: login.id goes in the session and the person lands on /two-factor-challenge. The code (or a recovery code) completes the sign-in.
+Otherwise → Auth::login(), session id regenerated, and Fortify's LoginResponse sends the person to the intended URL: when they came from an application, that is /oauth/authorize?…, so the single sign-on continues exactly as after a password sign-in.
+The Login event writes the audit log (method: google) and updates last_login_at, which applications receive as auth_time.
+
+From the applications' point of view nothing changes: they still talk OpenID Connect to Checkin, receive the same sub (the person's Checkin UUID) and the same claims. They never learn that the person used Google.
+
+The rules
+
+RuleWhy
+A provider is enabled only when both its client id and secret are setOpt-in, per provider; empty variables = feature invisible, routes answer 404
+An external identity never creates a Checkin accountCheckin is invite-only; administrators decide who has an account
+An identity signs in only once it is connected to a personExplicit, auditable link between "this Google account" and "this person"
+One identity → one person; one identity per provider per personUnique (provider, provider_id) and (user_id, provider) in social_accounts
+TOTP still applies after a provider sign-inThe provider replaces the password, not Checkin's second factor
+Suspension, access per application, consent: unchangedEnforced at /oauth/authorize for every sign-in method
+"Remember me" is not offered for provider sign-insThe session lasts SESSION_LIFETIME; people return through the provider in one click anyway
+Profile data (name, e-mail, avatar) is refreshed on each sign-in, only on the connectionThe Checkin profile (what applications see) is never overwritten by a provider
+No provider token is storedCheckin only needs to know who signed in, once
+
+Connecting and disconnecting
+
+By the person (the default way)
+
+Sign in to Checkin as usual (password or passkey, plus TOTP).
+Settings → Security → Connected accounts → Connect next to the provider. Checkin asks to confirm the password if it was not confirmed recently (password.confirm), then goes to the provider and back.
+The identity is now connected; from the next sign-in the provider's button works.
+
+If that identity is already connected to someone else, Checkin refuses: "This GitHub account is already connected to another person." Connecting again the same provider with a different identity replaces the previous one.
+
+Disconnect removes the connection immediately. The password, passkeys and TOTP are not touched.
+
+By an administrator
+
+Administrators cannot connect an identity for someone (they would need that person's Google password), but they can disconnect one from the person's page — for example when the person reports their Google account stolen. Suspending or deleting the person also stops every route in; deleting removes the connections (ON DELETE CASCADE).
+
+Link by e-mail (optional)
+
+With CHECKIN_SOCIAL_LINK_BY_EMAIL=true, the first sign-in with Google or GitHub also connects the identity to the Checkin account with the same e-mail address, when:
+
+the provider vouches for the address: Google's email_verified is true; GitHub returns only verified addresses (Socialite asks for the primary verified one);
+that account has no identity of that provider connected yet.
+
+Microsoft is never matched by e-mail: the address it returns is the user principal name, which any Entra tenant administrator can set to any value, including your users' addresses (the "nOAuth" class of account takeover). Microsoft identities are connected only from Settings → Security.
+
+This option makes invitations smoother (an administrator adds ada@company.com, Ada clicks Google and is in, without ever setting a password) at the price of trusting the provider's e-mail verification for the very first connection. It is off by default; turn it on when your people's addresses live on Google Workspace or GitHub accounts you trust.
+
+Setting up the providers
+
+The callback URL is always {APP_URL}/auth/{provider}/callback, e.g. https://checkin.example.com/auth/google/callback. Register one per environment (https://checkin.test/... locally).
+
+Google
+
+Google Cloud Console → create or pick a project → APIs & Services → OAuth consent screen: user type External (any Google account) or Internal (Workspace only — then only your organisation's accounts can use it), app name "Checkin", support e-mail, scopes openid, email, profile.
+Credentials → Create credentials → OAuth client ID → Web application.
+Authorized redirect URIs: https://checkin.example.com/auth/google/callback.
+Copy the client id and secret:.env
+GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-...
+
+An External app in "Testing" status only accepts the test users you list; publish it (no verification is needed for these basic scopes).
+
+GitHub
+
+GitHub → Settings → Developer settings → OAuth Apps → New OAuth App (under an organisation's settings to own it as the organisation).
+Homepage URL: https://checkin.example.com; Authorization callback URL: https://checkin.example.com/auth/github/callback.
+Generate a new client secret and copy both values:.env
+GITHUB_CLIENT_ID=Ov23li...
+GITHUB_CLIENT_SECRET=...
+
+Socialite asks for the user:email scope (read-only access to the addresses, used to find the verified primary one). A GitHub App works too, but a plain OAuth App is all this needs.
+
+Microsoft (personal, work and school accounts)
+
+Microsoft Entra admin center → Identity → Applications → App registrations → New registration.
+Supported account types: pick who may sign in — this must agree with MICROSOFT_TENANT: | Account types in Entra | MICROSOFT_TENANT | | :--- | :--- | | Accounts in this organizational directory only | your tenant id (recommended for a company) | | Accounts in any organizational directory | organizations | | Any organizational directory and personal Microsoft accounts | common (default) | | Personal Microsoft accounts only | consumers |
+Redirect URI: platform Web, https://checkin.example.com/auth/microsoft/callback.
+Certificates & secrets → New client secret; copy the Value (not the Secret ID). Note the expiry date: Entra secrets expire (6–24 months) and sign-in with Microsoft stops when they do.
+API permissions: User.Read (delegated, present by default) is enough..env
+MICROSOFT_CLIENT_ID=00000000-0000-0000-0000-000000000000 # Application (client) ID
+MICROSOFT_CLIENT_SECRET=...
+MICROSOFT_TENANT=11111111-1111-1111-1111-111111111111 # or common / organizations / consumers
+
+After changing .env in production, run php artisan config:cache.
+
+Configuration
+
+VariableDefaultRole
+GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET—Enable "Google" when both are set
+GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET—Enable "GitHub" when both are set
+MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET—Enable "Microsoft" when both are set
+MICROSOFT_TENANTcommonWhich Microsoft accounts may sign in: a tenant id, organizations, consumers or common
+CHECKIN_SOCIAL_LINK_BY_EMAILfalseConnect a Google/GitHub identity to the account with the same verified e-mail on first sign-in
+
+The values live in config/services.php (google, github, microsoft) and config/checkin.php (social.link_by_email). To turn a provider off, empty its id or secret: the button disappears, its routes answer 404, connections stay in the database and work again if you turn it back on. Disconnect people explicitly if you want them gone.
+
+Routes (rate limited to 20 requests per minute per IP, throttle:social):
+
+RouteMiddlewarePurpose
+GET /auth/{provider}/redirectguestStart a sign-in
+GET /auth/{provider}/linkauth, password.confirmStart connecting the provider to the signed-in account
+GET /auth/{provider}/callback—Return from the provider, for both
+
+Security notes
+
+Equivalent to a password, not to a passkey. A Google/GitHub/Microsoft session can be phished like a password can; the provider's own 2FA helps, but Checkin cannot see whether it was used. Checkin's TOTP is therefore still asked. Passkeys remain the strongest option.
+The OIDC amr claim is unchanged. It describes the methods set up on the account (pwd, otp, hwk), not the method used for this sign-in; applications that need to know exactly how someone signed in should not rely on it.
+State and CSRF. The state parameter is checked on every callback; a missing or reused one ends at the login page with "The Google sign-in expired".
+Provider e-mail trust. Only Google (email_verified) and GitHub (verified addresses) are trusted, and only with CHECKIN_SOCIAL_LINK_BY_EMAIL=true. Microsoft never is.
+Restrict who may even try. Google Internal consent screen or Microsoft single-tenant registration keep strangers away before they reach Checkin; with a plain common/External setup, anyone can authenticate at the provider but still finds no connected account.
+Secrets. Client secrets are server-side only. Rotate them at the provider and update .env; Microsoft secrets expire on their own.
+Leaving. Removing someone from Google Workspace / Entra blocks that route in, not the others. Suspend the person in Checkin to lock them out everywhere.
+
+Audit log
+
+EventContext
+Signed inmethod: google, github or microsoft (also when the sign-in completes at the two-factor challenge)
+Failed sign-inmethod: the provider, reason: not_connected; email: the address the provider returned
+Account connectedprovider; by: email when connected by link by e-mail
+Account disconnectedprovider; by: the administrator's e-mail when an administrator did it
+
+Troubleshooting
+
+SymptomCause / fix
+No button on the login pageId or secret missing; php artisan config:clear (or config:cache in production) after editing .env
+Google redirect_uri_mismatch, Microsoft AADSTS50011, GitHub "redirect_uri is not associated"The callback registered at the provider must be exactly APP_URL/auth/{provider}/callback, same scheme and host
+"The … sign-in expired"The session cookie did not survive the round trip: check APP_URL, SESSION_DOMAIN, SESSION_SECURE_COOKIE (HTTPS), and that the browser was not switched between the two halves
+"No account is connected to this … account"Expected for unknown identities: the person signs in another way and connects the provider from Settings → Security (or turn on link by e-mail for Google/GitHub)
+Microsoft AADSTS50020 / AADSTS50194MICROSOFT_TENANT does not match the Supported account types of the app registration
+Microsoft stopped working after monthsThe client secret expired: create a new one in Entra
+
+Where the code lives
+
+FileRole
+app/Enums/SocialProvider.phpThe three providers, isEnabled(), which e-mail each one vouches for
+app/Http/Controllers/Auth/SocialLoginController.phpRedirect, connect, callback: sign-in, two-factor hand-off, connection
+app/Models/SocialAccount.php + social_accounts tableConnected identities (no tokens)
+routes/web.phpThe three routes, throttle:social
+app/Providers/AppServiceProvider.phpThe Microsoft driver (SocialiteWasCalled), the social rate limiter
+app/Listeners/AccessLogSubscriber.phpmethod of the Signed in row
+resources/views/components/social-login.blade.php, social-icon.blade.phpLogin buttons and brand icons
+resources/views/pages/settings/⚡security.blade.phpConnected accounts for the person
+resources/views/pages/admin/⚡user-form.blade.phpConnected accounts for administrators
+tests/Feature/Auth/SocialLoginTest.phpThe behaviour above, with Socialite mocked
+
+To add another provider (GitLab, Apple, Keycloak…): add a case to SocialProvider (label, e-mail trust — false unless the provider states verification), its block in config/services.php, an icon in social-icon.blade.php, and, for a SocialiteProviders package, its SocialiteWasCalled listener in AppServiceProvider.
+
+---
+
+# Administration
+
+URL: https://checkin.web.ap.it/docs/administration/
+
+People, applications, roles, the audit log and the locks, day to day.
+
+Everything happens under Administration in the sidebar (/admin/*), with the same session and interface as the rest of Checkin. Only people with role Administrator see it; the first one comes from php artisan checkin:admin or db:seed.
+
+People
+
+Add person — name, e-mail, optional username, role. Leave the password empty to send an invitation: the person receives a link to choose their password (Fortify's reset flow). Tick E-mail verified when you trust the address, otherwise they must confirm it first.
+Second factor — the list shows the authenticator app (2FA), the number of passkeys and codes by email; the filter finds the people with none. Checkin cannot enrol a passkey for someone: ask them to open Security after their first sign-in. With CHECKIN_REQUIRE_SECOND_FACTOR (admins by default, or everyone) they must add one — app, passkey or codes by email — before anything else. The overview and Security count people without any second factor.
+Suspend — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions). Delete the person to revoke everything at once.
+Connected accounts — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see social-login.md). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
+Assigned applications — the restricted applications this person may use. Applications open to everyone are not listed here.
+Send password link — re-sends the reset e-mail.
+You cannot suspend or demote yourself.
+
+Applications
+
+Register application — name, description, launch URL, redirect URIs (one per line, exact), trusted, access mode, assigned people. On save you land on the edit page with the client secret shown once, together with the three .env lines to paste.
+Regenerate secret — invalidates the old one immediately; update the application right after.
+Disabled — stops every sign-in to that application (invalid_client).
+Trusted — no consent screen. Keep it on for your own apps; turn it off for tools other people run.
+Access — Everyone or Assigned people only. The launcher shows a person only the applications they may use.
+Roles — the default roles of the application and the roles of each person there, comma separated. They travel in the roles claim (scope roles); the application maps them onto its own roles. See oidc.md.
+
+Audit log
+
+Everything security-relevant, and every change made by an administrator, with who made it (By). Filter by kind (sign-ins and accounts, or administration), event, person or application; Export CSV downloads what the filters show (and is logged too). Entries the person reported as not me are marked.
+
+EventSource
+Signed in / Signed outLaravel auth events (method: password, passkey, google, github or microsoft)
+Account connected / disconnectedA Google, GitHub or Microsoft identity connected to or removed from a person
+Failed sign-in / Locked outwrong credentials / rate limit
+2FA enabled / disabled, Passkey added / removedFortify and Passkeys events
+Password resetFortify
+Token issuedPassport (AccessTokenCreated): a successful sign-in to an application
+App access deniedEnsureUserMayUseClient
+Second factor failed, Codes by email on / offthe second step (app, passkey, email)
+New devicea sign-in from a browser or network not seen in 90 days (the person gets an email)
+Account locked / Address blocked / Unblockedbrute-force protection, and an administrator lifting a lock
+Reported as not methe person used the link of an email, or Not me in Settings → Security
+Person added / changed / suspended / reactivated / deletedPeople pages (the changed fields, never the password)
+Application registered / changed / deleted, Secret regeneratedApplications pages (never the secret)
+
+GDPR: entries older than CHECKIN_AUDIT_RETENTION_DAYS (365) are deleted every night, CHECKIN_AUDIT_MASK_IP=true keeps addresses shortened, and deleting a person replaces their e-mail, address and browser with a pseudonym in every entry about them.
+
+Security
+
+Brute-force protection at work: the accounts locked and the addresses blocked right now (with Unlock), the failed attempts of the last 24 hours by address, the sign-ins people reported as not theirs, the second-factor policy and the emails sent. Thresholds: CHECKIN_LOCK_* in .env.
+
+Updates
+
+Updates shows the installed release and the newest one of the channel, with Check now, Update to … and Force update, the channel switch (stable releases or the main branch) and the nightly update toggle. Each update backs up the database and rolls back on failure; the log of the last run is on the page. The scheduler must be running (* * * * * php artisan schedule:run). See the README's Updates section and php artisan app:update.
+
+Routine
+
+passport:purge, model:prune (the audit log) and the updater run from the scheduler (routes/console.php).
+Watch the overview: failed sign-ins in the last 24 hours, people without a second factor, and the update banner.
+
+---
+
+# Updates
+
+URL: https://checkin.web.ap.it/docs/updates/
+
+Checkin keeps itself up to date, with a backup and a way back.
+
+Checkin keeps itself up to date like Boogle, Hackly and IndieStats (app/Updates is the same code). Administrators find Updates in the sidebar: the installed release, the newest one, Check now, Update to … and Force update, the channel and the nightly update.
+
+Channels: Stable installs the release tags (1.2.3; v1.2.3 and 1.2 are accepted too) and nothing in between; Beta follows the head of main.
+Never backwards: a build is installed only when it contains the installed one.
+Every night at APP_UPDATE_TIME (04:00 by default) while automatic updates are on; an update asked for on the page starts within a minute (app:update pending runs every minute). Both run from the scheduler: * * * * * php artisan schedule:run is required.
+Safe: each update backs up the database, installs the build, runs composer install --no-dev, builds the assets when the release does not carry public/build, migrates, rebuilds the caches, restarts the queue workers and checks that Checkin boots. If a step fails, the previous code and the database come back. The log of the last run is on the page and in storage/app/updates/update.log.
+Works for a git checkout (updated in place, maintenance mode for a moment) and for a releases/ + current + shared/ deploy (Cipi, Deployer: a new release is built next to the running one, then current switches).
+Off in local environments (APP_UPDATES=false or APP_ENV not production): update with git.Terminal
+php artisan app:update status # what the last check and the last run said (JSON)
+php artisan app:update check # what the channel would install
+php artisan app:update apply [--force] # update now (--auto: only while automatic updates are on)
+php artisan app:update channel stable # or beta
+php artisan app:update auto off # or on
+
+The VERSION file at the root is the installed version and must match the release tag.
+
+---
+
+# Artisan commands
+
+URL: https://checkin.web.ap.it/docs/commands/
+
+
+
+CommandRole
+checkin:admin {email?} [--name] [--password]Create an administrator or promote an existing person (also lifts a suspension)
+checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--description=…]Register an application and print its credentials
+passport:keysGenerate the RSA key pair (first install)
+app:update …Self-update (see Updates)
+passport:purgeRemove revoked and expired tokens and codes (scheduled daily)
+db:seedFirst administrator from .env + local applications (never in production)
+
+---
+
+# OpenID Connect endpoints
+
+URL: https://checkin.web.ap.it/docs/endpoints/
+
+Discovery, authorization, token, UserInfo, keys and logout, at a glance.
+
+EndpointPath
+DiscoveryGET /.well-known/openid-configuration
+AuthorizationGET /oauth/authorize (response_type=code, PKCE S256, nonce supported)
+TokenPOST /oauth/token (authorization_code, refresh_token, client_credentials; client_secret_post, client_secret_basic or public + PKCE)
+UserInfo`GETPOST /oauth/userinfo (Bearer access token with openid` scope)
+JWKSGET /oauth/jwks
+End session`GETPOST /oauth/logout (id_token_hint, client_id, post_logout_redirect_uri, state`)
+
+Scopes and claims:
+
+ScopeClaims
+openidsub (the person's UUID, stable for life)
+profilename, preferred_username, updated_at
+emailemail, email_verified
+rolesroles: the person's roles in that application, or its default roles
+
+ID tokens are signed with Passport's RSA private key (RS256, kid = RFC 7638 thumbprint) and carry iss, aud, iat, exp, auth_time, nonce, at_hash, and the amr (pwd, otp, hwk, fed, mfa) and acr of the sign-in really made — an application can ask for a second factor. Access tokens last 1 hour, refresh tokens 14 days. Full reference: docs/oidc.md.
+
+---
+
+# OpenID Connect reference
+
+URL: https://checkin.web.ap.it/docs/oidc/
+
+The endpoints, the ID token and its claims, scopes and roles, and how to verify a token.
+
+Issuer: the value of APP_URL without trailing slash (https://checkin.example.com). Discovery: {issuer}/.well-known/openid-configuration.
+
+Endpoints
+
+GET /oauth/authorize
+
+ParameterRequiredNotes
+response_typeyescode
+client_idyesthe application's UUID
+redirect_uriyes*one of the registered URIs, exact match (*optional when the client has exactly one)
+scopeyesspace-separated: openid profile email
+staterecommendedreturned unchanged
+noncerecommendedreturned inside the ID token
+code_challenge, code_challenge_method=S256required for public clients, recommended for allPKCE
+promptnonone, login, consent (Passport semantics)
+
+Errors follow RFC 6749 (error, error_description, state on the redirect URI). A person who may not use the application gets an HTML 403 page with a link carrying error=access_denied.
+
+POST /oauth/token
+
+Form-encoded. Grants: authorization_code (+ code_verifier), refresh_token, client_credentials. Client authentication: client_secret_post, client_secret_basic, or none for public clients.
+
+JSON
+{
+ "token_type": "Bearer",
+ "expires_in": 3600,
+ "access_token": "eyJ…",
+ "refresh_token": "def5…",
+ "id_token": "eyJ…"
+}
+
+id_token is present only when the openid scope was granted and a person (not a client credential) is the subject. Rate limit: 120 requests per minute per IP.
+
+GET|POST /oauth/userinfo
+
+Authorization: Bearer {access_token} with the openid scope. Returns the claims of the scopes granted to the token:
+
+JSON
+{ "sub": "0c6c…", "name": "Ada Lovelace", "preferred_username": "ada", "updated_at": 1760000000, "amr": ["pwd", "hwk"], "email": "ada@ap.it", "email_verified": true }
+
+GET /oauth/jwks
+
+JSON
+{ "keys": [ { "kty": "RSA", "use": "sig", "alg": "RS256", "kid": "…", "n": "…", "e": "AQAB" } ] }
+
+Cacheable for an hour. The kid is the RFC 7638 thumbprint of the key; it changes only when the key pair changes.
+
+GET|POST /oauth/logout
+
+RP-initiated logout. Parameters: id_token_hint (preferred; verified with our key, identifies the client), client_id, post_logout_redirect_uri, state. The Checkin session ends; the browser is sent to post_logout_redirect_uri only when its origin matches one of the client's redirect URIs, otherwise to the login page.
+
+ID token
+
+Header: {"alg":"RS256","typ":"JWT","kid":"…"}. Claims:
+
+ClaimValue
+ississuer
+audthe client id
+subthe person's UUID (users.uuid), never reused
+iat, expissued at / expiry (1 hour)
+auth_timewhen the person signed in to Checkin, for this session
+nonceechoed from the authorization request
+at_hashleft half of SHA-256 of the access token, base64url
+amrhow the person signed in (RFC 8176): pwd, otp (authenticator app, recovery code, code by email), hwk (passkey or security key), fed (Google, GitHub, Microsoft), and mfa when two factors were used
+acrurn:checkin:mfa with two factors, urn:checkin:single otherwise
+name, preferred_username, updated_atwith profile
+email, email_verifiedwith email
+roleswith roles: the person's roles in this application (a list, possibly empty)
+
+amr and auth_time describe the sign-in that opened the session: an application that needs a second factor checks that amr contains mfa. A refreshed ID token has no amr.
+
+Access token
+
+Passport's JWT (RS256, same key): aud = client id, sub = the person's internal id, scopes, jti. Applications should treat it as opaque and use it only against /oauth/userinfo.
+
+Scopes
+
+ScopeDescription shown on the consent screen
+openidKnow who you are (a stable, anonymous identifier)
+profileRead your name and username
+emailRead your e-mail address
+rolesKnow your roles in the application
+
+Roles
+
+Administration → Applications → Roles: the application's default roles (for everyone without roles of their own) and the roles of each person, comma separated (admin, billing). With the roles scope they come in the roles claim of the ID token and of UserInfo. In an application open to everyone, only the people with roles of their own are listed. The products of the family read it with their Checkin preset: Role claim roles, then map each value onto one of their roles.
+
+Add scopes in AppServiceProvider::configurePassport() and the matching claims in App\Oidc\Claims.
+
+Verifying an ID token (any language)
+
+Fetch the JWKS; pick the key by kid.
+Verify the signature (RS256 only).
+Check iss equals the issuer, aud contains your client id (and azp equals it if aud has several values), exp is in the future (allow a minute of skew), nonce equals the one you sent.
+Use sub as the stable identifier; never the e-mail.
+
+---
+
+# Configuration
+
+URL: https://checkin.web.ap.it/docs/configuration/
+
+Every setting of .env, in one table.
+
+VariableDefaultRole
+APP_URLhttps://checkin.testAlso the OIDC issuer and the passkey relying-party id: must be the public HTTPS origin
+CHECKIN_REGISTRATIONfalseAllow self-registration from the login page (invite-only otherwise)
+CHECKIN_ADMIN_NAME/EMAIL/PASSWORD—First administrator, created by db:seed
+APP_UPDATES, APP_UPDATE_CHANNEL, APP_UPDATE_AUTO, APP_UPDATE_TIME, APP_UPDATE_BACKUP, APP_UPDATE_COMPOSERon in production, stable, on, 04:00, on, from PATHThe self-updater
+GOOGLE_CLIENT_ID/SECRET, GITHUB_CLIENT_ID/SECRET, MICROSOFT_CLIENT_ID/SECRET, MICROSOFT_TENANT—, commonEnable sign-in with that provider when both id and secret are set (docs/social-login.md)
+CHECKIN_SOCIAL_LINK_BY_EMAILfalseConnect a Google/GitHub identity to the account with the same verified e-mail on first sign-in
+PASSKEYS_USER_HANDLE_SECRETAPP_KEYSet explicitly before rotating APP_KEY, or every passkey stops matching
+PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEYfiles in storage/Keys via environment instead of files
+MAIL_*—Invitations, password resets, e-mail verification, codes by email and security emails need a working mailer
+CHECKIN_REQUIRE_SECOND_FACTORadminsnone, admins or everyone: who must set up a second factor before anything else
+CHECKIN_LOCK_WINDOW_MINUTES, CHECKIN_LOCK_ACCOUNT_FAILURES, CHECKIN_LOCK_ADDRESS_FAILURES, CHECKIN_LOCK_MINUTES, CHECKIN_LOCK_MAX_MINUTES15, 8, 25, 5, 1440Brute force: failures before an account or an address is locked, and for how long (doubling)
+CHECKIN_NOTIFY_NEW_DEVICE, CHECKIN_NOTIFY_LOCKED_ACCOUNT, CHECKIN_ALERT_ADMINISTRATORStrueThe security emails
+CHECKIN_AUDIT_RETENTION_DAYS, CHECKIN_AUDIT_MASK_IP, CHECKIN_AUDIT_STORE_USER_AGENT365, false, trueAudit log and GDPR
+
+Token lifetimes and scopes live in App\Providers\AppServiceProvider::configurePassport(); Fortify features in config/fortify.php.
+
+---
+
+# Production
+
+URL: https://checkin.web.ap.it/docs/production/
+
+Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…
+
+Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSION_SECURE_COOKIE=true.
+php artisan passport:keys once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).
+php artisan migrate --force, then php artisan checkin:admin you@ap.it and add a passkey immediately.
+php artisan checkin:client … for each application; set the application's CHECKIN_*.
+Add the cron entry for the scheduler (passport:purge, model:prune for the audit log and the updater run from it); configure the mailer; keep storage/ out of git and out of the web root.
+Hardening: rate limits (login, two-factor, passkeys, oauth-token) are in the providers, brute-force locks in CHECKIN_LOCK_*; keep CHECKIN_REQUIRE_SECOND_FACTOR=admins (or everyone).
+
+Details and a checklist: docs/deployment.md.
+
+---
+
+# Deployment checklist
+
+URL: https://checkin.web.ap.it/docs/deployment/
+
+Checklist DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.E…
+
+Checklist
+
+DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.
+Environment.env
+ APP_ENV=production
+ APP_DEBUG=false
+ APP_URL=https://checkin.example.com
+ SESSION_SECURE_COOKIE=true
+ SESSION_DRIVER=database # or redis
+ CACHE_STORE=redis # or database
+ QUEUE_CONNECTION=database # mails are queued
+ MAIL_* # invitations, resets, verification
+ CHECKIN_REGISTRATION=false
+ PASSKEYS_USER_HANDLE_SECRET= # a long random string, set once, never rotated
+
+Keys — php artisan passport:keys once; store storage/oauth-private.key and oauth-public.key outside the deploy artefact (or pass them with PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY). Back them up. Rotating them invalidates every token and changes the JWKS kid; applications refresh keys automatically.
+Database — php artisan migrate --force.
+First administrator — php artisan checkin:admin you@ap.it, sign in, add a passkey and TOTP (recovery codes in a safe place).
+Applications — php artisan checkin:client … per app; set their CHECKIN_*; mark production redirect URIs only.
+Assets — npm ci && npm run build on the build machine; php artisan optimize after deploy.
+Scheduler & queue — php artisan schedule:run every minute (it runs passport:purge and the self-updater), a queue worker for mail.
+Updates — once the first release is tagged on GitHub (tag = VERSION), the Updates page keeps the installation current: check APP_UPDATES, APP_UPDATE_CHANNEL and that git, composer and npm are on the scheduler user's PATH. Install with git clone or as a Cipi/Deployer release so the updater recognises the layout.
+Headers — behind a proxy set TRUSTED_PROXIES / TrustProxies; HSTS at the web server.
+
+Behind Cipi / Nginx
+
+Standard Laravel vhost (public/ as root). Nothing special for OAuth: all endpoints are plain HTTPS routes. Allow POST /oauth/token and /oauth/userinfo from the applications' servers (they call Checkin server-to-server).
+
+Upgrades
+
+Through Administration → Updates (or php artisan app:update apply) once releases are tagged; by hand: git pull → composer install --no-dev → php artisan migrate --force → npm run build → php artisan optimize.
+Passport major versions: re-read App\Providers\PassportServiceProvider, App\Oidc\AuthCodeGrant (it copies one method of league's grant: completeAuthorizationRequest) and App\Oidc\Concerns\RetrievesOidcAuthRequest (mirrors Passport's trait); the test suite catches drift.
+
+Backups
+
+Database (people, passkeys, clients, logs) and the two key files. Passkey credentials cannot be re-created by an administrator.
+
+---
+
+# Design decisions
+
+URL: https://checkin.web.ap.it/docs/architecture/
+
+Why OpenID Connect, why Passport, and how a sign-in travels.
+
+Checkin is one Laravel 13 application with three faces:
+
+FaceWhoWhereBuilt with
+Account & launcherevery person/login, /dashboard, /settings/*Fortify + Livewire 4 + Flux (Laravel's Livewire starter kit)
+Identity providerapplications/oauth/*, /.well-known/openid-configurationLaravel Passport 13 + app/Oidc
+Administrationadministrators/admin/*Livewire 4 single-file pages + Flux, inside the same sidebar
+Updatesadministrators/admin/updates, app:updateapp/Updates, shared with Boogle, Hackly and IndieStats
+
+Decisions
+
+OpenID Connect, not SAML (and not "just OAuth")
+
+Every application here is a Laravel app (or a modern self-hosted tool: Grafana, Portainer, Gitea, Nextcloud… all speak OIDC). OIDC gives a signed ID token that states who signed in, which plain OAuth 2.0 does not.
+One protocol means one client package, one set of tests, one set of endpoints to secure.
+SAML 2.0 is only worth it for enterprise suites that cannot do OIDC (some SaaS, older Google Workspace / AWS SSO setups). If that day comes, codegreencreative/laravel-samlidp can be added next to Passport without touching the account side; the User model already has a stable uuid to use as NameID.
+
+Passport as the OAuth server, a thin OIDC layer on top
+
+Passport provides clients, authorization codes, access/refresh tokens, PKCE, scopes, the consent screen and the token endpoint, with a well-tested league/oauth2-server underneath. It lacks OIDC, so app/Oidc adds exactly what is missing:
+
+ClassRole
+AuthorizationRequestleague's request + the nonce
+AuthCodeGrantreads nonce from /oauth/authorize, stores it in the encrypted code payload, hands it to the response at /oauth/token
+IdTokenResponsePassport's bearer response + id_token when the openid scope was granted
+IdTokenBuilder / Claimsthe claims per scope; signs with Passport's private key (firebase/php-jwt, already a Passport dependency)
+Keysthe public key as a JWK, the kid (RFC 7638 thumbprint)
+AccessTokenPassport's entity, serialised once so at_hash matches the token actually sent
+Concerns\RetrievesOidcAuthRequestlets the consent controllers restore our request class from the session
+
+App\Providers\PassportServiceProvider extends Passport's provider to build the custom grant; composer.json disables Passport's auto-discovery so only this provider registers.
+
+External identities as a door, not as accounts
+
+Sign-in with Google, GitHub and Microsoft (Laravel Socialite + socialiteproviders/microsoft) is optional and enabled per provider by its credentials. An external identity is a connection to an existing person (social_accounts), never a source of new accounts, and it stands in for the password only: SocialLoginController hands people with TOTP to Fortify's two-factor challenge exactly like RedirectIfTwoFactorAuthenticatable does, then answers with Fortify's LoginResponse, so the intended /oauth/authorize URL survives. Applications see no difference. Details and the reasoning in social-login.md.
+
+Routes declared by hand
+
+Passport::ignoreRoutes() and routes/oauth.php re-declare the four Passport routes we use (token, authorize GET/POST/DELETE) so EnsureUserMayUseClient can protect /oauth/authorize, and add the OIDC endpoints. The file is loaded without the web group (see bootstrap/app.php): the token, JWKS, discovery and UserInfo endpoints stay stateless; the browser-facing ones add web explicitly. /oauth/logout is excluded from CSRF because applications POST to it from another origin.
+
+One UI, one login
+
+The administration is a set of Livewire pages under the same layout and sidebar as the launcher and the settings; no second framework, no second CSS bundle, no second login. App\Http\Middleware\EnsureUserIsAdmin (alias admin) admits administrators who are not suspended; User::canAdminister() decides, and the sidebar shows the group only to them.
+
+Access control at the door
+
+EnsureUserMayUseClient runs on /oauth/authorize:
+
+no user yet → let Passport send them to /login (they come back afterwards);
+unknown or disabled client → let Passport answer invalid_client;
+suspended person, or application restricted to assigned people without an assignment → 403 page, access-log entry, error=access_denied link back to the app.
+
+Consent is skipped for trusted applications (Client::skipsAuthorization()); Passport also skips it once the person already holds a valid token for the requested scopes.
+
+How a sign-in travels
+
+The person clicks Continue with Checkin in an app; the client package stores state, nonce and a PKCE verifier in the app's session and redirects to /oauth/authorize?...&code_challenge=…&nonce=….
+Not signed in at Checkin? Fortify's login (password, passkey or security key, or a connected Google/GitHub/Microsoft account; then TOTP if enabled) and back.
+EnsureUserMayUseClient checks the person may use the app. Passport validates the request; AuthCodeGrant keeps the nonce.
+Trusted app (or prior consent) → an authorization code (encrypted JSON carrying client, user, scopes, PKCE challenge, nonce) is sent to the app's redirect URI with the state.
+The app posts the code and the PKCE verifier (plus its secret) to /oauth/token. AuthCodeGrant verifies, issues the access and refresh tokens, and IdTokenResponse adds an RS256 ID token with sub = the person's UUID, the nonce, auth_time (last login) and at_hash.
+The app verifies the ID token with /oauth/jwks, fetches /oauth/userinfo, finds or creates its local user, logs them in.
+AccessTokenCreated lands in the audit log with the person and the application.
+
+Data model
+
+TableNotes
+usersstarter-kit columns + uuid (public sub), role (admin/user), username, last_login_at, suspended_at, Fortify 2FA columns
+passkeyslaravel/passkeys credentials (one row per passkey or security key)
+social_accountsGoogle/GitHub/Microsoft identities connected to a person: provider, provider_id (unique together), profile copy, last_used_at; no tokens
+oauth_clientsPassport + slug, description, launch_url, trusted, access (everyone/assigned), sort
+client_userpeople assigned to restricted applications
+oauth_auth_codes, oauth_access_tokens, oauth_refresh_tokensPassport
+access_logsevent, user_id, client_id, email, ip_address, user_agent, context, created_at
+
+App\Listeners\AccessLogSubscriber turns the authentication events of Laravel, Fortify, Passkeys and Passport into rows, and keeps users.last_login_at (used as auth_time).
+
+Self-update
+
+app/Updates/Updater.php, UpdateState.php, UpdateFailed.php and app:update are copied verbatim from Boogle (identical in Hackly and IndieStats): keep them in sync across the four applications when one of them changes. config/updates.php points at this repository; VERSION holds the installed version; routes/console.php schedules app:update pending every minute and app:update apply --auto nightly. The Updates page is resources/views/pages/admin/⚡updates.blade.php, with admin/updates/status polled while an update runs.
+
+---
+
+# Testing
+
+URL: https://checkin.web.ap.it/docs/testing/
+
+Terminalcomposer test # pint --test, phpstan, pest The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID…
+
+Terminal
+composer test # pint --test, phpstan, pest
+
+The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, at_hash, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and not me reports, the audit log and the Artisan commands. Keys are generated in memory per test process.

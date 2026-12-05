@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
 use App\Enums\UserRole;
 use App\Models\User;
 use Flux\Flux;
@@ -79,8 +81,8 @@ new #[Title('People')] class extends Component {
             ->when($this->role !== '', fn (Builder $query) => $query->where('role', $this->role))
             ->when($this->status === 'active', fn (Builder $query) => $query->whereNull('suspended_at'))
             ->when($this->status === 'suspended', fn (Builder $query) => $query->whereNotNull('suspended_at'))
-            ->when($this->factor === 'yes', fn (Builder $query) => $query->where(fn (Builder $q) => $q->whereNotNull('two_factor_confirmed_at')->orWhereHas('passkeys')))
-            ->when($this->factor === 'no', fn (Builder $query) => $query->whereNull('two_factor_confirmed_at')->whereDoesntHave('passkeys'))
+            ->when($this->factor === 'yes', fn (Builder $query) => $query->withSecondFactor())
+            ->when($this->factor === 'no', fn (Builder $query) => $query->withoutSecondFactor())
             ->orderBy($this->sortBy, $this->sortDirection === 'desc' ? 'desc' : 'asc')
             ->orderBy('id')
             ->paginate(20);
@@ -122,6 +124,7 @@ new #[Title('People')] class extends Component {
 
         if (! $user->is(auth()->user())) {
             $user->delete();
+            AccessLog::action(AccessEvent::UserDeleted, context: ['account' => AccessLog::alias($user)]);
             Flux::toast(variant: 'success', text: __(':name was deleted.', ['name' => $user->name]));
         }
 
@@ -196,7 +199,10 @@ new #[Title('People')] class extends Component {
                             @if ($user->passkeys_count > 0)
                                 <flux:badge size="sm" color="emerald" icon="key">{{ trans_choice(':count passkey|:count passkeys', $user->passkeys_count) }}</flux:badge>
                             @endif
-                            @if (! $user->two_factor_confirmed_at && $user->passkeys_count === 0)
+                            @if ($user->email_two_factor_at)
+                                <flux:badge size="sm" color="emerald" icon="envelope">{{ __('Email codes') }}</flux:badge>
+                            @endif
+                            @if (! $user->two_factor_confirmed_at && ! $user->email_two_factor_at && $user->passkeys_count === 0)
                                 <flux:badge size="sm" color="amber">{{ __('None') }}</flux:badge>
                             @endif
                         </div>

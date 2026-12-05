@@ -10,7 +10,7 @@ Checkin can let people sign in with an existing **Google**, **GitHub** or **Micr
 - [Setting up the providers](#setting-up-the-providers)
 - [Configuration](#configuration)
 - [Security notes](#security-notes)
-- [Access log](#access-log)
+- [Audit log](#audit-log)
 - [Troubleshooting](#troubleshooting)
 - [Where the code lives](#where-the-code-lives)
 
@@ -40,6 +40,8 @@ This is why the implementation is **opt-in per provider**, **never creates accou
 ## What people see
 
 **On the login page**, under the passkey button, one button per enabled provider ("Google", "GitHub", "Microsoft"; "Continue with Google" when only one is enabled), then *Or continue with email* and the usual form.
+
+![The sign-in page with a passkey, Google, GitHub and Microsoft, then the e-mail form](img/shots/login-1080.webp)
 
 **In Settings → Security**, a *Connected accounts* section lists the enabled providers with, for each one, the connected identity (e-mail or GitHub handle, last use) and a **Connect** or **Disconnect** button.
 
@@ -74,10 +76,10 @@ Step by step:
 2. The person signs in **at the provider** (with whatever the provider asks: password, its own 2FA, a Workspace/Entra policy…) and approves Checkin the first time.
 3. **`GET /auth/{provider}/callback`**. Socialite checks `state` (CSRF protection), exchanges the `code` for an access token server-to-server and reads the profile: a **stable id** (Google `sub`, GitHub numeric id, Microsoft object id), the e-mail, name, handle and avatar. The provider's token is used for that single request and then thrown away: **Checkin stores no provider token**.
 4. Checkin looks up **`social_accounts`** by *(provider, provider id)*. The e-mail is **not** the key: people change addresses, and an e-mail match is only used in the optional case described in [link by e-mail](#link-by-e-mail-optional).
-5. **No connected person** → back to `/login` with *"No account is connected to this Google account…"*, and a *Failed sign-in* row in the access log. No account is created, whatever `CHECKIN_REGISTRATION` says.
+5. **No connected person** → back to `/login` with *"No account is connected to this Google account…"*, and a *Failed sign-in* row in the audit log. No account is created, whatever `CHECKIN_REGISTRATION` says.
 6. **Connected person with TOTP enabled** → the same hand-off Fortify uses after a correct password: `login.id` goes in the session and the person lands on **`/two-factor-challenge`**. The code (or a recovery code) completes the sign-in.
 7. **Otherwise** → `Auth::login()`, session id regenerated, and Fortify's `LoginResponse` sends the person to the **intended URL**: when they came from an application, that is `/oauth/authorize?…`, so the single sign-on continues exactly as after a password sign-in.
-8. The `Login` event writes the access log (`method: google`) and updates `last_login_at`, which applications receive as `auth_time`.
+8. The `Login` event writes the audit log (`method: google`) and updates `last_login_at`, which applications receive as `auth_time`.
 
 From the applications' point of view **nothing changes**: they still talk OpenID Connect to Checkin, receive the same `sub` (the person's Checkin UUID) and the same claims. They never learn that the person used Google.
 
@@ -130,13 +132,13 @@ This option makes invitations smoother (an administrator adds `ada@company.com`,
 
 ## Setting up the providers
 
-The callback URL is always **`{APP_URL}/auth/{provider}/callback`**, e.g. `https://iam.ap.it/auth/google/callback`. Register one per environment (`https://checkin.test/...` locally).
+The callback URL is always **`{APP_URL}/auth/{provider}/callback`**, e.g. `https://checkin.example.com/auth/google/callback`. Register one per environment (`https://checkin.test/...` locally).
 
 ### Google
 
 1. [Google Cloud Console](https://console.cloud.google.com/) → create or pick a project → **APIs & Services → OAuth consent screen**: user type *External* (any Google account) or *Internal* (Workspace only — then only your organisation's accounts can use it), app name "Checkin", support e-mail, scopes `openid`, `email`, `profile`.
 2. **Credentials → Create credentials → OAuth client ID → Web application**.
-3. *Authorized redirect URIs*: `https://iam.ap.it/auth/google/callback`.
+3. *Authorized redirect URIs*: `https://checkin.example.com/auth/google/callback`.
 4. Copy the client id and secret:
 
 ```env
@@ -149,7 +151,7 @@ An *External* app in "Testing" status only accepts the test users you list; publ
 ### GitHub
 
 1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App** (under an organisation's settings to own it as the organisation).
-2. *Homepage URL*: `https://iam.ap.it`; *Authorization callback URL*: `https://iam.ap.it/auth/github/callback`.
+2. *Homepage URL*: `https://checkin.example.com`; *Authorization callback URL*: `https://checkin.example.com/auth/github/callback`.
 3. **Generate a new client secret** and copy both values:
 
 ```env
@@ -171,7 +173,7 @@ Socialite asks for the `user:email` scope (read-only access to the addresses, us
    | Any organizational directory and personal Microsoft accounts | `common` (default) |
    | Personal Microsoft accounts only | `consumers` |
 
-3. *Redirect URI*: platform **Web**, `https://iam.ap.it/auth/microsoft/callback`.
+3. *Redirect URI*: platform **Web**, `https://checkin.example.com/auth/microsoft/callback`.
 4. **Certificates & secrets → New client secret**; copy the *Value* (not the *Secret ID*). Note the expiry date: Entra secrets expire (6–24 months) and sign-in with Microsoft stops when they do.
 5. **API permissions**: `User.Read` (delegated, present by default) is enough.
 
@@ -219,7 +221,7 @@ Routes (rate limited to 20 requests per minute per IP, `throttle:social`):
 
 ---
 
-## Access log
+## Audit log
 
 | Event | Context |
 | :--- | :--- |
