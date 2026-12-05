@@ -77,7 +77,7 @@ $ld = [
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="sitemap" type="application/xml" href="/sitemap.xml">
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
-<?php if ($path === '/'): ?><link rel="preload" as="image" href="<?= media('/img/shots/dashboard.webp') ?>" fetchpriority="high">
+<?php if ($path === '/'): ?><link rel="preload" as="image" href="<?= media('/img/shots/login.webp') ?>" fetchpriority="high">
 <?php endif ?>
 <link rel="stylesheet" href="<?= e(asset('site.css')) ?>">
 <script>(function(){try{var t=localStorage.getItem('checkin-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
