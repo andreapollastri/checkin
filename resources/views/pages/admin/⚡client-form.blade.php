@@ -245,11 +245,19 @@ new class extends Component {
         $this->redirectRoute('admin.clients.index', navigate: true);
     }
 
+    /**
+     * The lines for the application's .env: a product of the family reads SSO_OIDC_*, the checkin-client package CHECKIN_*.
+     */
     public function envSnippet(): string
     {
-        return 'CHECKIN_URL='.rtrim((string) config('app.url'), '/')."\n"
-            .'CHECKIN_CLIENT_ID='.($this->client?->getKey() ?? '')."\n"
-            .'CHECKIN_CLIENT_SECRET='.($this->plainSecret ?? '');
+        $url = rtrim((string) config('app.url'), '/');
+        $id = $this->client?->getKey() ?? '';
+        $secret = $this->plainSecret ?? '';
+
+        return "# A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio)\n"
+            ."SSO_OIDC_ISSUER={$url}\nSSO_OIDC_CLIENT_ID={$id}\nSSO_OIDC_CLIENT_SECRET={$secret}\nSSO_OIDC_SCOPES=\"openid profile email roles\"\nSSO_OIDC_ROLE_CLAIM=roles\n\n"
+            ."# Any other Laravel app, with andreapollastri/checkin-client\n"
+            ."CHECKIN_URL={$url}\nCHECKIN_CLIENT_ID={$id}\nCHECKIN_CLIENT_SECRET={$secret}";
     }
 }; ?>
 
@@ -290,7 +298,7 @@ new class extends Component {
                     <flux:textarea wire:model="description" :label="__('Description')" rows="2" :description="__('Shown on the consent screen and on the launcher.')" />
                 </div>
                 <div class="sm:col-span-2">
-                    <flux:input wire:model="launchUrl" :label="__('Launch URL')" type="url" placeholder="https://app.example.com/auth/checkin/redirect" :description="__('Opened from the launcher. With the checkin-client package, the app\'s /auth/checkin/redirect signs the person straight in.')" />
+                    <flux:input wire:model="launchUrl" :label="__('Launch URL')" type="url" placeholder="https://app.example.com/auth/sso/checkin" :description="__('Opened from the launcher, and signs the person straight in: a product of the family at /auth/sso/checkin, the checkin-client package at /auth/checkin/redirect.')" />
                 </div>
                 <div class="sm:col-span-2">
                     <flux:textarea wire:model="redirectUris" :label="__('Redirect URIs')" rows="3" placeholder="https://app.example.com/auth/checkin/callback" :description="__('One per line, exact matches only. With the checkin-client package: {app url}/auth/checkin/callback.')" required />
@@ -362,7 +370,7 @@ new class extends Component {
             <div class="space-y-6">
                 <div class="space-y-2">
                     <flux:heading size="lg">{{ __('Regenerate the secret?') }}</flux:heading>
-                    <flux:text>{{ __('The current secret stops working immediately: update the application\'s CHECKIN_CLIENT_SECRET right after.') }}</flux:text>
+                    <flux:text>{{ __('The current secret stops working immediately: update the application right after (SSO_OIDC_CLIENT_SECRET, or CHECKIN_CLIENT_SECRET with the package).') }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-3">
                     <flux:button variant="outline" wire:click="$set('confirmingRegenerate', false)">{{ __('Cancel') }}</flux:button>

@@ -18,7 +18,7 @@ use Laravel\Passport\Scope;
  * @property string $name
  * @property string|null $slug
  * @property string|null $description
- * @property string|null $launch_url the URL opened from the dashboard; usually the app's /auth/checkin/redirect
+ * @property string|null $launch_url the URL opened from the dashboard; a product of the family: its /auth/sso/checkin; with the client package: the app's /auth/checkin/redirect
  * @property bool $trusted first-party: no consent screen
  * @property ClientAccess $access
  * @property int $sort

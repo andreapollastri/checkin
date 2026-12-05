@@ -60,9 +60,10 @@ test('an application is registered and its secret shown once', function () {
         ->get(route('admin.clients.edit', $client))
         ->assertOk()
         ->assertSee('Client secret')
-        ->assertSee('CHECKIN_CLIENT_SECRET='.$secret);
+        ->assertSee('CHECKIN_CLIENT_SECRET='.$secret)
+        ->assertSee('SSO_OIDC_CLIENT_SECRET='.$secret);
 
-    $this->get(route('admin.clients.edit', $client))->assertOk()->assertDontSee('CHECKIN_CLIENT_SECRET=');
+    $this->get(route('admin.clients.edit', $client))->assertOk()->assertDontSee('CHECKIN_CLIENT_SECRET=')->assertDontSee('SSO_OIDC_CLIENT_SECRET=');
 });
 
 test('redirect URIs must be http(s) URLs', function () {

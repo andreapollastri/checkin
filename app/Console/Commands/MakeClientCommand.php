@@ -50,9 +50,18 @@ class MakeClientCommand extends Command
 
         $this->components->info("Application \"{$name}\" registered.");
         $this->newLine();
-        $this->line('Add to the application\'s .env:');
+        $url = rtrim((string) config('app.url'), '/');
+        $this->line('A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) — Single sign-on → Checkin, or its .env:');
         $this->newLine();
-        $this->line('CHECKIN_URL='.rtrim((string) config('app.url'), '/'));
+        $this->line('SSO_OIDC_ISSUER='.$url);
+        $this->line('SSO_OIDC_CLIENT_ID='.$client->getKey());
+        $this->line('SSO_OIDC_CLIENT_SECRET='.$plainSecret);
+        $this->line('SSO_OIDC_SCOPES="openid profile email roles"');
+        $this->line('SSO_OIDC_ROLE_CLAIM=roles');
+        $this->newLine();
+        $this->line('Any other Laravel app, with andreapollastri/checkin-client:');
+        $this->newLine();
+        $this->line('CHECKIN_URL='.$url);
         $this->line('CHECKIN_CLIENT_ID='.$client->getKey());
         $this->line('CHECKIN_CLIENT_SECRET='.$plainSecret);
         $this->newLine();

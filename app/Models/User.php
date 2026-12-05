@@ -195,6 +195,26 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         };
     }
 
+    /**
+     * People with no second factor at all: no authenticator app, no passkey, no codes by email.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithoutSecondFactor(Builder $query): void
+    {
+        $query->whereNull('two_factor_confirmed_at')->whereNull('email_two_factor_at')->whereDoesntHave('passkeys');
+    }
+
+    /**
+     * People with at least one second factor.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithSecondFactor(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNotNull('two_factor_confirmed_at')->orWhereNotNull('email_two_factor_at')->orWhereHas('passkeys'));
+    }
+
     public function mustSetUpSecondFactor(): bool
     {
         return $this->requiresSecondFactor() && ! $this->hasSecondFactor();

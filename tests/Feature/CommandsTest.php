@@ -32,6 +32,8 @@ test('checkin:client registers an application and prints its credentials', funct
         '--launch' => 'https://boogle.test/auth/checkin/redirect',
         '--everyone' => true,
     ])
+        ->expectsOutputToContain('SSO_OIDC_CLIENT_SECRET=')
+        ->expectsOutputToContain('SSO_OIDC_ROLE_CLAIM=roles')
         ->expectsOutputToContain('CHECKIN_CLIENT_SECRET=')
         ->assertSuccessful();
 

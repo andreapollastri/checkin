@@ -64,6 +64,16 @@ test('the login page shows only the configured providers', function () {
         ->assertDontSee('data-test="social-login-microsoft"', false);
 });
 
+test('the login page draws one separator before the e-mail form, with or without providers', function () {
+    expect(substr_count($this->get(route('login'))->assertOk()->getContent(), 'Or continue with email'))->toBe(1);
+
+    foreach (SocialProvider::cases() as $provider) {
+        config(["services.{$provider->value}.client_id" => null]);
+    }
+
+    expect(substr_count($this->get(route('login'))->assertOk()->getContent(), 'Or continue with email'))->toBe(1);
+});
+
 test('without credentials the providers are invisible and unreachable', function () {
     foreach (SocialProvider::cases() as $provider) {
         config(["services.{$provider->value}.client_id" => null]);

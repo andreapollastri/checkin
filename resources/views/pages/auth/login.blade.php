@@ -7,7 +7,7 @@
 
         <div class="flex flex-col gap-2">
             {{-- With Google, GitHub or Microsoft enabled, their buttons follow the passkey one and draw the separator. --}}
-            <x-passkey-verify :separator="\App\Enums\SocialProvider::enabled() === [] ? __('Or continue with email') : null" />
+            <x-passkey-verify :separator="\App\Enums\SocialProvider::enabled() === [] ? __('Or continue with email') : false" />
 
             <x-social-login />
         </div>

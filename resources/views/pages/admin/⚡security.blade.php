@@ -59,11 +59,7 @@ new #[Title('Security')] class extends Component {
     #[Computed]
     public function withoutSecondFactor(): int
     {
-        return User::query()
-            ->whereNull('two_factor_confirmed_at')
-            ->whereNull('email_two_factor_at')
-            ->whereDoesntHave('passkeys')
-            ->count();
+        return User::query()->withoutSecondFactor()->count();
     }
 
     public function lift(int $id, BruteForce $guard): void

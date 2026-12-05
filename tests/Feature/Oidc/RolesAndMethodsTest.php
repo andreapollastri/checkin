@@ -161,7 +161,8 @@ test('the local products of the family are seeded with their callbacks and roles
 
     $studio = Client::query()->where('slug', 'studio')->sole();
     expect($studio->redirect_uris)->toContain('https://studio.test/auth/sso/checkin/callback', 'https://studio.test/auth/checkin/callback')
-        ->and($studio->default_roles)->toBe(['member'])
+        ->and($studio->default_roles)->toBe(['dev'])
+        ->and(Client::query()->where('slug', 'newsletter')->sole()->default_roles)->toBe(['editor'])
         ->and($admin->rolesFor($studio))->toBe(['admin'])
         ->and(Client::query()->pluck('slug')->all())->toContain('newsletter', 'johnny');
 });

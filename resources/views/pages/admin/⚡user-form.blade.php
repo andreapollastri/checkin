@@ -270,10 +270,11 @@ new class extends Component {
                     <dl class="mt-3 space-y-2">
                         <div class="flex justify-between gap-3"><dt class="text-zinc-500">{{ __('Two-factor (TOTP)') }}</dt><dd>{{ $user->two_factor_confirmed_at ? __('Enabled') : __('Off') }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-zinc-500">{{ __('Passkeys') }}</dt><dd>{{ $user->passkeys()->count() }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-zinc-500">{{ __('Codes by email') }}</dt><dd>{{ $user->email_two_factor_at ? __('On') : __('Off') }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-zinc-500">{{ __('Last sign-in') }}</dt><dd>{{ $user->last_login_at?->diffForHumans() ?? __('Never') }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-zinc-500">{{ __('Subject (sub)') }}</dt><dd class="truncate font-mono text-xs" title="{{ $user->uuid }}">{{ Str::limit($user->uuid, 13) }}</dd></div>
                     </dl>
-                    <flux:text class="mt-3 text-xs">{{ __('Passkeys and 2FA are set up by the person from Security settings.') }}</flux:text>
+                    <flux:text class="mt-3 text-xs">{{ __('Second factors are set up by the person from Security settings.') }}</flux:text>
                 </div>
 
                 @if ($this->socialAccounts->isNotEmpty())

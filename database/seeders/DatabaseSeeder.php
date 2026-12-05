@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
      * Seed the application's database.
      *
      * The first administrator comes from CHECKIN_ADMIN_* in .env; the local
-     * applications (studio, hackly, boogle, indiestats on *.test) from
+     * products of the family (Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny on *.test) from
      * LocalApplicationsSeeder, which only runs outside production.
      */
     public function run(): void

@@ -1,8 +1,8 @@
 <div {{ $attributes->merge(['class' => 'pointer-events-none absolute inset-0 overflow-hidden bg-neutral-950']) }} aria-hidden="true">
     {{-- Soft colour fields --}}
-    <div class="auth-artwork-drift absolute -top-1/4 -left-1/4 size-[70vmax] rounded-full bg-indigo-600/40 blur-3xl"></div>
-    <div class="auth-artwork-drift absolute -bottom-1/3 left-1/4 size-[60vmax] rounded-full bg-fuchsia-600/30 blur-3xl [animation-delay:-8s]"></div>
-    <div class="auth-artwork-drift absolute top-1/4 -right-1/4 size-[50vmax] rounded-full bg-cyan-500/25 blur-3xl [animation-delay:-16s]"></div>
+    <div class="auth-artwork-drift absolute -top-1/4 -left-1/4 size-[70vmax] rounded-full bg-pink-600/40 blur-3xl"></div>
+    <div class="auth-artwork-drift absolute -bottom-1/3 left-1/4 size-[60vmax] rounded-full bg-rose-500/25 blur-3xl [animation-delay:-8s]"></div>
+    <div class="auth-artwork-drift absolute top-1/4 -right-1/4 size-[50vmax] rounded-full bg-rose-300/20 blur-3xl [animation-delay:-16s]"></div>
 
     {{-- Geometric composition --}}
     <svg class="absolute inset-0 size-full" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -11,13 +11,13 @@
                 <path d="M48 0H0V48" stroke="white" stroke-opacity="0.05" />
             </pattern>
             <linearGradient id="auth-stroke" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#a5b4fc" />
-                <stop offset="0.5" stop-color="#f0abfc" />
-                <stop offset="1" stop-color="#67e8f9" />
+                <stop offset="0" stop-color="#f9a8d4" />
+                <stop offset="0.5" stop-color="#fda4af" />
+                <stop offset="1" stop-color="#fbcfe8" />
             </linearGradient>
             <linearGradient id="auth-fill" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#6366f1" stop-opacity="0.55" />
-                <stop offset="1" stop-color="#d946ef" stop-opacity="0.15" />
+                <stop offset="0" stop-color="#db2777" stop-opacity="0.55" />
+                <stop offset="1" stop-color="#f472b6" stop-opacity="0.15" />
             </linearGradient>
             <radialGradient id="auth-glow" cx="0.5" cy="0.5" r="0.5">
                 <stop offset="0" stop-color="#ffffff" stop-opacity="0.35" />
@@ -38,8 +38,8 @@
         {{-- Core shapes --}}
         <circle cx="620" cy="430" r="190" fill="url(#auth-glow)" />
         <path d="M620 290 L760 430 L620 570 L480 430 Z" fill="url(#auth-fill)" stroke="url(#auth-stroke)" stroke-opacity="0.6" />
-        <rect x="690" y="210" width="170" height="170" rx="36" transform="rotate(18 775 295)" fill="#22d3ee" fill-opacity="0.08" stroke="url(#auth-stroke)" stroke-opacity="0.45" />
-        <circle cx="430" cy="610" r="70" fill="#a855f7" fill-opacity="0.18" stroke="url(#auth-stroke)" stroke-opacity="0.4" />
+        <rect x="690" y="210" width="170" height="170" rx="36" transform="rotate(18 775 295)" fill="#f9a8d4" fill-opacity="0.08" stroke="url(#auth-stroke)" stroke-opacity="0.45" />
+        <circle cx="430" cy="610" r="70" fill="#ec4899" fill-opacity="0.18" stroke="url(#auth-stroke)" stroke-opacity="0.4" />
 
         {{-- Flowing lines --}}
         <g stroke="url(#auth-stroke)" stroke-linecap="round" fill="none">
