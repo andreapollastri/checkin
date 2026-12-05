@@ -1,4 +1,4 @@
-# Checkin 0.1.0 — the documentation
+# Checkin 1.0.0 — the documentation
 
 Source: https://checkin.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://checkin.web.ap.it/
 
 Checkin is an open-source, self-hosted identity portal built with Laravel: passkeys, authenticator apps and codes by email in front, OpenID Connect behind, roles per application, brute-force protection, security emails and an audit log.
 
-v0.1.0Passkeys, second factors and single sign-on for the whole family
+v1.0.0Passkeys, second factors and single sign-on for the whole family
  One account.Every app.
 
  Checkin is the sign-in of your organisation, on your own server: one account per person, a passkey or a second factor in front, OpenID Connect behind — for the products of the family, your Laravel apps and every tool that speaks it. With the roles each person has in each application.
