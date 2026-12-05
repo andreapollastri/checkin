@@ -13,6 +13,14 @@
 - Changing the password closes every other session.
 - Session regenerated at login; `AuthenticateSession` on the admin panel; secure/HttpOnly cookies in production.
 
+![The second step of a sign-in: a passkey or a security key, the authenticator app, or a code by email](img/shots/two-factor-challenge-1080.webp)
+
+![Settings → Security: the passkeys of the account, codes by email, and the recent activity](img/shots/security-1080.webp)
+
+![The email of a sign-in from a new browser, with its “This was not me” button](img/shots/email-new-sign-in-1080.webp)
+
+![“Was this you?”: one click signs the account out everywhere and sends a link for a new password](img/shots/report-1080.webp)
+
 ## Single sign-on
 
 - Authorization Code only (no implicit, no password grant, device code off). PKCE S256 supported for all clients and required for public ones.

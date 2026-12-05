@@ -21,6 +21,7 @@ Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** 
 - [Local setup](#local-setup)
 - [Registering an application](#registering-an-application)
 - [Who can sign in where](#who-can-sign-in-where)
+- [Roles](#roles)
 - [OpenID Connect endpoints](#openid-connect-endpoints)
 - [Administration](#administration)
 - [Updates](#updates)
@@ -50,6 +51,8 @@ Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** 
 | **Audit log** | Every sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. GDPR: retention, shortened addresses, pseudonyms for deleted accounts |
 | **Updates** | Self-updating from the GitHub releases (stable) or `main` (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats |
 
+![The launcher: the applications a person may open, one click each](docs/img/shots/dashboard-1080.webp)
+
 ---
 
 ## Architecture
@@ -66,7 +69,7 @@ Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** 
   App ──── bearer ──▶ │  /oauth/userinfo ── auth:api (Passport guard) ── Claims                   │
   App ─────────────▶  │  /.well-known/openid-configuration · /oauth/jwks · /oauth/logout          │
                       │                                                                           │
-                      │  Livewire /admin ── People · Applications · Access log · Updates          │
+                      │  Livewire /admin ── People · Applications · Audit log · Security · Updates│
                       └───────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,7 +110,7 @@ herd secure checkin             # https://checkin.test
 
 Sign in at `https://checkin.test/login`, open **Security** and add a passkey (or a security key) and/or TOTP, then find **Administration** in the sidebar.
 
-`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets `member`), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` (with `SSO_OIDC_ISSUER=https://checkin.test`, `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin"`). Re-running the seeder is safe.
+`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets the product's default role: `dev` in Studio, `member` in Boogle, `base` in IndieStats, `editor` in Newsletter), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` — client id, secret and role map — with `SSO_OIDC_ISSUER=https://checkin.test`. Re-running the seeder is safe.
 
 ---
 
@@ -117,29 +120,22 @@ From **Administration → Applications → Register application** or the command
 
 ```bash
 php artisan checkin:client "Boogle" \
-    --redirect=https://boogle.app/auth/checkin/callback \
-    --launch=https://boogle.app/auth/checkin/redirect \
+    --redirect=https://boogle.example.com/auth/sso/checkin/callback \
+    --launch=https://boogle.example.com/auth/sso/checkin \
     --everyone        # optional: otherwise only assigned people may sign in
 ```
 
-Both print the three values the application needs:
+Both print the client id and the secret (shown once, stored hashed). Then:
 
-```dotenv
-CHECKIN_URL=https://checkin.example.com
-CHECKIN_CLIENT_ID=…
-CHECKIN_CLIENT_SECRET=…   # shown once, stored hashed
-```
+- **A product of the family** (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: *Single sign-on → Add provider → Checkin*, with Checkin's URL as issuer, the client id and secret, the scopes `openid profile email roles` and the role claim `roles` — or the same values as `SSO_OIDC_*` in its `.env`.
+- **Another Laravel application** takes the companion package — `composer require andreapollastri/checkin-client`, `php artisan checkin:install` — and `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel, with `CHECKIN_URL`, `CHECKIN_CLIENT_ID` and `CHECKIN_CLIENT_SECRET`.
+- **Any other OpenID Connect client** (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL `https://checkin.example.com/.well-known/openid-configuration`.
 
-Then, in the application:
+Step by step, with the roles: [docs/integration.md](docs/integration.md).
 
-```bash
-composer require andreapollastri/checkin-client
-php artisan checkin:install && php artisan migrate
-```
+![Administration → Applications: every application, who may sign in, and its people](docs/img/shots/admin-applications-1080.webp)
 
-and drop `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel. See [docs/integration.md](docs/integration.md) for the four first-party projects and for third-party OIDC clients (Grafana, Portainer, …).
-
-**Redirect URIs** must match exactly (scheme, host, port, path). The **launch URL** is what the launcher opens — with the client package, the app's `/auth/checkin/redirect`, which signs the person straight in.
+**Redirect URIs** must match exactly (scheme, host, port, path). The **launch URL** is what the launcher opens, and signs the person straight in: for a product of the family its `/auth/sso/checkin` (the name of the provider in the product), with the client package the app's `/auth/checkin/redirect`.
 
 ---
 
@@ -155,6 +151,28 @@ and drop `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in
 | Person **role = Administrator** | Access to `/admin` |
 
 A refused person sees a friendly "You cannot use X" page (logged as *App access denied*) with a way back to the app, which receives the standard `error=access_denied` redirect.
+
+![The consent screen of an untrusted application: what it will know, asked once](docs/img/shots/consent-1080.webp)
+
+---
+
+## Roles
+
+Checkin does not decide what a person may do inside an application: it tells the application which roles the person has there, and the application maps them onto its own.
+
+1. **On Checkin** — *Administration → Applications →* the application *→ Roles*: the **default roles** (for everyone without roles of their own there) and the **roles of each person**, comma separated (`admin`, or `pm, billing`).
+2. **In the tokens** — an application that asks for the `roles` scope finds them in the `roles` claim of the ID token and of UserInfo: `"roles": ["admin"]`.
+![An application on Checkin: who can sign in, its default roles and the roles of each person](docs/img/shots/admin-application-1080.webp)
+
+3. **In the application** — a product of the family: *Single sign-on → Checkin → Role claim* `roles`, one rule per value, a default role for everyone else, and *Keep roles in sync* to apply them at every sign-in (the last administrator is never demoted). Or in its `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`, `SSO_OIDC_SYNC_ROLES=true`. Any other client maps a claim onto its roles its own way (Grafana: `role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer'`).
+
+| Product | Its roles | Role map |
+| :--- | :--- | :--- |
+| Studio | `admin`, `pm`, `dev`, `client` | `admin=admin,pm=pm,dev=dev,client=client` |
+| Boogle | `admin`, `member` | `admin=admin,member=member` |
+| IndieStats | `admin`, `base` (only the sites assigned) | `admin=admin,base=base` |
+| Newsletter | `administrator`, `manager`, `editor` | `admin=administrator,manager=manager,editor=editor` |
+| Hackly, Johnny | none: whoever signs in administers | — (use *Assigned people only* on Checkin) |
 
 ---
 
@@ -174,10 +192,11 @@ Scopes and claims:
 | Scope | Claims |
 | :--- | :--- |
 | `openid` | `sub` (the person's UUID, stable for life) |
-| `profile` | `name`, `preferred_username`, `updated_at`, `amr` (`pwd`, `otp`, `hwk`) |
+| `profile` | `name`, `preferred_username`, `updated_at` |
 | `email` | `email`, `email_verified` |
+| `roles` | `roles`: the person's roles in that application, or its default roles |
 
-ID tokens are signed with Passport's RSA private key (`RS256`, `kid` = RFC 7638 thumbprint) and carry `iss`, `aud`, `iat`, `exp`, `auth_time`, `nonce`, `at_hash`. Access tokens last 1 hour, refresh tokens 14 days. Full reference: [docs/oidc.md](docs/oidc.md).
+ID tokens are signed with Passport's RSA private key (`RS256`, `kid` = RFC 7638 thumbprint) and carry `iss`, `aud`, `iat`, `exp`, `auth_time`, `nonce`, `at_hash`, and the `amr` (`pwd`, `otp`, `hwk`, `fed`, `mfa`) and `acr` of the sign-in really made — an application can ask for a second factor. Access tokens last 1 hour, refresh tokens 14 days. Full reference: [docs/oidc.md](docs/oidc.md).
 
 ---
 
@@ -186,16 +205,17 @@ ID tokens are signed with Passport's RSA private key (`RS256`, `kid` = RFC 7638 
 Administrators (`role = admin`) get an **Administration** group in the sidebar; there is no separate login or UI. Everything is Livewire + Flux, like the rest of Checkin.
 
 - **Overview** — people, applications, sign-ins (7 days), failures (24 h), people without a second factor, latest activity, update available.
-- **People** — search and filters, create (with a password, or leave it empty to e-mail an invitation link), edit role/username, mark the e-mail verified, suspend, assign applications, 2FA/passkey status and last sign-in, resend a password link, delete.
-- **Applications** — register, edit redirect URIs, trusted/disabled flags, access mode and assigned people, copy the client id, regenerate the secret (shown once, with the `.env` lines to paste).
-- **Access log** — filter by event, person, application, e-mail or IP; refreshes every minute.
+- **People** — search and filters, create (with a password, or leave it empty to e-mail an invitation link), edit role/username, mark the e-mail verified, suspend, assign applications, second factors (app, passkeys, codes by email) and last sign-in, resend a password link, delete.
+- **Applications** — register, edit redirect URIs, trusted/disabled flags, access mode and assigned people, default roles and each person's roles, copy the client id, regenerate the secret (shown once, with the `.env` lines to paste).
+- **Audit log** — sign-ins, failures, locks, second factors, tokens issued and every change an administrator made; filter by kind, event, person, application; CSV export.
+- **Security** — accounts locked and addresses blocked right now (with *Unlock*), failed attempts by address, sign-ins reported as *not me*.
 - **Updates** — see below.
 
 ---
 
 ## Updates
 
-Checkin keeps itself up to date exactly like Boogle, Hackly and IndieStats (`app/Updates` is the same code). Administrators find **Updates** in the sidebar: the installed release, the newest one, **Check now**, **Update to …** and **Force update**, the channel and the nightly update.
+Checkin keeps itself up to date like Boogle, Hackly and IndieStats (`app/Updates` is the same code). Administrators find **Updates** in the sidebar: the installed release, the newest one, **Check now**, **Update to …** and **Force update**, the channel and the nightly update.
 
 - **Channels**: *Stable* installs the release tags (`1.2.3`; `v1.2.3` and `1.2` are accepted too) and nothing in between; *Beta* follows the head of `main`.
 - **Never backwards**: a build is installed only when it contains the installed one.
@@ -270,7 +290,7 @@ Details and a checklist: [docs/deployment.md](docs/deployment.md).
 composer test     # pint --test, phpstan, pest
 ```
 
-The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, `at_hash`, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, access log, overview, updates), the access log and the Artisan commands. Keys are generated in memory per test process.
+The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, `at_hash`, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and *not me* reports, the audit log and the Artisan commands. Keys are generated in memory per test process.
 
 ---
 
@@ -279,10 +299,11 @@ The Pest suite covers the Fortify flows (starter kit), the full authorization co
 - [docs/architecture.md](docs/architecture.md) — components, decisions, how a sign-in travels
 - [docs/oidc.md](docs/oidc.md) — endpoint and claim reference, token formats, errors
 - [docs/social-login.md](docs/social-login.md) — optional sign-in with Google, GitHub and Microsoft: setup, rules, whether to enable it
-- [docs/integration.md](docs/integration.md) — the four first-party apps, Filament panels, any OIDC client
-- [docs/administration.md](docs/administration.md) — day-to-day: people, applications, access log
+- [docs/integration.md](docs/integration.md) — the products of the family, other Laravel apps and Filament panels, any OIDC client
+- [docs/administration.md](docs/administration.md) — day-to-day: people, applications, roles, audit log, security
 - [docs/deployment.md](docs/deployment.md) — going live
 - [docs/security.md](docs/security.md) — threat model and the controls in place
+- [tools/docs-site/README.md](tools/docs-site/README.md) — how [checkin.web.ap.it](https://checkin.web.ap.it/) is built from this README and `docs/`
 
 ---
 
