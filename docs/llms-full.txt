@@ -58,6 +58,11 @@ is one more door to watch.
 
  A sign-in from a new browser, a locked account: an email with a “this was not me” link that closes every session at once.
 
+WatchCheckin, in a minute
+A hand-drawn explainer, then the real portal at work. Pick one, sound on.
+
+What is Checkin? Seven apps, seven passwords — then one account with a passkey, a launcher, roles per app and one switch when someone leaves.
+
  01 — Signing in
  The second factor people already carry
 
@@ -145,6 +150,70 @@ is one more door to watch.
  What an application will know, asked once, for the tools other people run.
 
  Light, dark, or the system’s.
+
+Security · GDPR · ownershipThe keys to every app.
+Keep them at home.
+An identity provider knows who your people are, where they sign in from and which applications they use. A hosted one keeps all of it on its servers and bills you per user. Checkin keeps it in your database, on your server, under your rules.
+
+ You own the identities
+Accounts, passkeys, second factors and every sign-in live in your database. No identity vendor in between, no price per user.
+ Self-hosted, MIT licence
+ No seats, no monthly-active-user bill
+ Your mailer for every email
+
+ GDPR by design
+Less personal data, kept for less time, shown to fewer applications — and every change on the record.
+ Audit log deleted after 365 days
+ Addresses can be shortened
+ A deleted account leaves only a pseudonym
+ Untrusted apps ask for consent first
+
+ Secure by default
+A leaked password opens nothing, and every update can be undone.
+ Passkeys, authenticator app or email codes
+ Locks that double for accounts and addresses
+ “This was not me” signs out everywhere
+ Updates with a backup and a rollback
+
+Built forOne account,
+four ways to use it
+From a team of five to the tools of every customer: Checkin has no seats, no per-user price and no plan to outgrow.
+
+ ForDevelopers
+Add sign-in, a second factor and roles to a Laravel app without writing any of them.
+ checkin-client package and Filament plugin
+ Roles in the token, mapped by your app
+ amr and acr to ask for a second factor
+
+ ForAgencies
+One account per person for every tool of the agency — and one switch when someone leaves.
+ Studio, Boogle, Hackly, Newsletter built in
+ Clients only in the apps you assign
+ Their own role in each application
+
+ ForHosting providers
+Put one sign-in in front of the panels and dashboards you run for your customers, on your own infrastructure.
+ Standard OpenID Connect, PKCE, RS256
+ Grafana, Gitea, Nextcloud, Portainer, Proxmox
+ Applications from the shell with checkin:client
+
+ ForSysadmins & IT
+The sign-in of every internal tool in one place, with the evidence an auditor asks for.
+ Second factor for admins or everyone
+ Audit log with filters and CSV export
+ Nightly self-updates with a way back
+
+Works withPart of a family of tools
+you host yourself
+The products of the family sign in with Checkin out of the box — a preset, a client id and the roles claim.
+
+ Studio
+Studio has a Checkin preset: people sign in with their Checkin account, and the roles you give them on Checkin become Administrator, PM, Developer or Client in Studio.
+Single sign-on in Studio Boogle, Hackly, Newsletter, IndieStats, Johnny
+Every product of the family has single sign-on with a Checkin preset, and the seeder registers them all for local development with their own default role.
+Connecting the family Cipi
+Checkin deploys on a Cipi server like any Laravel app, and its self-updates recognise the releases of Cipi: a new release next to the running one, then the switch.
+Checkin behind Cipi
 
  And also
  What running it needs
@@ -256,6 +325,9 @@ resources/views/pages/admin/ — the administration pages (Livewire 4 single-fil
 app/Updates/ — the self-updater (app:update).
 
 Read docs/architecture.md for the full picture and the reasons behind the choices (why OIDC and not SAML, why Passport, how the nonce travels).
+Signing in, seen from the browser
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
 
 ---
 
@@ -403,6 +475,10 @@ Person role = AdministratorAccess to /admin
 
 A refused person sees a friendly "You cannot use X" page (logged as App access denied) with a way back to the app, which receives the standard error=access_denied redirect.
 
+The launcher, the consent, the roles
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
 ---
 
 # Roles
@@ -466,6 +542,9 @@ Every security-relevant event — and every change an administrator makes to peo
 Known limits / to-do candidates
 
 Suspending a person does not revoke sessions already open in applications (they expire by themselves). Back-channel logout to the applications would close this gap.
+Was this you? The emails and the locks
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
 
 ---
 
@@ -750,6 +829,10 @@ Routine
 
 passport:purge, model:prune (the audit log) and the updater run from the scheduler (routes/console.php).
 Watch the overview: failed sign-ins in the last 24 hours, people without a second factor, and the update banner.
+
+The administration at work
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
 
 ---
 

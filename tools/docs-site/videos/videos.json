@@ -1,0 +1,52 @@
+{
+  "what-is-checkin": {
+    "title": "What is Checkin?",
+    "kind": "explainer",
+    "summary": "Seven apps, seven passwords — then one account with a passkey, a launcher, roles per app and one switch when someone leaves.",
+    "transcript": "Meet Checkin: one account, a passkey, and every application of your team. On his first day Luca gets seven applications, seven passwords and seven second factors, and on his last day somebody has to remember to close them all. With Checkin there is one sign-in page for the whole team, with a passkey, Touch ID, Face ID or a YubiKey, and no password to steal or forget, or Google, GitHub and Microsoft for accounts that already exist. Then every application is one click away in the launcher, already signed in, with no second password and no second two-factor prompt. Each person has a role per application, set once on Checkin and sent in the roles claim of the token: admin in Boogle, PM in Studio, editor in Newsletter. When someone leaves, suspend them once and Checkin lets them into nothing. It speaks standard OpenID Connect with PKCE and RS256 ID tokens: the products of the family have it built in, any Laravel app uses the checkin-client package or the Filament plugin, and tools such as Grafana, Gitea, Nextcloud and Portainer connect too. Self-hosted, passkeys first, and no price per user. One account, every app.",
+    "poster": 3.6,
+    "thumb": 26.5,
+    "music": {
+      "style": "bright",
+      "seed": 107
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 67.0
+  },
+  "demo-panel": {
+    "title": "Sign in once, open everything",
+    "kind": "demo",
+    "label": "Demo · Web portal",
+    "summary": "The real portal in about a minute: a passkey, the second factor, the launcher, the security emails and the administration.",
+    "transcript": "The sign-in page with a passkey and with the second factor, the authenticator app or a code by email; the launcher with the applications a person may open, one click signing them into Studio, the consent screen of a third-party tool and the roles of an application; the email for a sign-in from a new place, This was not me signing the account out everywhere, and the locks of brute-force attempts; the overview, the people with their second factors, and the audit log, filtered and exported.",
+    "poster": 3.0,
+    "thumb": 12,
+    "music": {
+      "style": "calm",
+      "seed": 109
+    },
+    "pages": [
+      "/docs/how-it-works/",
+      "/docs/administration/"
+    ],
+    "seconds": 80.9
+  },
+  "was-this-you": {
+    "title": "Someone has a password. Now what?",
+    "kind": "explainer",
+    "summary": "Locks that double, a second factor, “This was not me” emails and an audit log kept the way the GDPR asks — on your own server.",
+    "transcript": "Someone has a password: now what? At 03:12 a bot tries passwords; Checkin locks the account or the address, twice as long every time, and the administrators see who is trying, from where and on how many accounts. Even with the right password, the second factor is still missing. A sign-in from a browser or a place not seen lately sends the person an email, and one click on This was not me signs the account out everywhere, sends a link for a new password and tells the administrators. The audit log records every sign-in, failure, lock and token, is kept 365 days with addresses that can be shortened, and a deleted account leaves only a pseudonym. Your identity provider runs on your server, not in a SaaS, with your rules for the second factor. Your identities stay home.",
+    "poster": 3.3,
+    "thumb": 9.5,
+    "music": {
+      "style": "steady",
+      "seed": 113
+    },
+    "pages": [
+      "/docs/security/"
+    ],
+    "seconds": 51.2
+  }
+}
