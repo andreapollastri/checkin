@@ -75,6 +75,8 @@ return [
   </div>
 </section>
 
+<?= mk_videos(['Watch', 'Checkin, <span class="mark">in a minute</span>', 'A hand-drawn explainer, then the real portal at work. Pick one, sound on.'], ['what-is-checkin', 'demo-panel']) ?>
+
 <section class="section">
   <div class="wrap">
     <div class="feature">
@@ -202,7 +204,26 @@ return [
   </div>
 </section>
 
-<section class="section section-alt">
+<?= mk_trust(['Security · GDPR · ownership', 'The keys to every app.<br>Keep them at home.', 'An identity provider knows who your people are, where they sign in from and which applications they use. A hosted one keeps all of it on its servers and bills you per user. Checkin keeps it in your database, on your server, under your rules.'], [
+    ['server', 'You own the identities', 'Accounts, passkeys, second factors and every sign-in live in your database. No identity vendor in between, no price per user.', ['Self-hosted, MIT licence', 'No seats, no monthly-active-user bill', 'Your mailer for every email']],
+    ['scale', 'GDPR by design', 'Less personal data, kept for less time, shown to fewer applications — and every change on the record.', ['Audit log deleted after 365 days', 'Addresses can be shortened', 'A deleted account leaves only a pseudonym', 'Untrusted apps ask for consent first']],
+    ['shield', 'Secure by default', 'A leaked password opens nothing, and every update can be undone.', ['Passkeys, authenticator app or email codes', 'Locks that double for accounts and addresses', '“This was not me” signs out everywhere', 'Updates with a backup and a rollback']],
+], 'was-this-you') ?>
+
+<?= mk_audiences(['Built for', 'One account,<br>four ways to use it', 'From a team of five to the tools of every customer: Checkin has no seats, no per-user price and no plan to outgrow.'], [
+    ['code', 'Developers', 'Add sign-in, a second factor and roles to a Laravel app without writing any of them.', ['checkin-client package and Filament plugin', 'Roles in the token, mapped by your app', 'amr and acr to ask for a second factor']],
+    ['building', 'Agencies', 'One account per person for every tool of the agency — and one switch when someone leaves.', ['Studio, Boogle, Hackly, Newsletter built in', 'Clients only in the apps you assign', 'Their own role in each application']],
+    ['cloud', 'Hosting providers', 'Put one sign-in in front of the panels and dashboards you run for your customers, on your own infrastructure.', ['Standard OpenID Connect, PKCE, RS256', 'Grafana, Gitea, Nextcloud, Portainer, Proxmox', 'Applications from the shell with checkin:client']],
+    ['server', 'Sysadmins & IT', 'The sign-in of every internal tool in one place, with the evidence an auditor asks for.', ['Second factor for admins or everyone', 'Audit log with filters and CSV export', 'Nightly self-updates with a way back']],
+]) ?>
+
+<?= mk_family(['Works with', 'Part of a family of tools<br>you host yourself', 'The products of the family sign in with Checkin out of the box — a preset, a client id and the roles claim.'], [
+    ['Studio', 'https://studio.web.ap.it/docs/single-sign-on/', 'Studio has a Checkin preset: people sign in with their Checkin account, and the roles you give them on Checkin become Administrator, PM, Developer or Client in Studio.', 'Single sign-on in Studio'],
+    ['Boogle, Hackly, Newsletter, IndieStats, Johnny', '/docs/integration/', 'Every product of the family has single sign-on with a Checkin preset, and the seeder registers them all for local development with their own default role.', 'Connecting the family'],
+    ['Cipi', '/docs/deployment/#behind-cipi-nginx', 'Checkin deploys on a Cipi server like any Laravel app, and its self-updates recognise the releases of Cipi: a new release next to the running one, then the switch.', 'Checkin behind Cipi'],
+]) ?>
+
+<section class="section">
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow">And also</span>
@@ -225,7 +246,7 @@ return [
   </div>
 </section>
 
-<section class="section" id="quickstart">
+<section class="section section-alt" id="quickstart">
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow">Quickstart</span>
@@ -237,7 +258,7 @@ return [
   </div>
 </section>
 
-<section class="section section-alt" id="questions">
+<section class="section" id="questions">
   <div class="wrap">
     <div class="section-head reveal"><span class="eyebrow">Questions</span><h2>Asked before installing</h2></div>
     <div class="faq">

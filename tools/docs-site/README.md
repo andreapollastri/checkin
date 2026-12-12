@@ -49,3 +49,7 @@ mail of that sign-in, rendered with `(new NewSignIn($entry))->toMail($user)->ren
 
 A clip is a list of shots in `clips.php`. `cam` is `[scale, focus x, focus y]` and `cur` is `[x, y]`, fractions of the
 screenshot: when a picture is taken again and its layout moved, check the clips that use it.
+
+## Videos
+
+The explainers and demos of the site (`docs/video/`) are rendered from `videos/`: see [videos/README.md](videos/README.md). The product sections of the home page (videos, security & GDPR, who it is for, works with) are the `mk_*()` helpers of `helpers.php`; `docs_clip()` adds the interactive clip of a page of the docs at its end.
