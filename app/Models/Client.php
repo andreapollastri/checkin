@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ClientAccess;
+use App\Oidc\IdTokenBuilder;
 use Database\Factories\ClientFactory;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -75,6 +76,49 @@ class Client extends PassportClient
     public function isOpenToEveryone(): bool
     {
         return $this->access === ClientAccess::Everyone;
+    }
+
+    /**
+     * The name this server has in a product of the family. It is part of the callback the product
+     * uses, `/auth/sso/{name}/callback`, so its .env must repeat the one registered here.
+     */
+    public function ssoProviderName(): string
+    {
+        foreach ($this->redirect_uris as $uri) {
+            if (preg_match('~/auth/sso/([^/]+)/callback$~', $uri, $matches) === 1) {
+                return $matches[1];
+            }
+        }
+
+        return 'checkin';
+    }
+
+    /**
+     * The .env of a product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio).
+     */
+    public function productEnvironment(string $plainSecret): string
+    {
+        return implode("\n", [
+            'SSO_OIDC_SLUG='.$this->ssoProviderName(),
+            'SSO_OIDC_NAME=Checkin',
+            'SSO_OIDC_ISSUER='.IdTokenBuilder::issuer(),
+            'SSO_OIDC_CLIENT_ID='.$this->getKey(),
+            'SSO_OIDC_CLIENT_SECRET='.$plainSecret,
+            'SSO_OIDC_SCOPES="openid profile email roles"',
+            'SSO_OIDC_ROLE_CLAIM=roles',
+        ]);
+    }
+
+    /**
+     * The .env of any other Laravel application, with andreapollastri/checkin-client.
+     */
+    public function packageEnvironment(string $plainSecret): string
+    {
+        return implode("\n", [
+            'CHECKIN_URL='.IdTokenBuilder::issuer(),
+            'CHECKIN_CLIENT_ID='.$this->getKey(),
+            'CHECKIN_CLIENT_SECRET='.$plainSecret,
+        ]);
     }
 
     /**

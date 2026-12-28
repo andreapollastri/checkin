@@ -250,14 +250,16 @@ new class extends Component {
      */
     public function envSnippet(): string
     {
-        $url = rtrim((string) config('app.url'), '/');
-        $id = $this->client?->getKey() ?? '';
+        if ($this->client === null) {
+            return '';
+        }
+
         $secret = $this->plainSecret ?? '';
 
         return "# A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio)\n"
-            ."SSO_OIDC_ISSUER={$url}\nSSO_OIDC_CLIENT_ID={$id}\nSSO_OIDC_CLIENT_SECRET={$secret}\nSSO_OIDC_SCOPES=\"openid profile email roles\"\nSSO_OIDC_ROLE_CLAIM=roles\n\n"
+            .$this->client->productEnvironment($secret)."\n\n"
             ."# Any other Laravel app, with andreapollastri/checkin-client\n"
-            ."CHECKIN_URL={$url}\nCHECKIN_CLIENT_ID={$id}\nCHECKIN_CLIENT_SECRET={$secret}";
+            .$this->client->packageEnvironment($secret);
     }
 }; ?>
 
@@ -301,7 +303,7 @@ new class extends Component {
                     <flux:input wire:model="launchUrl" :label="__('Launch URL')" type="url" placeholder="https://app.example.com/auth/sso/checkin" :description="__('Opened from the launcher, and signs the person straight in: a product of the family at /auth/sso/checkin, the checkin-client package at /auth/checkin/redirect.')" />
                 </div>
                 <div class="sm:col-span-2">
-                    <flux:textarea wire:model="redirectUris" :label="__('Redirect URIs')" rows="3" placeholder="https://app.example.com/auth/checkin/callback" :description="__('One per line, exact matches only. With the checkin-client package: {app url}/auth/checkin/callback.')" required />
+                    <flux:textarea wire:model="redirectUris" :label="__('Redirect URIs')" rows="3" placeholder="https://app.example.com/auth/sso/checkin/callback" :description="__('One per line, exact matches only. A product of the family: {app url}/auth/sso/checkin/callback; the checkin-client package: {app url}/auth/checkin/callback.')" required />
                 </div>
                 <flux:input wire:model="sort" :label="__('Sort')" type="number" min="0" :description="__('Lower comes first on the launcher.')" />
             </div>

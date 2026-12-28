@@ -18,7 +18,7 @@ class LocalApplicationsSeeder extends Seeder
 {
     /**
      * The roles each product understands: the default for everyone without roles of their own, and the
-     * SSO_OIDC_ROLE_MAP that turns Checkin's values into the product's roles (Hackly and Johnny have none).
+     * SSO_OIDC_ROLE_MAP that turns Checkin's values into the product's roles (Hackly has none).
      *
      * @return array<string, array{name: string, description: string, url: string, secret: string, default_roles: list<string>, role_map: string|null}>
      */
@@ -63,15 +63,15 @@ class LocalApplicationsSeeder extends Seeder
                 'url' => 'https://newsletter.test',
                 'secret' => 'local-newsletter-secret-0123456789abcd',
                 'default_roles' => ['editor'],
-                'role_map' => 'admin=administrator,manager=manager,editor=editor',
+                'role_map' => 'admin=Administrator,manager=Manager,editor=Editor,analyst=Analyst',
             ],
             'johnny' => [
                 'name' => 'Johnny',
                 'description' => 'S3 storage with a panel.',
                 'url' => 'https://johnny.test',
                 'secret' => 'local-johnny-secret-0123456789abcdef01',
-                'default_roles' => [],
-                'role_map' => null,
+                'default_roles' => ['user'],
+                'role_map' => 'admin=admin,user=user',
             ],
         ];
     }
@@ -139,8 +139,9 @@ class LocalApplicationsSeeder extends Seeder
                 $client->users()->syncWithoutDetaching([$admin->getKey() => ['roles' => json_encode(['admin'])]]);
             }
 
-            $this->command->line('  '.$app['name'].': SSO_OIDC_CLIENT_ID='.$client->getKey().'  SSO_OIDC_CLIENT_SECRET='.$app['secret']
-                .($app['role_map'] !== null ? '  SSO_OIDC_ROLE_CLAIM=roles  SSO_OIDC_ROLE_MAP="'.$app['role_map'].'"' : ''));
+            $this->command->line('# '.$app['name']);
+            $this->command->line($client->productEnvironment($app['secret']));
+            $this->command->line(($app['role_map'] !== null ? 'SSO_OIDC_ROLE_MAP="'.$app['role_map'].'"' : '# no roles: whoever signs in administers it')."\n");
         }
     }
 }
