@@ -2,14 +2,16 @@
 # repository from tools/docs-site (php tools/docs-site/build.php), and both are committed.
 #
 # The base directory is docs/, so Netlify neither sees nor installs the PHP and
-# Node dependencies of the application at the root, and only a change under
-# docs/ triggers a deploy. Netlify serves docs/404.html for unknown paths.
+# Node dependencies of the application at the root. A pull request has a preview
+# only when it changes docs/; main is always published: the last commit Netlify
+# built may be the preview of the same pages, and the merge would be skipped.
+# Netlify serves docs/404.html for unknown paths.
 
 [build]
   base = "docs/"
   publish = "./"
   command = ""
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
+  ignore = "[ \"$BRANCH\" != main ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
 
 [[headers]]
   for = "/*"
