@@ -47,7 +47,7 @@ abstract class TestCase extends BaseTestCase
      *
      * @return array{verifier: string, challenge: string}
      */
-    protected function pkce(): array
+    public function pkce(): array
     {
         $verifier = Str::random(64);
 
