@@ -128,7 +128,7 @@ php artisan checkin:client "Boogle" \
 Both print the client id and the secret (shown once, stored hashed), with the lines to paste in the `.env` of the application. Then:
 
 - **A product of the family** (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: *Single sign-on → Add provider → Checkin*, with Checkin's URL as issuer, the client id and secret, the scopes `openid profile email roles` and the role claim `roles` — or the printed `SSO_OIDC_*` lines in its `.env`, `SSO_OIDC_SLUG=checkin` included: it is what makes the callback `/auth/sso/checkin/callback`.
-- **Another Laravel application** takes the companion package — `composer require andreapollastri/checkin-client:dev-main`, `php artisan checkin:install` — and `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel, with `CHECKIN_URL`, `CHECKIN_CLIENT_ID` and `CHECKIN_CLIENT_SECRET`.
+- **Another Laravel application** takes the companion package — `composer require andreapollastri/checkin-client`, `php artisan checkin:install` — and `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel, with `CHECKIN_URL`, `CHECKIN_CLIENT_ID` and `CHECKIN_CLIENT_SECRET`.
 - **Any other OpenID Connect client** (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL `https://checkin.example.com/.well-known/openid-configuration`.
 
 Step by step, with the roles: [docs/integration.md](docs/integration.md). Ready to copy, product by product — Boogle, Studio, Hub, Grafana and the others: [docs/examples.md](docs/examples.md).
