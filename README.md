@@ -2,7 +2,7 @@
 
 # Checkin
 
-[![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/)
 [![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9)](https://livewire.laravel.com/)
 [![License](https://img.shields.io/badge/License-MIT-005f73)](LICENSE)
@@ -87,9 +87,9 @@ Read [docs/architecture.md](docs/architecture.md) for the full picture and the r
 
 ## Requirements
 
-- PHP 8.3+ with `openssl`
+- PHP 8.4.1+ with `openssl`
 - A database (SQLite is fine locally; MySQL/PostgreSQL in production)
-- Node 20+ to build the assets
+- Node 20.19+ or 22.12+ to build the assets
 - **HTTPS**, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: `herd secure checkin`.
 
 ---
@@ -110,7 +110,7 @@ herd secure checkin             # https://checkin.test
 
 Sign in at `https://checkin.test/login`, open **Security** and add a passkey (or a security key) and/or TOTP, then find **Administration** in the sidebar.
 
-`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets the product's default role: `dev` in Studio, `member` in Boogle, `base` in IndieStats, `editor` in Newsletter), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` — client id, secret and role map — with `SSO_OIDC_ISSUER=https://checkin.test`. Re-running the seeder is safe.
+`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets the product's default role: `dev` in Studio, `member` in Boogle, `base` in IndieStats, `editor` in Newsletter, `user` in Johnny), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` — client id, secret and role map — with `SSO_OIDC_ISSUER=https://checkin.test`. Re-running the seeder is safe.
 
 ---
 
@@ -125,13 +125,13 @@ php artisan checkin:client "Boogle" \
     --everyone        # optional: otherwise only assigned people may sign in
 ```
 
-Both print the client id and the secret (shown once, stored hashed). Then:
+Both print the client id and the secret (shown once, stored hashed), with the lines to paste in the `.env` of the application. Then:
 
-- **A product of the family** (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: *Single sign-on → Add provider → Checkin*, with Checkin's URL as issuer, the client id and secret, the scopes `openid profile email roles` and the role claim `roles` — or the same values as `SSO_OIDC_*` in its `.env`.
-- **Another Laravel application** takes the companion package — `composer require andreapollastri/checkin-client`, `php artisan checkin:install` — and `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel, with `CHECKIN_URL`, `CHECKIN_CLIENT_ID` and `CHECKIN_CLIENT_SECRET`.
+- **A product of the family** (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: *Single sign-on → Add provider → Checkin*, with Checkin's URL as issuer, the client id and secret, the scopes `openid profile email roles` and the role claim `roles` — or the printed `SSO_OIDC_*` lines in its `.env`, `SSO_OIDC_SLUG=checkin` included: it is what makes the callback `/auth/sso/checkin/callback`.
+- **Another Laravel application** takes the companion package — `composer require andreapollastri/checkin-client:dev-main`, `php artisan checkin:install` — and `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel, with `CHECKIN_URL`, `CHECKIN_CLIENT_ID` and `CHECKIN_CLIENT_SECRET`.
 - **Any other OpenID Connect client** (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL `https://checkin.example.com/.well-known/openid-configuration`.
 
-Step by step, with the roles: [docs/integration.md](docs/integration.md).
+Step by step, with the roles: [docs/integration.md](docs/integration.md). Ready to copy, product by product — Boogle, Studio, Hub, Grafana and the others: [docs/examples.md](docs/examples.md).
 
 ![Administration → Applications: every application, who may sign in, and its people](docs/img/shots/admin-applications-1080.webp)
 
@@ -147,7 +147,7 @@ Step by step, with the roles: [docs/integration.md](docs/integration.md).
 | Application **access = Assigned people only** | Only the people listed on the application (or on the person's page) |
 | Application **trusted** | No consent screen (first-party). Untrusted apps ask once, then remember |
 | Application **disabled** | Nobody; the app receives `invalid_client` |
-| Person **suspended** | Nobody signs in with that account, anywhere; existing sessions keep working until they expire |
+| Person **suspended** | Nobody signs in with that account, anywhere; existing sessions keep working until they expire, but no application can renew its tokens |
 | Person **role = Administrator** | Access to `/admin` |
 
 A refused person sees a friendly "You cannot use X" page (logged as *App access denied*) with a way back to the app, which receives the standard `error=access_denied` redirect.
@@ -164,15 +164,16 @@ Checkin does not decide what a person may do inside an application: it tells the
 2. **In the tokens** — an application that asks for the `roles` scope finds them in the `roles` claim of the ID token and of UserInfo: `"roles": ["admin"]`.
 ![An application on Checkin: who can sign in, its default roles and the roles of each person](docs/img/shots/admin-application-1080.webp)
 
-3. **In the application** — a product of the family: *Single sign-on → Checkin → Role claim* `roles`, one rule per value, a default role for everyone else, and *Keep roles in sync* to apply them at every sign-in (the last administrator is never demoted). Or in its `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`, `SSO_OIDC_SYNC_ROLES=true`. Any other client maps a claim onto its roles its own way (Grafana: `role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer'`).
+3. **In the application** — a product of the family: *Single sign-on → Checkin → Role claim* `roles`, one rule per value, a default role for everyone else, and *Keep roles in sync* to apply them at every sign-in (the last administrator is never demoted). Or in its `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`, `SSO_OIDC_SYNC_ROLES=true`. An application with the client package reads `$identity->roles()` ([an example](docs/examples.md#hub)). Any other client maps a claim onto its roles its own way (Grafana: `role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer'`).
 
 | Product | Its roles | Role map |
 | :--- | :--- | :--- |
 | Studio | `admin`, `pm`, `dev`, `client` | `admin=admin,pm=pm,dev=dev,client=client` |
 | Boogle | `admin`, `member` | `admin=admin,member=member` |
 | IndieStats | `admin`, `base` (only the sites assigned) | `admin=admin,base=base` |
-| Newsletter | `administrator`, `manager`, `editor` | `admin=administrator,manager=manager,editor=editor` |
-| Hackly, Johnny | none: whoever signs in administers | — (use *Assigned people only* on Checkin) |
+| Newsletter | `Administrator`, `Manager`, `Editor`, `Analyst`, with the capital letter | `admin=Administrator,manager=Manager,editor=Editor,analyst=Analyst` |
+| Johnny | `admin`, `user` | `admin=admin,user=user` |
+| Hackly | none: whoever signs in administers | — (use *Assigned people only* on Checkin) |
 
 ---
 
@@ -276,7 +277,7 @@ Token lifetimes and scopes live in `App\Providers\AppServiceProvider::configureP
 1. Serve the app over HTTPS at its own host (say `https://checkin.example.com`), `APP_URL=https://checkin.example.com`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`.
 2. `php artisan passport:keys` once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).
 3. `php artisan migrate --force`, then `php artisan checkin:admin you@ap.it` and add a passkey immediately.
-4. `php artisan checkin:client …` for each application; set the application's `CHECKIN_*`.
+4. `php artisan checkin:client …` for each application; paste the lines it prints in the `.env` of the application.
 5. Add the cron entry for the scheduler (`passport:purge`, `model:prune` for the audit log and the updater run from it); configure the mailer; keep `storage/` out of git and out of the web root.
 6. Hardening: rate limits (`login`, `two-factor`, `passkeys`, `oauth-token`) are in the providers, brute-force locks in `CHECKIN_LOCK_*`; keep `CHECKIN_REQUIRE_SECOND_FACTOR=admins` (or `everyone`).
 
@@ -300,6 +301,7 @@ The Pest suite covers the Fortify flows (starter kit), the full authorization co
 - [docs/oidc.md](docs/oidc.md) — endpoint and claim reference, token formats, errors
 - [docs/social-login.md](docs/social-login.md) — optional sign-in with Google, GitHub and Microsoft: setup, rules, whether to enable it
 - [docs/integration.md](docs/integration.md) — the products of the family, other Laravel apps and Filament panels, any OIDC client
+- [docs/examples.md](docs/examples.md) — ready to copy: Boogle, Studio, IndieStats, Newsletter, Johnny, Hackly, Hub, a Laravel application, a Filament panel, Grafana
 - [docs/administration.md](docs/administration.md) — day-to-day: people, applications, roles, audit log, security
 - [docs/deployment.md](docs/deployment.md) — going live
 - [docs/security.md](docs/security.md) — threat model and the controls in place

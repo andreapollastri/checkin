@@ -36,7 +36,7 @@ class DiscoveryController
             'request_uri_parameter_supported' => false,
             'frontchannel_logout_supported' => false,
             'backchannel_logout_supported' => false,
-            'service_documentation' => url('/docs'),
+            'service_documentation' => 'https://checkin.web.ap.it/docs/oidc/',
         ], 200, [], JSON_UNESCAPED_SLASHES)->setPublic()->setMaxAge(3600);
     }
 }

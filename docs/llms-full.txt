@@ -1,4 +1,4 @@
-# Checkin 1.0.0 — the documentation
+# Checkin 1.1.0 — the documentation
 
 Source: https://checkin.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://checkin.web.ap.it/
 
 Checkin is an open-source, self-hosted identity portal built with Laravel: passkeys, authenticator apps and codes by email in front, OpenID Connect behind, roles per application, brute-force protection, security emails and an audit log.
 
-v1.0.0Passkeys, second factors and single sign-on for the whole family
+v1.1.0Passkeys, second factors and single sign-on for the whole family
  One account.Every app.
 
  Checkin is the sign-in of your organisation, on your own server: one account per person, a passkey or a second factor in front, OpenID Connect behind — for the products of the family, your Laravel apps and every tool that speaks it. With the roles each person has in each application.
@@ -113,7 +113,7 @@ What is Checkin? Seven apps, seven passwords — then one account with a passkey
 
  Studio: admin, pm, dev, client — Boogle: admin, member
 
- IndieStats: admin, base — Newsletter: administrator, manager, editor
+ IndieStats: admin, base — Newsletter: Administrator, Manager, Editor, Analyst
 
  Grafana and friends: one line of role mapping
 
@@ -211,7 +211,9 @@ The products of the family sign in with Checkin out of the box — a preset, a c
 Studio has a Checkin preset: people sign in with their Checkin account, and the roles you give them on Checkin become Administrator, PM, Developer or Client in Studio.
 Single sign-on in Studio Boogle, Hackly, Newsletter, IndieStats, Johnny
 Every product of the family has single sign-on with a Checkin preset, and the seeder registers them all for local development with their own default role.
-Connecting the family Cipi
+The family, product by product Hub, and your Laravel apps
+An application without single sign-on of its own takes the checkin-client package: the button, the callback, the account, and the roles of Checkin in a few lines of code.
+Hub, step by step Cipi
 Checkin deploys on a Cipi server like any Laravel app, and its self-updates recognise the releases of Cipi: a new release next to the running one, then the switch.
 Checkin behind Cipi
 
@@ -219,6 +221,7 @@ Checkin behind Cipi
  What running it needs
 
  The family, built inBoogle, Hackly, IndieStats, Johnny, Newsletter, Studio
+ Examples to copyBoogle, Studio, Hub, Filament, Grafana
  Google, GitHub, MicrosoftOptional, for accounts that already exist
  Who can sign in whereEveryone, or the people assigned
  Audit logKept the way the GDPR asks, exported as CSV
@@ -246,7 +249,7 @@ Receiving objects: 100% done.
  Is Checkin free?
 Yes. Checkin is open source under the MIT license. Install it on your own server, for as many people and applications as you like: no price per user, no plan to outgrow.
 Which applications can sign in with it?
-The products of the family — Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio — out of the box: Single sign-on → Add provider → Checkin. Any other Laravel app with the checkin-client package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. How to connect each one.
+The products of the family — Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio — out of the box: Single sign-on → Add provider → Checkin. Any other Laravel app with the checkin-client package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. How to connect each one, ready to copy.
 What does a person need to sign in?
 A passkey alone — Touch ID, Face ID, Windows Hello, an Android phone, a YubiKey — or a password plus a second factor: the authenticator app, a passkey of the same account, or a six-digit code by email. Administrators must have a second factor; you can ask it of everyone with one setting.
 What happens when someone tries passwords?
@@ -274,8 +277,9 @@ URL: https://checkin.web.ap.it/docs/
 
 Everything Checkin does, and where each part is explained.
 
-Install itPHP 8.3, a database and HTTPS: the first passkey in a few minutes.
+Install itPHP 8.4, a database and HTTPS: the first passkey in a few minutes.
  Connect an applicationThe products of the family in four fields; any other with OpenID Connect.
+ Copy an exampleBoogle, Studio, Hub, a Filament panel, Grafana: the command, the lines, the roles.
  Give out rolesPer application and per person, sent in the tokens, mapped by the application.
  Keep it safePasskeys, second factors, brute-force locks, emails and the audit log.
 
@@ -335,11 +339,11 @@ Interactive. The real screens, in motion: pause, step through them, or open them
 
 URL: https://checkin.web.ap.it/docs/requirements/
 
-PHP 8.3+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20+ to build the assetsHTTPS, even locally: WebAuthn (passkeys…
+PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…
 
-PHP 8.3+ with openssl
+PHP 8.4.1+ with openssl
 A database (SQLite is fine locally; MySQL/PostgreSQL in production)
-Node 20+ to build the assets
+Node 20.19+ or 22.12+ to build the assets
 HTTPS, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: herd secure checkin.
 
 ---
@@ -363,7 +367,7 @@ herd secure checkin # https://checkin.test
 
 Sign in at https://checkin.test/login, open Security and add a passkey (or a security key) and/or TOTP, then find Administration in the sidebar.
 
-db:seed registers the local products of the family — Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny — with fixed client ids and secrets for *.test, localhost and 127.0.0.1 callbacks (/auth/sso/checkin/callback and the package's /auth/checkin/callback), assigns them to the administrator with the role admin (everyone else gets the product's default role: dev in Studio, member in Boogle, base in IndieStats, editor in Newsletter), and prints the SSO_OIDC_* lines to paste in each product's .env — client id, secret and role map — with SSO_OIDC_ISSUER=https://checkin.test. Re-running the seeder is safe.
+db:seed registers the local products of the family — Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny — with fixed client ids and secrets for *.test, localhost and 127.0.0.1 callbacks (/auth/sso/checkin/callback and the package's /auth/checkin/callback), assigns them to the administrator with the role admin (everyone else gets the product's default role: dev in Studio, member in Boogle, base in IndieStats, editor in Newsletter, user in Johnny), and prints the SSO_OIDC_* lines to paste in each product's .env — client id, secret and role map — with SSO_OIDC_ISSUER=https://checkin.test. Re-running the seeder is safe.
 
 ---
 
@@ -381,13 +385,13 @@ php artisan checkin:client "Boogle" \
  --launch=https://boogle.example.com/auth/sso/checkin \
  --everyone # optional: otherwise only assigned people may sign in
 
-Both print the client id and the secret (shown once, stored hashed). Then:
+Both print the client id and the secret (shown once, stored hashed), with the lines to paste in the .env of the application. Then:
 
-A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: Single sign-on → Add provider → Checkin, with Checkin's URL as issuer, the client id and secret, the scopes openid profile email roles and the role claim roles — or the same values as SSO_OIDC_* in its .env.
-Another Laravel application takes the companion package — composer require andreapollastri/checkin-client, php artisan checkin:install — and <x-checkin-button /> in its login view, or CheckinPlugin::make() in its Filament panel, with CHECKIN_URL, CHECKIN_CLIENT_ID and CHECKIN_CLIENT_SECRET.
+A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: Single sign-on → Add provider → Checkin, with Checkin's URL as issuer, the client id and secret, the scopes openid profile email roles and the role claim roles — or the printed SSO_OIDC_* lines in its .env, SSO_OIDC_SLUG=checkin included: it is what makes the callback /auth/sso/checkin/callback.
+Another Laravel application takes the companion package — composer require andreapollastri/checkin-client:dev-main, php artisan checkin:install — and <x-checkin-button /> in its login view, or CheckinPlugin::make() in its Filament panel, with CHECKIN_URL, CHECKIN_CLIENT_ID and CHECKIN_CLIENT_SECRET.
 Any other OpenID Connect client (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL https://checkin.example.com/.well-known/openid-configuration.
 
-Step by step, with the roles: docs/integration.md.
+Step by step, with the roles: docs/integration.md. Ready to copy, product by product — Boogle, Studio, Hub, Grafana and the others: docs/examples.md.
 
 Redirect URIs must match exactly (scheme, host, port, path). The launch URL is what the launcher opens, and signs the person straight in: for a product of the family its /auth/sso/checkin (the name of the provider in the product), with the client package the app's /auth/checkin/redirect.
 
@@ -401,37 +405,54 @@ The products of the family, other Laravel applications, and any OpenID Connect c
 
 The products of the family (built-in single sign-on)
 
-Boogle, Hackly, IndieStats, Johnny, Newsletter and Studio speak OpenID Connect natively: no package to install.
+Boogle, Hackly, IndieStats, Johnny, Newsletter and Studio speak OpenID Connect natively: no package to install. Each one is written out, ready to copy, in Examples.
 
 On Checkin, Register application with the redirect URI the product shows ({product}/auth/sso/checkin/callback, the name of the provider in the product) and, for the launcher, the launch URL {product}/auth/sso/checkin. Copy the client id and the secret.
 In the product, Single sign-on → Add provider → Checkin: issuer = Checkin's URL (https://checkin.example.com), client id and secret, scopes openid profile email roles.
-Roles: Role claim roles, then one rule per value — for example admin → Administrator, member → Member (Boogle), pm → PM, client → Client (Studio). Give each person their roles on Checkin (Applications → Roles), or default roles to everyone. Turn on Keep roles in sync to apply them at every sign-in (the last administrator of the product is never demoted). Hackly and Johnny have no roles — whoever signs in administers them —: set them to Assigned people only on Checkin and assign the people who may.
+Roles: Role claim roles, then one rule per value — for example admin → Administrator, member → Member (Boogle), pm → PM, client → Client (Studio). Give each person their roles on Checkin (Applications → Roles), or default roles to everyone. Turn on Keep roles in sync to apply them at every sign-in (the last administrator of the product is never demoted). Hackly has no roles — whoever signs in administers it —: set it to Assigned people only on Checkin and assign the people who may. The roles of every product and their map: Roles.
 Leave Ask for the second factor of the product off: Checkin already asked for one (amr contains mfa). With Single sign-on only, passwords stay for the product's administrators.
 
-The same settings fit the .env of every product: SSO_OIDC_ISSUER, SSO_OIDC_CLIENT_ID, SSO_OIDC_CLIENT_SECRET, SSO_OIDC_SCOPES="openid profile email roles", SSO_OIDC_ROLE_CLAIM=roles, SSO_OIDC_ROLE_MAP="admin=admin,member=member".
+The same settings fit the .env of every product. Checkin prints the first seven when it registers the application:
+
+.env
+SSO_OIDC_SLUG=checkin
+SSO_OIDC_NAME=Checkin
+SSO_OIDC_ISSUER=https://checkin.example.com
+SSO_OIDC_CLIENT_ID=…
+SSO_OIDC_CLIENT_SECRET=…
+SSO_OIDC_SCOPES="openid profile email roles"
+SSO_OIDC_ROLE_CLAIM=roles
+SSO_OIDC_ROLE_MAP="admin=admin,member=member"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+SSO_OIDC_SLUG is part of the callback: without it the product uses sso, sends people to /auth/sso/sso/callback, and Checkin refuses an address it does not know.
 
 Other Laravel apps (the client package)
 
-For a Laravel application that has no single sign-on of its own, the companion package adds the button, the callback and the account linking:
+For a Laravel application that has no single sign-on of its own — Hub, or yours — the companion package adds the button, the callback and the account linking:
 
 Terminal
-composer require andreapollastri/checkin-client
+composer require andreapollastri/checkin-client:dev-main
 php artisan checkin:install && php artisan migrate
+
+:dev-main is there until version 1.0.0 is out; from then on, leave it off.
 
 .env
 CHECKIN_URL=https://checkin.example.com
 CHECKIN_CLIENT_ID=…
 CHECKIN_CLIENT_SECRET=…
+# only to use the roles: CHECKIN_SCOPES="openid profile email roles"
 
 Register the app on Checkin with redirect URI {app}/auth/checkin/callback and launch URL {app}/auth/checkin/redirect. Then add the button to the sign-in page:
 
-blade
+Blade
 @if (\Checkin\Facade::isEnabled())
  <x-checkin-button class="…your button classes…" />
 @endif
 @error('checkin') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
-A Filament panel takes the plugin instead: ->plugin(\Checkin\Filament\CheckinPlugin::make()), with ->label(), ->before(), ->color(), ->icon(), ->divider(false). Sign-ins through Checkin skip the application's own second factor (Checkin verified one); listen to Checkin\Events\LoggedIn if the application keeps its own flag. New people get the application's default role; CHECKIN_AUTO_CREATE_USERS=false makes the package sign in only the people who already have an account. Package documentation: checkin-client README.
+A Filament panel takes the plugin instead: ->plugin(\Checkin\Filament\CheckinPlugin::make()), with ->label(), ->before(), ->color(), ->icon(), ->divider(false). Sign-ins through Checkin skip the application's own second factor (Checkin verified one); listen to Checkin\Events\LoggedIn if the application keeps its own flag. People return to the panel, or to its sign-in page with the reason when something goes wrong. New people get the application's default role; CHECKIN_AUTO_CREATE_USERS=false makes the package sign in only the people who already have an account. Package documentation: checkin-client README.
 
 Local development
 
@@ -446,16 +467,324 @@ Any client that supports discovery works. Typical settings:
 SettingValue
 Issuer / discovery URLhttps://checkin.example.com / https://checkin.example.com/.well-known/openid-configuration
 Client id / secretfrom the admin panel
+Endpoints, when the tool does not read discovery/oauth/authorize, /oauth/token, /oauth/userinfo, /oauth/jwks
 Scopesopenid profile email (and roles for the roles claim)
 Redirect URIthe one the tool documents, registered exactly on Checkin
 Username claimpreferred_username or email; user id claim sub
 PKCES256
 
-Examples: Grafana ([auth.generic_oauth], auth_url/token_url/api_url from discovery), Portainer (OAuth → Custom), Gitea/Forgejo (OpenID Connect), Nextcloud (user_oidc), Proxmox (OpenID Connect realm), Outline, MinIO. Mark these applications untrusted if you want people to see the consent screen the first time.
+Grafana is written out in the examples. The same values go in Portainer (OAuth → Custom), Gitea/Forgejo (OpenID Connect), Nextcloud (user_oidc), Proxmox (OpenID Connect realm), Outline, MinIO. Mark these applications untrusted if you want people to see the consent screen the first time.
 
-Switching an app from the path repository to the published package
+From a repository entry to the published package
 
-Local projects point composer.json to ../checkin-client (repositories → path). Once the package is on Packagist (or reachable as a VCS repository), remove the repositories entry and require a version: composer require andreapollastri/checkin-client:^1.0.
+An application that took the package from a folder (path) or from GitHub (vcs) has a repositories entry in its composer.json. Remove it and take the package from Packagist:
+
+Terminal
+composer config --unset repositories.checkin-client
+composer require andreapollastri/checkin-client:dev-main
+
+The name after repositories. is the one in your composer.json; an entry without a name is removed by hand. CHECKIN_URL has no default any more: set it.
+
+---
+
+# Examples
+
+URL: https://checkin.web.ap.it/docs/examples/
+
+Boogle, Studio, Hub, Grafana and the others, connected step by step: the command, the lines of .env, the roles.
+
+Every example does the same three things: register the application on Checkin, paste what Checkin prints in its .env, give out the roles. Checkin is at https://checkin.example.com here, each application at its own name. Every one of them was run for real before it was written down.
+
+ApplicationHow it connectsRedirect URILaunch URL
+Boogle, Studio, IndieStats, Newsletter, Johnny, Hacklybuilt in/auth/sso/checkin/callback/auth/sso/checkin
+Hub, a Laravel application, a Filament panelthe checkin-client package/auth/checkin/callback/auth/checkin/redirect
+Grafana and other toolsOpenID Connectthe one the tool documentsthe one the tool documents
+
+Boogle
+
+Exceptions and uptime. Administrators see everything, members their projects.
+
+1. Register it, on the server of Checkin:
+
+Terminal
+php artisan checkin:client Boogle \
+ --redirect=https://boogle.example.com/auth/sso/checkin/callback \
+ --launch=https://boogle.example.com/auth/sso/checkin
+
+It prints the lines for the .env of Boogle. The secret is shown once.
+
+2. Paste them in the .env of Boogle, and add the last three:
+
+.env
+SSO_OIDC_SLUG=checkin
+SSO_OIDC_NAME=Checkin
+SSO_OIDC_ISSUER=https://checkin.example.com
+SSO_OIDC_CLIENT_ID=9f2c4a1e-…
+SSO_OIDC_CLIENT_SECRET=n3W8x…
+SSO_OIDC_SCOPES="openid profile email roles"
+SSO_OIDC_ROLE_CLAIM=roles
+
+SSO_OIDC_ROLE_MAP="admin=admin,member=member"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+SSO_OIDC_SYNC_ROLES applies the roles at every sign-in, SSO_OIDC_CREATE_USERS makes the account of whoever comes for the first time. Without the second one only people who already have an account in Boogle get in. In production, finish with php artisan config:cache.
+
+3. Give out the roles on Checkin, Administration → Applications → Boogle: tick who may sign in, write member in Default roles and admin beside the administrators.
+
+4. Check it: open Boogle from the launcher. You are in, and Administration → Single sign-on says how many people signed in.
+
+ Prefer the browser to .env? In Boogle, Administration → Single sign-on → Add a provider → Checkin takes the same values. Use one way or the other, not both.
+
+Studio
+
+Projects and workspaces with AI agents. Four roles, so it is worth deciding who is what before the first sign-in.
+
+Terminal
+php artisan checkin:client Studio \
+ --redirect=https://studio.example.com/auth/sso/checkin/callback \
+ --launch=https://studio.example.com/auth/sso/checkin
+
+In the .env of Studio, the lines Checkin prints and:
+
+.env
+SSO_OIDC_ROLE_MAP="admin=admin,pm=pm,dev=dev,client=client"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+On Checkin, Default roles dev; then, person by person, admin, pm or client. A customer who follows one project gets client: change it on Checkin and Studio follows at their next sign-in.
+
+IndieStats
+
+Web analytics. admin sees every site, base only the ones assigned.
+
+Terminal
+php artisan checkin:client IndieStats \
+ --redirect=https://stats.example.com/auth/sso/checkin/callback \
+ --launch=https://stats.example.com/auth/sso/checkin
+
+.env
+SSO_OIDC_ROLE_MAP="admin=admin,base=base"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+Default roles on Checkin: base.
+
+Newsletter
+
+Campaigns and lists. Its roles have names with a capital letter, and the map must write them that way:
+
+Terminal
+php artisan checkin:client Newsletter \
+ --redirect=https://news.example.com/auth/sso/checkin/callback \
+ --launch=https://news.example.com/auth/sso/checkin
+
+.env
+SSO_OIDC_ROLE_MAP="admin=Administrator,manager=Manager,editor=Editor,analyst=Analyst"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+Default roles on Checkin: editor, or analyst for people who only read the numbers.
+
+Johnny
+
+S3 storage with a panel. The lines go in the .env of the panel.
+
+Terminal
+php artisan checkin:client Johnny \
+ --redirect=https://storage.example.com/auth/sso/checkin/callback \
+ --launch=https://storage.example.com/auth/sso/checkin
+
+.env
+SSO_OIDC_ROLE_MAP="admin=admin,user=user"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+Default roles on Checkin: user.
+
+Hackly
+
+Security scans. It has no roles: whoever signs in administers it. So the list of people on Checkin is the only door, and the application must stay on Assigned people only, as checkin:client leaves it without --everyone.
+
+Terminal
+php artisan checkin:client Hackly \
+ --redirect=https://hackly.example.com/auth/sso/checkin/callback \
+ --launch=https://hackly.example.com/auth/sso/checkin
+
+.env
+SSO_OIDC_CREATE_USERS=true
+
+Remove a person from the list and Checkin refuses their next sign-in.
+
+Hub
+
+Git, pipelines and packages. Hub has no single sign-on of its own: it takes the client package and a few lines of code. This is also the example to follow for any Laravel application with Inertia and React.
+
+ Put the change in the repository of Hub, or in a fork you install with HUB_REPO, not on the server: the nightly update of Hub brings its files back to the release.
+
+1. Register it, and install the package in Hub:
+
+Terminal
+php artisan checkin:client Hub \
+ --redirect=https://hub.example.com/auth/checkin/callback \
+ --launch=https://hub.example.com/auth/checkin/redirect
+
+Terminal
+composer require andreapollastri/checkin-client:dev-main
+php artisan checkin:install
+php artisan migrate
+
+:dev-main is there until version 1.0.0 of the package is out; from then on, leave it off.
+
+.env
+CHECKIN_URL=https://checkin.example.com
+CHECKIN_CLIENT_ID=4b7e19d2-…
+CHECKIN_CLIENT_SECRET=Qz81m…
+CHECKIN_SCOPES="openid profile email roles"
+
+2. The role. Hub has administrators and everybody else. app/Auth/CheckinUserResolver.php reads it from Checkin at every sign-in:
+
+PHP
+namespace App\Auth;
+
+use Checkin\Oidc\Identity;
+use Checkin\UserResolver;
+use Illuminate\Contracts\Auth\Authenticatable;
+
+class CheckinUserResolver extends UserResolver
+{
+ public function resolve(Identity $identity): Authenticatable
+ {
+ $user = parent::resolve($identity);
+ $admin = in_array('admin', $identity->roles(), true);
+ $user->forceFill(['is_admin' => $admin])->save();
+
+ return $user;
+ }
+}
+
+In config/checkin.php, under user: 'resolver' => App\Auth\CheckinUserResolver::class.
+
+3. After the sign-in. Hub asks for the password again before its updates and backups, and keeps an audit log. Whoever comes from Checkin may have no password in Hub, so a listener in app/Listeners/EnterWithCheckin.php does both:
+
+PHP
+namespace App\Listeners;
+
+use App\Enums\AuditAction;
+use App\Services\Audit\AuditLog;
+use Checkin\Events\LoggedIn;
+
+class EnterWithCheckin
+{
+ public function __construct(private AuditLog $audit) {}
+
+ public function handle(LoggedIn $event): void
+ {
+ session()->passwordConfirmed();
+ $this->audit->record(
+ AuditAction::SignedIn, $event->user, subject: 'Checkin',
+ );
+ }
+}
+
+4. The button. The controller tells the page whether to show it, in AuthenticatedSessionController::create():
+
+PHP
+'checkin' => \Checkin\Facade::isEnabled() ? \Checkin\Facade::label() : null,
+
+and resources/js/pages/auth/login.tsx draws it, with the reason when a sign-in fails. It is a plain link, not an Inertia one, because it leaves the application. Add checkin: string | null to the props of the page and usePage to the import of @inertiajs/react:
+
+React
+const { errors: pageErrors } = usePage().props;
+
+{checkin && (
+ <Button variant="outline" className="w-full" asChild>
+ <a href={route('checkin.redirect')}>{checkin}</a>
+ </Button>
+)}
+<InputError message={pageErrors.checkin} />
+
+5. Check it with php artisan checkin:status, then sign in.
+
+A Laravel application
+
+With Blade, Livewire, Breeze or Jetstream there is less to write. Register it as in Hub, then:
+
+Terminal
+composer require andreapollastri/checkin-client:dev-main
+php artisan checkin:install
+php artisan migrate
+
+and in the sign-in page:
+
+Blade
+<x-checkin-button class="rounded-lg border px-4 py-2" />
+
+@error('checkin')
+ <p class="text-sm text-red-600">{{ $message }}</p>
+@enderror
+
+The button shows only when CHECKIN_URL and CHECKIN_CLIENT_ID are set, so the same code runs where Checkin is not there. People with an account are recognised by their verified email; CHECKIN_AUTO_CREATE_USERS=false keeps everyone else out.
+
+A Filament panel
+
+One line in the panel provider:
+
+PHP
+use Checkin\Filament\CheckinPlugin;
+
+return $panel
+ ->login()
+ ->plugin(CheckinPlugin::make());
+
+People return to the panel after signing in. For the launcher, name the panel in the launch URL:
+
+Terminal
+php artisan checkin:client Shop \
+ --redirect=https://shop.example.com/auth/checkin/callback \
+ --launch="https://shop.example.com/auth/checkin/redirect?panel=admin"
+
+FilamentUser::canAccessPanel() still decides who may open the panel.
+
+Grafana
+
+Any tool that speaks OpenID Connect works the same way: a redirect URI, the endpoints, the roles. For Grafana:
+
+Terminal
+php artisan checkin:client Grafana \
+ --redirect=https://grafana.example.com/login/generic_oauth \
+ --launch=https://grafana.example.com/login/generic_oauth
+
+In grafana.ini, with the client id and the secret that Checkin printed:
+
+INI
+[server]
+root_url = https://grafana.example.com/
+
+[auth.generic_oauth]
+enabled = true
+name = Checkin
+client_id = 7c0d5b3a-…
+client_secret = t5Yk2…
+scopes = openid profile email roles
+auth_url = https://checkin.example.com/oauth/authorize
+token_url = https://checkin.example.com/oauth/token
+api_url = https://checkin.example.com/oauth/userinfo
+use_pkce = true
+login_attribute_path = preferred_username
+role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer'
+
+Whoever has admin on Checkin is an Admin of Grafana, everyone else a Viewer. For Portainer, Gitea, Nextcloud and the others, start from the settings every client asks for.
+
+When it does not work
+
+What you seeWhy, and what to do
+Checkin answers {"error":"invalid_client"}The redirect URI is not the registered one, letter by letter: https, the host, no slash at the end. In a product of the family, SSO_OIDC_SLUG=checkin is missing and the callback became /auth/sso/sso/callback. The application may also be Disabled on Checkin
+You cannot use BoogleThe person is not assigned: Administration → Applications → the application, or give it to everyone
+There is no account for this email addressThe product does not create accounts: SSO_OIDC_CREATE_USERS=true, or create the person there first
+Signed in, with the wrong roleThe scope roles is missing, the value on Checkin is not in the map, or SSO_OIDC_SYNC_ROLES is off and the account was already there. The last administrator of a product is never demoted
+No button on the sign-in pageThe .env changed but the configuration is cached: php artisan config:cache. With the package, php artisan checkin:status says what is missing
+A user with this e-mail address already exists hereThe account in the application is linked to another person on Checkin, or the e-mail is not verified on Checkin
 
 ---
 
@@ -470,7 +799,7 @@ Application access = EveryoneAny active Checkin account signs in
 Application access = Assigned people onlyOnly the people listed on the application (or on the person's page)
 Application trustedNo consent screen (first-party). Untrusted apps ask once, then remember
 Application disabledNobody; the app receives invalid_client
-Person suspendedNobody signs in with that account, anywhere; existing sessions keep working until they expire
+Person suspendedNobody signs in with that account, anywhere; existing sessions keep working until they expire, but no application can renew its tokens
 Person role = AdministratorAccess to /admin
 
 A refused person sees a friendly "You cannot use X" page (logged as App access denied) with a way back to the app, which receives the standard error=access_denied redirect.
@@ -492,14 +821,15 @@ Checkin does not decide what a person may do inside an application: it tells the
 On Checkin — Administration → Applications → the application → Roles: the default roles (for everyone without roles of their own there) and the roles of each person, comma separated (admin, or pm, billing).
 In the tokens — an application that asks for the roles scope finds them in the roles claim of the ID token and of UserInfo: "roles": ["admin"].
 
-In the application — a product of the family: Single sign-on → Checkin → Role claim roles, one rule per value, a default role for everyone else, and Keep roles in sync to apply them at every sign-in (the last administrator is never demoted). Or in its .env: SSO_OIDC_ROLE_CLAIM=roles, SSO_OIDC_ROLE_MAP="admin=admin,member=member", SSO_OIDC_SYNC_ROLES=true. Any other client maps a claim onto its roles its own way (Grafana: role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer').
+In the application — a product of the family: Single sign-on → Checkin → Role claim roles, one rule per value, a default role for everyone else, and Keep roles in sync to apply them at every sign-in (the last administrator is never demoted). Or in its .env: SSO_OIDC_ROLE_CLAIM=roles, SSO_OIDC_ROLE_MAP="admin=admin,member=member", SSO_OIDC_SYNC_ROLES=true. An application with the client package reads $identity->roles() (an example). Any other client maps a claim onto its roles its own way (Grafana: role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer').
 
 ProductIts rolesRole map
 Studioadmin, pm, dev, clientadmin=admin,pm=pm,dev=dev,client=client
 Boogleadmin, memberadmin=admin,member=member
 IndieStatsadmin, base (only the sites assigned)admin=admin,base=base
-Newsletteradministrator, manager, editoradmin=administrator,manager=manager,editor=editor
-Hackly, Johnnynone: whoever signs in administers— (use Assigned people only on Checkin)
+NewsletterAdministrator, Manager, Editor, Analyst, with the capital letteradmin=Administrator,manager=Manager,editor=Editor,analyst=Analyst
+Johnnyadmin, useradmin=admin,user=user
+Hacklynone: whoever signs in administers— (use Assigned people only on Checkin)
 
 ---
 
@@ -781,7 +1111,7 @@ People
 
 Add person — name, e-mail, optional username, role. Leave the password empty to send an invitation: the person receives a link to choose their password (Fortify's reset flow). Tick E-mail verified when you trust the address, otherwise they must confirm it first.
 Second factor — the list shows the authenticator app (2FA), the number of passkeys and codes by email; the filter finds the people with none. Checkin cannot enrol a passkey for someone: ask them to open Security after their first sign-in. With CHECKIN_REQUIRE_SECOND_FACTOR (admins by default, or everyone) they must add one — app, passkey or codes by email — before anything else. The overview and Security count people without any second factor.
-Suspend — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions). Delete the person to revoke everything at once.
+Suspend — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions), and the applications cannot renew their tokens. Delete the person to revoke everything at once.
 Connected accounts — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see social-login.md). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 Assigned applications — the restricted applications this person may use. Applications open to everyone are not listed here.
 Send password link — re-sends the reset e-mail.
@@ -789,7 +1119,7 @@ You cannot suspend or demote yourself.
 
 Applications
 
-Register application — name, description, launch URL, redirect URIs (one per line, exact), trusted, access mode, assigned people. On save you land on the edit page with the client secret shown once, together with the three .env lines to paste.
+Register application — name, description, launch URL, redirect URIs (one per line, exact), trusted, access mode, assigned people. On save you land on the edit page with the client secret shown once, together with the .env lines to paste, for a product of the family and for the client package.
 Regenerate secret — invalidates the old one immediately; update the application right after.
 Disabled — stops every sign-in to that application (invalid_client).
 Trusted — no consent screen. Keep it on for your own apps; turn it off for tools other people run.
@@ -918,7 +1248,7 @@ ParameterRequiredNotes
 response_typeyescode
 client_idyesthe application's UUID
 redirect_uriyes*one of the registered URIs, exact match (*optional when the client has exactly one)
-scopeyesspace-separated: openid profile email
+scopeyesspace-separated: openid profile email, and roles
 staterecommendedreturned unchanged
 noncerecommendedreturned inside the ID token
 code_challenge, code_challenge_method=S256required for public clients, recommended for allPKCE
@@ -939,6 +1269,8 @@ JSON
  "id_token": "eyJ…"
 }
 
+A refresh token stops working as soon as the person may no longer use the application: suspended, taken off the list, or the application restricted to others. The answer is invalid_grant, and the application asks for a new sign-in.
+
 id_token is present only when the openid scope was granted and a person (not a client credential) is the subject. Rate limit: 120 requests per minute per IP.
 
 GET|POST /oauth/userinfo
@@ -946,7 +1278,7 @@ GET|POST /oauth/userinfo
 Authorization: Bearer {access_token} with the openid scope. Returns the claims of the scopes granted to the token:
 
 JSON
-{ "sub": "0c6c…", "name": "Ada Lovelace", "preferred_username": "ada", "updated_at": 1760000000, "amr": ["pwd", "hwk"], "email": "ada@ap.it", "email_verified": true }
+{ "sub": "0c6c…", "name": "Ada Lovelace", "preferred_username": "ada", "updated_at": 1760000000, "email": "ada@example.com", "email_verified": true, "roles": ["admin"] }
 
 GET /oauth/jwks
 
@@ -1040,7 +1372,7 @@ Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_
 Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSION_SECURE_COOKIE=true.
 php artisan passport:keys once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).
 php artisan migrate --force, then php artisan checkin:admin you@ap.it and add a passkey immediately.
-php artisan checkin:client … for each application; set the application's CHECKIN_*.
+php artisan checkin:client … for each application; paste the lines it prints in the .env of the application.
 Add the cron entry for the scheduler (passport:purge, model:prune for the audit log and the updater run from it); configure the mailer; keep storage/ out of git and out of the web root.
 Hardening: rate limits (login, two-factor, passkeys, oauth-token) are in the providers, brute-force locks in CHECKIN_LOCK_*; keep CHECKIN_REQUIRE_SECOND_FACTOR=admins (or everyone).
 

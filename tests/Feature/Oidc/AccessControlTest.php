@@ -4,6 +4,8 @@ use App\Enums\AccessEvent;
 use App\Models\AccessLog;
 use App\Models\Client;
 use App\Models\User;
+use Database\Factories\ClientFactory;
+use Illuminate\Testing\TestResponse;
 
 function restrictedAuthorizeUrl(Client $client, array $pkce): string
 {
@@ -82,4 +84,54 @@ test('the launcher lists only the applications the person may use', function () 
         ->assertDontSee('Other App')
         ->assertDontSee('Disabled App')
         ->assertSee('Protect your account');
+});
+
+/**
+ * Sign a person in to the application, then use the refresh token of that sign-in.
+ */
+function refreshAfter(callable $change, Client $client, User $user): TestResponse
+{
+    $test = test();
+    $pkce = $test->pkce();
+
+    parse_str((string) parse_url((string) $test->actingAs($user)->get(restrictedAuthorizeUrl($client, $pkce))->headers->get('Location'), PHP_URL_QUERY), $query);
+
+    $credentials = ['client_id' => $client->getKey(), 'client_secret' => ClientFactory::SECRET];
+
+    $token = $test->post('/oauth/token', $credentials + [
+        'grant_type' => 'authorization_code',
+        'redirect_uri' => 'https://app.test/auth/checkin/callback',
+        'code' => $query['code'],
+        'code_verifier' => $pkce['verifier'],
+    ])->assertOk();
+
+    $change();
+
+    return $test->post('/oauth/token', $credentials + ['grant_type' => 'refresh_token', 'refresh_token' => $token->json('refresh_token')]);
+}
+
+test('a refresh token works while the person may use the application', function () {
+    $user = User::factory()->create();
+    $client = Client::factory()->assignedOnly()->create();
+    $client->users()->attach($user);
+
+    refreshAfter(fn () => null, $client, $user)->assertOk()->assertJsonStructure(['access_token', 'refresh_token', 'id_token']);
+});
+
+test('a suspended person gets no new tokens from a refresh token', function () {
+    $user = User::factory()->create();
+
+    refreshAfter(fn () => $user->forceFill(['suspended_at' => now()])->save(), Client::factory()->create(), $user)
+        ->assertStatus(400)
+        ->assertJsonPath('error', 'invalid_grant');
+});
+
+test('a person no longer assigned to the application gets no new tokens from a refresh token', function () {
+    $user = User::factory()->create();
+    $client = Client::factory()->assignedOnly()->create();
+    $client->users()->attach($user);
+
+    refreshAfter(fn () => $client->users()->detach($user), $client, $user)
+        ->assertStatus(400)
+        ->assertJsonPath('error', 'invalid_grant');
 });

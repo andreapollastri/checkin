@@ -48,6 +48,12 @@
         "path": "/docs/integration/"
     },
     {
+        "slug": "examples",
+        "title": "Examples",
+        "kicker": "Docs · Applications",
+        "path": "/docs/examples/"
+    },
+    {
         "slug": "access",
         "title": "Who can sign in where",
         "kicker": "Docs · Applications",

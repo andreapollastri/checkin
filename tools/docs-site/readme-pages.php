@@ -22,6 +22,7 @@ return (static function (): array {
         'Local setup' => ['/docs/installation/', 'Installation', 'From an empty folder to the first passkey.'],
         'Registering an application' => ['/docs/applications/', 'Registering an application', 'A client id and a secret: then the application signs people in with Checkin.'],
         'file:docs/integration.md' => ['/docs/integration/', 'Connecting applications', 'The products of the family, other Laravel applications, and any OpenID Connect client.'],
+        'file:docs/examples.md' => ['/docs/examples/', 'Examples', 'Boogle, Studio, Hub, Grafana and the others, connected step by step: the command, the lines of <code>.env</code>, the roles.'],
         'Who can sign in where' => ['/docs/access/', 'Who can sign in where', 'Open to everyone or to the people assigned, trusted or with a consent screen.'],
         'Roles' => ['/docs/roles/', 'Roles', 'Who is what in each application: set on Checkin, sent in the tokens, mapped by the application.'],
         'file:docs/security.md' => ['/docs/security/', 'Security', 'Passkeys and second factors, brute-force locks, security emails, and what single sign-on guarantees.'],
@@ -96,8 +97,8 @@ return (static function (): array {
             } elseif (isset($files[explode('#', $to)[0]])) {
                 [$file, $hash] = array_pad(explode('#', $to, 2), 2, null);
                 $to = $files[$file].($hash !== null ? '#'.$hash : '');
-            } elseif (str_starts_with($to, 'README.md#')) {
-                $to = $anchors[substr($to, 10)] ?? '/docs/';
+            } elseif (preg_match('~^(?:\.\./)?README\.md#(.+)$~', $to, $section) === 1) {
+                $to = $anchors[$section[1]] ?? '/docs/';
             } elseif (! preg_match('~^(https?:|mailto:|/)~', $to)) {
                 // Another file of the repository (LICENSE, tools/docs-site/README.md): on GitHub.
                 $to = REPO.'/blob/main/'.$to;
@@ -247,8 +248,9 @@ return (static function (): array {
             'body' => static function () use ($html, $path): void {
                 if ($path === '/docs/') {
                     echo cards([
-                        ['/docs/installation/', 'Install it', 'PHP 8.3, a database and HTTPS: the first passkey in a few minutes.', 'terminal'],
+                        ['/docs/installation/', 'Install it', 'PHP 8.4, a database and HTTPS: the first passkey in a few minutes.', 'terminal'],
                         ['/docs/integration/', 'Connect an application', 'The products of the family in four fields; any other with OpenID Connect.', 'link'],
+                        ['/docs/examples/', 'Copy an example', 'Boogle, Studio, Hub, a Filament panel, Grafana: the command, the lines, the roles.', 'code'],
                         ['/docs/roles/', 'Give out roles', 'Per application and per person, sent in the tokens, mapped by the application.', 'users'],
                         ['/docs/security/', 'Keep it safe', 'Passkeys, second factors, brute-force locks, emails and the audit log.', 'shield'],
                     ]);
