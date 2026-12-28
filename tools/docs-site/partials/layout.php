@@ -153,7 +153,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
     <div class="footer-grid">
       <div>
         <a class="brand" href="/"><?= logo() ?><span>Checkin</span></a>
-        <p>One account for every application, with the second factor people already carry.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+        <p>One account for every application, with the second factor people already carry.<br>Open source, MIT, made by <a href="https://web.ap.it/">Andrea Pollastri</a>.</p>
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/applications/">Register an application</a></li><li><a href="/docs/integration/">Connect the family</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/security/">Second factors and brute force</a></li><li><a href="/docs/administration/">Audit log</a></li><li><a href="/docs/oidc/">OpenID Connect</a></li></ul></div>
