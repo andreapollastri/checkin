@@ -6,7 +6,7 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 
 - **Add person** — name, e-mail, optional username, role. Leave the password empty to send an **invitation**: the person receives a link to choose their password (Fortify's reset flow). Tick *E-mail verified* when you trust the address, otherwise they must confirm it first.
 - **Second factor** — the list shows the authenticator app (2FA), the number of passkeys and codes by email; the filter finds the people with none. Checkin cannot enrol a passkey for someone: ask them to open *Security* after their first sign-in. With `CHECKIN_REQUIRE_SECOND_FACTOR` (`admins` by default, or `everyone`) they must add one — app, passkey or codes by email — before anything else. The overview and Security count people without any second factor.
-- **Suspend** — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions). Delete the person to revoke everything at once.
+- **Suspend** — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions), and the applications cannot renew their tokens. Delete the person to revoke everything at once.
 - **Connected accounts** — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see [social-login.md](social-login.md)). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 - **Assigned applications** — the restricted applications this person may use. Applications open to everyone are not listed here.
 - **Send password link** — re-sends the reset e-mail.
@@ -16,7 +16,7 @@ Everything happens under **Administration** in the sidebar (`/admin/*`), with th
 
 ## Applications
 
-- **Register application** — name, description, launch URL, redirect URIs (one per line, exact), trusted, access mode, assigned people. On save you land on the edit page with the **client secret shown once**, together with the three `.env` lines to paste.
+- **Register application** — name, description, launch URL, redirect URIs (one per line, exact), trusted, access mode, assigned people. On save you land on the edit page with the **client secret shown once**, together with the `.env` lines to paste, for a product of the family and for the client package.
 - **Regenerate secret** — invalidates the old one immediately; update the application right after.
 - **Disabled** — stops every sign-in to that application (`invalid_client`).
 - **Trusted** — no consent screen. Keep it on for your own apps; turn it off for tools other people run.

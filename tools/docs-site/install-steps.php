@@ -9,7 +9,7 @@
 return [
     [
         'label' => 'Clone',
-        'text' => 'Get the code, on a server with PHP 8.3, a database and HTTPS.',
+        'text' => 'Get the code, on a server with PHP 8.4, a database and HTTPS.',
         'title' => 'checkin — clone',
         'script' => [
             ['c' => 'git clone https://github.com/andreapollastri/checkin.git && cd checkin'],
@@ -51,11 +51,12 @@ return [
     ],
     [
         'label' => 'Connect an app',
-        'text' => 'Register an application: a product of the family takes the four lines, any other app the package.',
+        'text' => 'Register an application: a product of the family takes the lines it prints, any other app the package.',
         'title' => 'checkin — register an application',
         'script' => [
             ['c' => 'php artisan checkin:client Boogle --redirect=https://boogle.example.com/auth/sso/checkin/callback'],
             ['o' => [['INFO', 'ok'], ' Application "Boogle" registered.'], 'd' => 400],
+            ['o' => [['SSO_OIDC_SLUG=', 'dim'], ['checkin', 'key']], 'd' => 200],
             ['o' => [['SSO_OIDC_ISSUER=', 'dim'], ['https://checkin.example.com', 'key']], 'd' => 200],
             ['o' => [['SSO_OIDC_CLIENT_ID=', 'dim'], ['9f2c4a1e-…', 'key']], 'd' => 120],
             ['o' => [['SSO_OIDC_CLIENT_SECRET=', 'dim'], ['n3W8x…', 'key']], 'd' => 120],

@@ -11,7 +11,7 @@ Issuer: the value of `APP_URL` without trailing slash (`https://checkin.example.
 | `response_type` | yes | `code` |
 | `client_id` | yes | the application's UUID |
 | `redirect_uri` | yes* | one of the registered URIs, exact match (*optional when the client has exactly one) |
-| `scope` | yes | space-separated: `openid profile email` |
+| `scope` | yes | space-separated: `openid profile email`, and `roles` |
 | `state` | recommended | returned unchanged |
 | `nonce` | recommended | returned inside the ID token |
 | `code_challenge`, `code_challenge_method=S256` | required for public clients, recommended for all | PKCE |
@@ -33,6 +33,8 @@ Form-encoded. Grants: `authorization_code` (+ `code_verifier`), `refresh_token`,
 }
 ```
 
+A refresh token stops working as soon as the person may no longer use the application: suspended, taken off the list, or the application restricted to others. The answer is `invalid_grant`, and the application asks for a new sign-in.
+
 `id_token` is present only when the `openid` scope was granted and a person (not a client credential) is the subject. Rate limit: 120 requests per minute per IP.
 
 ### `GET|POST /oauth/userinfo`
@@ -40,7 +42,7 @@ Form-encoded. Grants: `authorization_code` (+ `code_verifier`), `refresh_token`,
 `Authorization: Bearer {access_token}` with the `openid` scope. Returns the claims of the scopes granted to the token:
 
 ```json
-{ "sub": "0c6c…", "name": "Ada Lovelace", "preferred_username": "ada", "updated_at": 1760000000, "amr": ["pwd", "hwk"], "email": "ada@ap.it", "email_verified": true }
+{ "sub": "0c6c…", "name": "Ada Lovelace", "preferred_username": "ada", "updated_at": 1760000000, "email": "ada@example.com", "email_verified": true, "roles": ["admin"] }
 ```
 
 ### `GET /oauth/jwks`

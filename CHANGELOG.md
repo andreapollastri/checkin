@@ -2,6 +2,31 @@
 
 All notable changes to Checkin. Versions follow the release tags; the updater installs them on the stable channel.
 
+## 1.1.0 — 2026-12-28
+
+Your products, connected: an example for each one, and the lines to paste printed by Checkin.
+
+### Security
+
+- **Refresh tokens follow the access of the person.** An application could renew its tokens for up to 14 days after the person was suspended, taken off its list, or the application restricted to others. The renewal is now refused with `invalid_grant`.
+- **Dependencies updated**: 88 known advisories in the PHP packages, one critical and 30 high, some in the library that verifies passkeys, and 10 in the packages that build the interface. None is left.
+
+### Added
+
+- [Examples](https://checkin.web.ap.it/docs/examples/): Boogle, Studio, IndieStats, Newsletter, Johnny, Hackly, Hub, a Laravel application, a Filament panel and Grafana, each with the command, the lines of `.env` and the roles, and what to look at when a sign-in fails.
+- `checkin:client`, the page of an application and the local seeder print the whole block for the `.env` of a product, `SSO_OIDC_SLUG=checkin` and the role claim included, beside the one for the client package.
+
+### Fixed
+
+- The lines Checkin printed for a product left `SSO_OIDC_SLUG` out: the product then used another callback, and Checkin refused the sign-in.
+- The roles of Newsletter (`Administrator`, `Manager`, `Editor`, `Analyst`, with the capital letter) and Johnny (`admin`, `user`) in the seeder and in the docs: the ones written before were not recognised.
+- `service_documentation` in the discovery document leads to the reference of the endpoints, not to a page that is not there.
+
+### Changed
+
+- **PHP 8.4.1 or newer.** `composer.json` said 8.3, but the locked packages already asked for 8.4.1: an installation on 8.3 stopped halfway. To build the interface, Node 20.19+ or 22.12+.
+- The interface is built with plain Vite 8.
+
 ## 1.0.0 — 2026-12-05
 
 The first release: one account for every application, a self-hosted identity portal with OpenID Connect behind it.

@@ -134,7 +134,7 @@ foreach ($pages as $path => $page) {
     if (($page['index'] ?? true) !== true) {
         continue;
     }
-    $priority = $path === '/' ? '1.0' : ($path === '/docs/' || $path === '/docs/installation/' || $path === '/docs/integration/' ? '0.9' : '0.8');
+    $priority = $path === '/' ? '1.0' : ($path === '/docs/' || $path === '/docs/installation/' || $path === '/docs/integration/' || $path === '/docs/examples/' ? '0.9' : '0.8');
     $urls .= '  <url><loc>'.SITE.$path."</loc><lastmod>{$today}</lastmod><priority>{$priority}</priority></url>\n";
 }
 file_put_contents($out.'/sitemap.xml', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}</urlset>\n");
@@ -145,7 +145,7 @@ $llms = '# Checkin
 > Checkin is an open-source (MIT), self-hosted identity portal built with Laravel (andreapollastri/checkin): one account for every application. People sign in with a password, a passkey or a security key, or Google, GitHub and Microsoft, then a second factor — an authenticator app, a passkey or a code by email. Applications sign people in with OpenID Connect (authorization code with PKCE, RS256 ID tokens with the real amr/acr of the sign-in, a roles claim per application). Brute-force locks, emails for new devices with a “this was not me” link, an audit log kept the way the GDPR asks, a launcher for people and an administration for administrators. The products of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) connect to it out of the box.
 
 '
-    .'Install: `'.INSTALL.'` on a server with PHP 8.3 and HTTPS. The whole documentation as one text file: '.SITE.'/llms-full.txt
+    .'Install: `'.INSTALL.'` on a server with PHP 8.4 and HTTPS. The whole documentation as one text file: '.SITE.'/llms-full.txt
 ';
 foreach (nav_sections() as $section => $paths) {
     $llms .= "

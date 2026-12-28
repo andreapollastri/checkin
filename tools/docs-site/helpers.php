@@ -7,7 +7,7 @@ function nav_sections(): array
 {
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
-        'Applications' => ['/docs/applications/', '/docs/integration/', '/docs/access/', '/docs/roles/'],
+        'Applications' => ['/docs/applications/', '/docs/integration/', '/docs/examples/', '/docs/access/', '/docs/roles/'],
         'Signing in' => ['/docs/security/', '/docs/social-login/'],
         'Administration' => ['/docs/administration/', '/docs/updates/', '/docs/commands/'],
         'OpenID Connect' => ['/docs/endpoints/', '/docs/oidc/'],
@@ -153,7 +153,7 @@ function copy_button(): string
 
 function code(string $text, string $lang = 'bash', ?string $title = null): string
 {
-    $title ??= ['bash' => 'Terminal', 'json' => 'JSON', 'yaml' => 'YAML', 'php' => 'PHP', 'dotenv' => '.env', 'text' => 'Text', 'markdown' => 'Markdown'][$lang] ?? $lang;
+    $title ??= ['bash' => 'Terminal', 'json' => 'JSON', 'yaml' => 'YAML', 'php' => 'PHP', 'dotenv' => '.env', 'text' => 'Text', 'markdown' => 'Markdown', 'ini' => 'INI', 'tsx' => 'React', 'blade' => 'Blade'][$lang] ?? $lang;
     $html = highlight(rtrim($text, "\n"), $lang);
 
     return '<div class="code"><div class="code-bar"><span>'.e($title).'</span>'.copy_button().'</div><pre><code>'.$html.'</code></pre></div>';
@@ -245,6 +245,16 @@ function shot_url(string $name): string
         '/^audit.*$/' => '/admin/access-logs',
         '/^admin-security$/' => '/admin/security',
     ];
+    // The screens of the applications of docs/examples.md, at their own address.
+    $elsewhere = [
+        'connect-launcher' => 'checkin.example.com/dashboard',
+        'connect-boogle' => 'boogle.example.com/settings/sso',
+        'connect-hub' => 'hub.example.com/login',
+        'connect-filament' => 'shop.example.com/admin/login',
+    ];
+    if (isset($elsewhere[$name])) {
+        return $elsewhere[$name];
+    }
     foreach ($map as $re => $path) {
         if (preg_match($re, $name)) {
             return 'checkin.example.com'.$path;
