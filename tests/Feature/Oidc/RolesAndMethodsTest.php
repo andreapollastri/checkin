@@ -164,5 +164,5 @@ test('the local products of the family are seeded with their callbacks and roles
         ->and($studio->default_roles)->toBe(['dev'])
         ->and(Client::query()->where('slug', 'newsletter')->sole()->default_roles)->toBe(['editor'])
         ->and($admin->rolesFor($studio))->toBe(['admin'])
-        ->and(Client::query()->pluck('slug')->all())->toContain('newsletter', 'johnny');
+        ->and(Client::query()->pluck('slug')->all())->toContain('newsletter', 'johnny', 'hub');
 });

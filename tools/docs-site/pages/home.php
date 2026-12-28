@@ -2,7 +2,7 @@
 
 $faq = [
     ['Is Checkin free?', 'Yes. Checkin is open source under the MIT license. Install it on your own server, for as many people and applications as you like: no price per user, no plan to outgrow.'],
-    ['Which applications can sign in with it?', 'The products of the family — Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio — out of the box: <em>Single sign-on → Add provider → Checkin</em>. Any other Laravel app with the <a href="https://github.com/andreapollastri/checkin-client">checkin-client</a> package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. <a href="/docs/examples/">How to connect each one, ready to copy</a>.'],
+    ['Which applications can sign in with it?', 'The products of the family — Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio — out of the box: <em>Single sign-on → Add provider → Checkin</em>. Any other Laravel app with the <a href="https://github.com/andreapollastri/checkin-client">checkin-client</a> package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. <a href="/docs/examples/">How to connect each one, ready to copy</a>.'],
     ['What does a person need to sign in?', 'A passkey alone — Touch ID, Face ID, Windows Hello, an Android phone, a YubiKey — or a password plus a second factor: the authenticator app, a passkey of the same account, or a six-digit code by email. Administrators must have a second factor; you can ask it of everyone with one setting.'],
     ['What happens when someone tries passwords?', 'Every wrong password, code or passkey counts, per account and per address. Past the threshold the account is locked — even against the right password — or the address is blocked, and every new lock lasts twice as long. The person and the administrators get an email; <a href="/docs/administration/">Administration → Security</a> shows the locks and lifts them.'],
     ['How do roles reach my applications?', 'You give each person their roles in each application on Checkin — or default roles to everyone. They travel in the <code>roles</code> claim; the application maps them onto its own roles at every sign-in. <a href="/docs/roles/">Roles, step by step</a>.'],
@@ -43,7 +43,7 @@ return [
     </div>
     <div class="agents">
       Signs you in to
-      <ul><li>Studio</li><li>Boogle</li><li>Hackly</li><li>IndieStats</li><li>Newsletter</li><li>Johnny</li><li>Grafana</li><li>Gitea</li><li>any OpenID Connect app</li></ul>
+      <ul><li>Studio</li><li>Boogle</li><li>Hackly</li><li>IndieStats</li><li>Newsletter</li><li>Johnny</li><li>Hub</li><li>Grafana</li><li>Gitea</li><li>any OpenID Connect app</li></ul>
     </div>
   </div>
 </section>
@@ -142,7 +142,7 @@ return [
         <h2>Who is what, in every application</h2>
         <p>Give each application its default roles, and each person their own: <code>admin</code> here, <code>pm</code> there, nothing at all somewhere else. They travel in the <code>roles</code> claim, and the products of the family map them onto theirs at every sign-in — the last administrator is never demoted.</p>
         <ul class="ticks">
-          <li>Studio: admin, pm, dev, client — Boogle: admin, member</li>
+          <li>Studio: admin, pm, dev, client — Boogle and Hub: admin, member</li>
           <li>IndieStats: admin, base — Newsletter: Administrator, Manager, Editor, Analyst</li>
           <li>Grafana and friends: one line of role mapping</li>
         </ul>
@@ -212,15 +212,15 @@ return [
 
 <?= mk_audiences(['Built for', 'One account,<br>four ways to use it', 'From a team of five to the tools of every customer: Checkin has no seats, no per-user price and no plan to outgrow.'], [
     ['code', 'Developers', 'Add sign-in, a second factor and roles to a Laravel app without writing any of them.', ['checkin-client package and Filament plugin', 'Roles in the token, mapped by your app', 'amr and acr to ask for a second factor']],
-    ['building', 'Agencies', 'One account per person for every tool of the agency — and one switch when someone leaves.', ['Studio, Boogle, Hackly, Newsletter built in', 'Clients only in the apps you assign', 'Their own role in each application']],
+    ['building', 'Agencies', 'One account per person for every tool of the agency — and one switch when someone leaves.', ['Studio, Boogle, Hackly, Newsletter, Hub built in', 'Clients only in the apps you assign', 'Their own role in each application']],
     ['cloud', 'Hosting providers', 'Put one sign-in in front of the panels and dashboards you run for your customers, on your own infrastructure.', ['Standard OpenID Connect, PKCE, RS256', 'Grafana, Gitea, Nextcloud, Portainer, Proxmox', 'Applications from the shell with checkin:client']],
     ['server', 'Sysadmins & IT', 'The sign-in of every internal tool in one place, with the evidence an auditor asks for.', ['Second factor for admins or everyone', 'Audit log with filters and CSV export', 'Nightly self-updates with a way back']],
 ]) ?>
 
 <?= mk_family(['Works with', 'Part of a family of tools<br>you host yourself', 'The products of the family sign in with Checkin out of the box — a preset, a client id and the roles claim.'], [
     ['Studio', 'https://studio.web.ap.it/docs/single-sign-on/', 'Studio has a Checkin preset: people sign in with their Checkin account, and the roles you give them on Checkin become Administrator, PM, Developer or Client in Studio.', 'Single sign-on in Studio'],
-    ['Boogle, Hackly, Newsletter, IndieStats, Johnny', '/docs/examples/', 'Every product of the family has single sign-on with a Checkin preset, and the seeder registers them all for local development with their own default role.', 'The family, product by product'],
-    ['Hub, and your Laravel apps', '/docs/examples/#hub', 'An application without single sign-on of its own takes the checkin-client package: the button, the callback, the account, and the roles of Checkin in a few lines of code.', 'Hub, step by step'],
+    ['Boogle, Hackly, Hub, Newsletter, IndieStats, Johnny', '/docs/examples/', 'Every product of the family has single sign-on with a Checkin preset, and the seeder registers them all for local development with their own default role.', 'The family, product by product'],
+    ['Your Laravel apps', '/docs/examples/#a-laravel-application', 'An application without single sign-on of its own takes the checkin-client package: the button, the callback, the account, and the roles of Checkin in a few lines of code.', 'A Laravel app, step by step'],
     ['Cipi', '/docs/deployment/#behind-cipi-nginx', 'Checkin deploys on a Cipi server like any Laravel app, and its self-updates recognise the releases of Cipi: a new release next to the running one, then the switch.', 'Checkin behind Cipi'],
 ]) ?>
 
@@ -232,7 +232,7 @@ return [
     </div>
     <div class="connectors">
       <?php foreach ([
-          ['/docs/integration/', 'link', 'The family, built in', 'Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio'],
+          ['/docs/integration/', 'link', 'The family, built in', 'Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio'],
           ['/docs/examples/', 'code', 'Examples to copy', 'Boogle, Studio, Hub, Filament, Grafana'],
           ['/docs/social-login/', 'globe', 'Google, GitHub, Microsoft', 'Optional, for accounts that already exist'],
           ['/docs/access/', 'lock', 'Who can sign in where', 'Everyone, or the people assigned'],

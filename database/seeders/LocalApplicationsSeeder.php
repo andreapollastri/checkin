@@ -73,6 +73,14 @@ class LocalApplicationsSeeder extends Seeder
                 'default_roles' => ['user'],
                 'role_map' => 'admin=admin,user=user',
             ],
+            'hub' => [
+                'name' => 'Hub',
+                'description' => 'Git, pipelines and packages.',
+                'url' => 'https://hub.test',
+                'secret' => 'local-hub-secret-0123456789abcdef01234',
+                'default_roles' => ['member'],
+                'role_map' => 'admin=admin,member=member',
+            ],
         ];
     }
 
