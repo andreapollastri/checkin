@@ -155,10 +155,12 @@ php artisan checkin:client Hub \
 ```
 
 ```bash
-composer require andreapollastri/checkin-client
+composer require andreapollastri/checkin-client:dev-main
 php artisan checkin:install
 php artisan migrate
 ```
+
+`:dev-main` is there until version 1.0.0 of the package is out; from then on, leave it off.
 
 ```dotenv
 CHECKIN_URL=https://checkin.example.com
@@ -242,7 +244,7 @@ const { errors: pageErrors } = usePage().props;
 With Blade, Livewire, Breeze or Jetstream there is less to write. Register it as in [Hub](#hub), then:
 
 ```bash
-composer require andreapollastri/checkin-client
+composer require andreapollastri/checkin-client:dev-main
 php artisan checkin:install
 php artisan migrate
 ```

@@ -32,9 +32,11 @@ SSO_OIDC_CREATE_USERS=true
 For a Laravel application that has no single sign-on of its own — [Hub](examples.md#hub), or yours — the companion package adds the button, the callback and the account linking:
 
 ```bash
-composer require andreapollastri/checkin-client
+composer require andreapollastri/checkin-client:dev-main
 php artisan checkin:install && php artisan migrate
 ```
+
+`:dev-main` is there until version 1.0.0 is out; from then on, leave it off.
 
 ```dotenv
 CHECKIN_URL=https://checkin.example.com
@@ -78,11 +80,11 @@ Any client that supports discovery works. Typical settings:
 
 ## From a repository entry to the published package
 
-An application that took the package from a folder (`path`) or from GitHub (`vcs`) has a `repositories` entry in its `composer.json`. Remove it and require a version:
+An application that took the package from a folder (`path`) or from GitHub (`vcs`) has a `repositories` entry in its `composer.json`. Remove it and take the package from Packagist:
 
 ```bash
 composer config --unset repositories.checkin-client
-composer require andreapollastri/checkin-client:^1.0
+composer require andreapollastri/checkin-client:dev-main
 ```
 
-The name after `repositories.` is the one in your `composer.json`; an entry without a name is removed by hand. From version 1.0 `CHECKIN_URL` has no default: set it.
+The name after `repositories.` is the one in your `composer.json`; an entry without a name is removed by hand. `CHECKIN_URL` has no default any more: set it.
