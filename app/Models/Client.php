@@ -94,7 +94,7 @@ class Client extends PassportClient
     }
 
     /**
-     * The .env of a product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio).
+     * The .env of a product of the family (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio).
      */
     public function productEnvironment(string $plainSecret): string
     {

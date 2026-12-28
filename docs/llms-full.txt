@@ -30,6 +30,7 @@ Hackly
 IndieStats
 Newsletter
 Johnny
+Hub
 Grafana
 Gitea
 any OpenID Connect app
@@ -111,7 +112,7 @@ What is Checkin? Seven apps, seven passwords — then one account with a passkey
 
  Give each application its default roles, and each person their own: admin here, pm there, nothing at all somewhere else. They travel in the roles claim, and the products of the family map them onto theirs at every sign-in — the last administrator is never demoted.
 
- Studio: admin, pm, dev, client — Boogle: admin, member
+ Studio: admin, pm, dev, client — Boogle and Hub: admin, member
 
  IndieStats: admin, base — Newsletter: Administrator, Manager, Editor, Analyst
 
@@ -187,7 +188,7 @@ Add sign-in, a second factor and roles to a Laravel app without writing any of t
 
  ForAgencies
 One account per person for every tool of the agency — and one switch when someone leaves.
- Studio, Boogle, Hackly, Newsletter built in
+ Studio, Boogle, Hackly, Newsletter, Hub built in
  Clients only in the apps you assign
  Their own role in each application
 
@@ -209,18 +210,18 @@ The products of the family sign in with Checkin out of the box — a preset, a c
 
  Studio
 Studio has a Checkin preset: people sign in with their Checkin account, and the roles you give them on Checkin become Administrator, PM, Developer or Client in Studio.
-Single sign-on in Studio Boogle, Hackly, Newsletter, IndieStats, Johnny
+Single sign-on in Studio Boogle, Hackly, Hub, Newsletter, IndieStats, Johnny
 Every product of the family has single sign-on with a Checkin preset, and the seeder registers them all for local development with their own default role.
-The family, product by product Hub, and your Laravel apps
+The family, product by product Your Laravel apps
 An application without single sign-on of its own takes the checkin-client package: the button, the callback, the account, and the roles of Checkin in a few lines of code.
-Hub, step by step Cipi
+A Laravel app, step by step Cipi
 Checkin deploys on a Cipi server like any Laravel app, and its self-updates recognise the releases of Cipi: a new release next to the running one, then the switch.
 Checkin behind Cipi
 
  And also
  What running it needs
 
- The family, built inBoogle, Hackly, IndieStats, Johnny, Newsletter, Studio
+ The family, built inBoogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio
  Examples to copyBoogle, Studio, Hub, Filament, Grafana
  Google, GitHub, MicrosoftOptional, for accounts that already exist
  Who can sign in whereEveryone, or the people assigned
@@ -249,7 +250,7 @@ Receiving objects: 100% done.
  Is Checkin free?
 Yes. Checkin is open source under the MIT license. Install it on your own server, for as many people and applications as you like: no price per user, no plan to outgrow.
 Which applications can sign in with it?
-The products of the family — Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio — out of the box: Single sign-on → Add provider → Checkin. Any other Laravel app with the checkin-client package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. How to connect each one, ready to copy.
+The products of the family — Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio — out of the box: Single sign-on → Add provider → Checkin. Any other Laravel app with the checkin-client package. And any tool that speaks OpenID Connect: Grafana, Portainer, Gitea and Forgejo, Nextcloud, Proxmox, Outline, MinIO. How to connect each one, ready to copy.
 What does a person need to sign in?
 A passkey alone — Touch ID, Face ID, Windows Hello, an Android phone, a YubiKey — or a password plus a second factor: the authenticator app, a passkey of the same account, or a six-digit code by email. Administrators must have a second factor; you can ask it of everyone with one setting.
 What happens when someone tries passwords?
@@ -367,7 +368,7 @@ herd secure checkin # https://checkin.test
 
 Sign in at https://checkin.test/login, open Security and add a passkey (or a security key) and/or TOTP, then find Administration in the sidebar.
 
-db:seed registers the local products of the family — Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny — with fixed client ids and secrets for *.test, localhost and 127.0.0.1 callbacks (/auth/sso/checkin/callback and the package's /auth/checkin/callback), assigns them to the administrator with the role admin (everyone else gets the product's default role: dev in Studio, member in Boogle, base in IndieStats, editor in Newsletter, user in Johnny), and prints the SSO_OIDC_* lines to paste in each product's .env — client id, secret and role map — with SSO_OIDC_ISSUER=https://checkin.test. Re-running the seeder is safe.
+db:seed registers the local products of the family — Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny, Hub — with fixed client ids and secrets for *.test, localhost and 127.0.0.1 callbacks (/auth/sso/checkin/callback and the package's /auth/checkin/callback), assigns them to the administrator with the role admin (everyone else gets the product's default role: dev in Studio, member in Boogle and Hub, base in IndieStats, editor in Newsletter, user in Johnny), and prints the SSO_OIDC_* lines to paste in each product's .env — client id, secret and role map — with SSO_OIDC_ISSUER=https://checkin.test. Re-running the seeder is safe.
 
 ---
 
@@ -387,7 +388,7 @@ php artisan checkin:client "Boogle" \
 
 Both print the client id and the secret (shown once, stored hashed), with the lines to paste in the .env of the application. Then:
 
-A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: Single sign-on → Add provider → Checkin, with Checkin's URL as issuer, the client id and secret, the scopes openid profile email roles and the role claim roles — or the printed SSO_OIDC_* lines in its .env, SSO_OIDC_SLUG=checkin included: it is what makes the callback /auth/sso/checkin/callback.
+A product of the family (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: Single sign-on → Add provider → Checkin, with Checkin's URL as issuer, the client id and secret, the scopes openid profile email roles and the role claim roles — or the printed SSO_OIDC_* lines in its .env, SSO_OIDC_SLUG=checkin included: it is what makes the callback /auth/sso/checkin/callback.
 Another Laravel application takes the companion package — composer require andreapollastri/checkin-client, php artisan checkin:install — and <x-checkin-button /> in its login view, or CheckinPlugin::make() in its Filament panel, with CHECKIN_URL, CHECKIN_CLIENT_ID and CHECKIN_CLIENT_SECRET.
 Any other OpenID Connect client (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL https://checkin.example.com/.well-known/openid-configuration.
 
@@ -405,7 +406,7 @@ The products of the family, other Laravel applications, and any OpenID Connect c
 
 The products of the family (built-in single sign-on)
 
-Boogle, Hackly, IndieStats, Johnny, Newsletter and Studio speak OpenID Connect natively: no package to install. Each one is written out, ready to copy, in Examples.
+Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter and Studio speak OpenID Connect natively: no package to install. Each one is written out, ready to copy, in Examples.
 
 On Checkin, Register application with the redirect URI the product shows ({product}/auth/sso/checkin/callback, the name of the provider in the product) and, for the launcher, the launch URL {product}/auth/sso/checkin. Copy the client id and the secret.
 In the product, Single sign-on → Add provider → Checkin: issuer = Checkin's URL (https://checkin.example.com), client id and secret, scopes openid profile email roles.
@@ -430,7 +431,7 @@ SSO_OIDC_SLUG is part of the callback: without it the product uses sso, sends pe
 
 Other Laravel apps (the client package)
 
-For a Laravel application that has no single sign-on of its own — Hub, or yours — the companion package adds the button, the callback and the account linking:
+For a Laravel application that has no single sign-on of its own the companion package adds the button, the callback and the account linking:
 
 Terminal
 composer require andreapollastri/checkin-client
@@ -450,11 +451,13 @@ Blade
 @endif
 @error('checkin') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
+Step by step, with Inertia and React, the roles and the pages that ask for the password again: A Laravel application.
+
 A Filament panel takes the plugin instead: ->plugin(\Checkin\Filament\CheckinPlugin::make()), with ->label(), ->before(), ->color(), ->icon(), ->divider(false). Sign-ins through Checkin skip the application's own second factor (Checkin verified one); listen to Checkin\Events\LoggedIn if the application keeps its own flag. People return to the panel, or to its sign-in page with the reason when something goes wrong. New people get the application's default role; CHECKIN_AUTO_CREATE_USERS=false makes the package sign in only the people who already have an account. Package documentation: checkin-client README.
 
 Local development
 
-php artisan db:seed on Checkin registers Studio, Hackly, Boogle, IndieStats, Newsletter and Johnny with fixed credentials, the launch URL https://{app}.test/auth/sso/checkin, and these callback origins: https://{app}.test, http://{app}.test, http://localhost, http://localhost:8000, http://127.0.0.1:8000, http://127.0.0.1:8765. Paste the printed SSO_OIDC_* lines in each product's .env with SSO_OIDC_ISSUER=https://checkin.test (an application with the package: CHECKIN_* with CHECKIN_URL=https://checkin.test, then php artisan checkin:status in it).
+php artisan db:seed on Checkin registers Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny and Hub with fixed credentials, the launch URL https://{app}.test/auth/sso/checkin, and these callback origins: https://{app}.test, http://{app}.test, http://localhost, http://localhost:8000, http://127.0.0.1:8000, http://127.0.0.1:8765. Paste the printed SSO_OIDC_* lines in each product's .env with SSO_OIDC_ISSUER=https://checkin.test (an application with the package: CHECKIN_* with CHECKIN_URL=https://checkin.test, then php artisan checkin:status in it).
 
 Checkin itself must run over HTTPS (herd secure checkin) for passkeys; the applications may stay on HTTP locally.
 
@@ -494,8 +497,8 @@ Boogle, Studio, Hub, Grafana and the others, connected step by step: the command
 Every example does the same three things: register the application on Checkin, paste what Checkin prints in its .env, give out the roles. Checkin is at https://checkin.example.com here, each application at its own name. Every one of them was run for real before it was written down.
 
 ApplicationHow it connectsRedirect URILaunch URL
-Boogle, Studio, IndieStats, Newsletter, Johnny, Hacklybuilt in/auth/sso/checkin/callback/auth/sso/checkin
-Hub, a Laravel application, a Filament panelthe checkin-client package/auth/checkin/callback/auth/checkin/redirect
+Boogle, Studio, IndieStats, Newsletter, Johnny, Hackly, Hubbuilt in/auth/sso/checkin/callback/auth/sso/checkin
+A Laravel application, a Filament panelthe checkin-client package/auth/checkin/callback/auth/checkin/redirect
 Grafana and other toolsOpenID Connectthe one the tool documentsthe one the tool documents
 
 Boogle
@@ -616,16 +619,40 @@ Remove a person from the list and Checkin refuses their next sign-in.
 
 Hub
 
-Git, pipelines and packages. Hub has no single sign-on of its own: it takes the client package and a few lines of code. This is also the example to follow for any Laravel application with Inertia and React.
-
- Put the change in the repository of Hub, or in a fork you install with HUB_REPO, not on the server: the nightly update of Hub brings its files back to the release.
-
-1. Register it, and install the package in Hub:
+Git, pipelines and packages. Administrators look after the server, its people and its updates; what a member does in each project is decided in Hub. Built in from the version after 1.0.0.
 
 Terminal
 php artisan checkin:client Hub \
- --redirect=https://hub.example.com/auth/checkin/callback \
- --launch=https://hub.example.com/auth/checkin/redirect
+ --redirect=https://hub.example.com/auth/sso/checkin/callback \
+ --launch=https://hub.example.com/auth/sso/checkin
+
+In Hub, Single sign-on → Add provider → Checkin takes the address of Checkin, the client id and the secret. Turn on Make an account for who has none, and Follow it at every sign-in under the rules. Or, in its .env (/opt/hub/app/.env on a server made by the installer), after the printed lines:
+
+.env
+SSO_OIDC_ROLE_MAP="admin=admin,member=member"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+and then sudo hub-admin artisan optimize.
+
+Default roles on Checkin: member. A new account is in no project until somebody adds it; an invitation of Hub brings its projects, and is accepted with Checkin too.
+
+Hub asks who you are again before its tokens, its people and its backups. For whoever came from Checkin, Checkin asks, unless it did in the last three hours.
+
+ Taking a person off the list closes the browser to them at the next sign-in, not Git: their access tokens and SSH keys go on working. Suspend them in Hub too, under People.
+
+A Laravel application
+
+An application without single sign-on of its own takes the client package. With Blade, Livewire, Breeze or Jetstream it is a few lines.
+
+1. Register it, on the server of Checkin:
+
+Terminal
+php artisan checkin:client Shop \
+ --redirect=https://shop.example.com/auth/checkin/callback \
+ --launch=https://shop.example.com/auth/checkin/redirect
+
+2. Install the package in the application, with what Checkin printed. The last line is only for who uses the roles:
 
 Terminal
 composer require andreapollastri/checkin-client
@@ -638,7 +665,41 @@ CHECKIN_CLIENT_ID=4b7e19d2-…
 CHECKIN_CLIENT_SECRET=Qz81m…
 CHECKIN_SCOPES="openid profile email roles"
 
-2. The role. Hub has administrators and everybody else. app/Auth/CheckinUserResolver.php reads it from Checkin at every sign-in:
+3. The button, in the sign-in page:
+
+Blade
+<x-checkin-button class="rounded-lg border px-4 py-2" />
+
+@error('checkin')
+ <p class="text-sm text-red-600">{{ $message }}</p>
+@enderror
+
+The button shows only when CHECKIN_URL and CHECKIN_CLIENT_ID are set, so the same code runs where Checkin is not there. People with an account are recognised by their verified email; CHECKIN_AUTO_CREATE_USERS=false keeps everyone else out.
+
+4. Check it with php artisan checkin:status, then sign in.
+
+With Inertia and React
+
+The controller tells the page whether to show the button, in AuthenticatedSessionController::create():
+
+PHP
+'checkin' => \Checkin\Facade::isEnabled() ? \Checkin\Facade::label() : null,
+
+and resources/js/pages/auth/login.tsx draws it, with the reason when a sign-in fails. It is a plain link, not an Inertia one, because it leaves the application. Add checkin: string | null to the props of the page and usePage to the import of @inertiajs/react:
+
+React
+const { errors: pageErrors } = usePage().props;
+
+{checkin && (
+ <Button variant="outline" className="w-full" asChild>
+ <a href={route('checkin.redirect')}>{checkin}</a>
+ </Button>
+)}
+<InputError message={pageErrors.checkin} />
+
+The roles
+
+$identity->roles() holds what Checkin says about the person. For an application with an is_admin column, app/Auth/CheckinUserResolver.php writes it at every sign-in:
 
 PHP
 namespace App\Auth;
@@ -661,66 +722,22 @@ class CheckinUserResolver extends UserResolver
 
 In config/checkin.php, under user: 'resolver' => App\Auth\CheckinUserResolver::class.
 
-3. After the sign-in. Hub asks for the password again before its updates and backups, and keeps an audit log. Whoever comes from Checkin may have no password in Hub, so a listener in app/Listeners/EnterWithCheckin.php does both:
+Pages that ask for the password again
+
+Whoever comes from Checkin may have no password in the application, and would stop in front of password.confirm. A listener in app/Listeners/EnterWithCheckin.php counts the sign-in as the confirmation:
 
 PHP
 namespace App\Listeners;
 
-use App\Enums\AuditAction;
-use App\Services\Audit\AuditLog;
 use Checkin\Events\LoggedIn;
 
 class EnterWithCheckin
 {
- public function __construct(private AuditLog $audit) {}
-
  public function handle(LoggedIn $event): void
  {
  session()->passwordConfirmed();
- $this->audit->record(
- AuditAction::SignedIn, $event->user, subject: 'Checkin',
- );
  }
 }
-
-4. The button. The controller tells the page whether to show it, in AuthenticatedSessionController::create():
-
-PHP
-'checkin' => \Checkin\Facade::isEnabled() ? \Checkin\Facade::label() : null,
-
-and resources/js/pages/auth/login.tsx draws it, with the reason when a sign-in fails. It is a plain link, not an Inertia one, because it leaves the application. Add checkin: string | null to the props of the page and usePage to the import of @inertiajs/react:
-
-React
-const { errors: pageErrors } = usePage().props;
-
-{checkin && (
- <Button variant="outline" className="w-full" asChild>
- <a href={route('checkin.redirect')}>{checkin}</a>
- </Button>
-)}
-<InputError message={pageErrors.checkin} />
-
-5. Check it with php artisan checkin:status, then sign in.
-
-A Laravel application
-
-With Blade, Livewire, Breeze or Jetstream there is less to write. Register it as in Hub, then:
-
-Terminal
-composer require andreapollastri/checkin-client
-php artisan checkin:install
-php artisan migrate
-
-and in the sign-in page:
-
-Blade
-<x-checkin-button class="rounded-lg border px-4 py-2" />
-
-@error('checkin')
- <p class="text-sm text-red-600">{{ $message }}</p>
-@enderror
-
-The button shows only when CHECKIN_URL and CHECKIN_CLIENT_ID are set, so the same code runs where Checkin is not there. People with an account are recognised by their verified email; CHECKIN_AUTO_CREATE_USERS=false keeps everyone else out.
 
 A Filament panel
 
@@ -825,6 +842,7 @@ Boogleadmin, memberadmin=admin,member=member
 IndieStatsadmin, base (only the sites assigned)admin=admin,base=base
 NewsletterAdministrator, Manager, Editor, Analyst, with the capital letteradmin=Administrator,manager=Manager,editor=Editor,analyst=Analyst
 Johnnyadmin, useradmin=admin,user=user
+Hubadmin (the server and its people), member; the roles in the projects are given in Hubadmin=admin,member=member
 Hacklynone: whoever signs in administers— (use Assigned people only on Checkin)
 
 ---

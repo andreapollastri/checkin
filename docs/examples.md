@@ -4,8 +4,8 @@ Every example does the same three things: **register** the application on Checki
 
 | Application | How it connects | Redirect URI | Launch URL |
 | :--- | :--- | :--- | :--- |
-| [Boogle](#boogle), [Studio](#studio), [IndieStats](#indiestats), [Newsletter](#newsletter), [Johnny](#johnny), [Hackly](#hackly) | built in | `/auth/sso/checkin/callback` | `/auth/sso/checkin` |
-| [Hub](#hub), [a Laravel application](#a-laravel-application), [a Filament panel](#a-filament-panel) | the [checkin-client](https://github.com/andreapollastri/checkin-client) package | `/auth/checkin/callback` | `/auth/checkin/redirect` |
+| [Boogle](#boogle), [Studio](#studio), [IndieStats](#indiestats), [Newsletter](#newsletter), [Johnny](#johnny), [Hackly](#hackly), [Hub](#hub) | built in | `/auth/sso/checkin/callback` | `/auth/sso/checkin` |
+| [A Laravel application](#a-laravel-application), [a Filament panel](#a-filament-panel) | the [checkin-client](https://github.com/andreapollastri/checkin-client) package | `/auth/checkin/callback` | `/auth/checkin/redirect` |
 | [Grafana](#grafana) and other tools | OpenID Connect | the one the tool documents | the one the tool documents |
 
 ![The launcher of Checkin with nine applications: Boogle, Grafana, Hackly, Hub, IndieStats, Johnny, Newsletter, a shop and Studio](img/shots/connect-launcher-1080.webp)
@@ -142,17 +142,45 @@ Remove a person from the list and Checkin refuses their next sign-in.
 
 ## Hub
 
-Git, pipelines and packages. Hub has **no single sign-on of its own**: it takes the client package and a few lines of code. This is also the example to follow for any Laravel application with Inertia and React.
-
-> Put the change in the repository of Hub, or in a fork you install with `HUB_REPO`, not on the server: the nightly update of Hub brings its files back to the release.
-
-**1. Register it**, and install the package in Hub:
+Git, pipelines and packages. Administrators look after the server, its people and its updates; what a member does in each project is decided in Hub. Built in from the version after 1.0.0.
 
 ```bash
 php artisan checkin:client Hub \
-    --redirect=https://hub.example.com/auth/checkin/callback \
-    --launch=https://hub.example.com/auth/checkin/redirect
+    --redirect=https://hub.example.com/auth/sso/checkin/callback \
+    --launch=https://hub.example.com/auth/sso/checkin
 ```
+
+In Hub, *Single sign-on → Add provider → Checkin* takes the address of Checkin, the client id and the secret. Turn on *Make an account for who has none*, and *Follow it at every sign-in* under the rules. Or, in its `.env` (`/opt/hub/app/.env` on a server made by the installer), after the printed lines:
+
+```dotenv
+SSO_OIDC_ROLE_MAP="admin=admin,member=member"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+```
+
+and then `sudo hub-admin artisan optimize`.
+
+*Default roles* on Checkin: `member`. A new account is in no project until somebody adds it; an invitation of Hub brings its projects, and is accepted with Checkin too.
+
+![The sign-in page of Hub: Continue with Checkin, and the form with the password under it](img/shots/connect-hub-1080.webp)
+
+Hub asks who you are again before its tokens, its people and its backups. For whoever came from Checkin, Checkin asks, unless it did in the last three hours.
+
+> Taking a person off the list closes the browser to them at the next sign-in, not Git: their access tokens and SSH keys go on working. Suspend them in Hub too, under *People*.
+
+## A Laravel application
+
+An application without single sign-on of its own takes the client package. With Blade, Livewire, Breeze or Jetstream it is a few lines.
+
+**1. Register it**, on the server of Checkin:
+
+```bash
+php artisan checkin:client Shop \
+    --redirect=https://shop.example.com/auth/checkin/callback \
+    --launch=https://shop.example.com/auth/checkin/redirect
+```
+
+**2. Install the package** in the application, with what Checkin printed. The last line is only for who uses the [roles](#the-roles):
 
 ```bash
 composer require andreapollastri/checkin-client
@@ -167,7 +195,44 @@ CHECKIN_CLIENT_SECRET=Qz81m…
 CHECKIN_SCOPES="openid profile email roles"
 ```
 
-**2. The role.** Hub has administrators and everybody else. `app/Auth/CheckinUserResolver.php` reads it from Checkin at every sign-in:
+**3. The button**, in the sign-in page:
+
+```blade
+<x-checkin-button class="rounded-lg border px-4 py-2" />
+
+@error('checkin')
+    <p class="text-sm text-red-600">{{ $message }}</p>
+@enderror
+```
+
+The button shows only when `CHECKIN_URL` and `CHECKIN_CLIENT_ID` are set, so the same code runs where Checkin is not there. People with an account are recognised by their verified email; `CHECKIN_AUTO_CREATE_USERS=false` keeps everyone else out.
+
+**4. Check it** with `php artisan checkin:status`, then sign in.
+
+### With Inertia and React
+
+The controller tells the page whether to show the button, in `AuthenticatedSessionController::create()`:
+
+```php
+'checkin' => \Checkin\Facade::isEnabled() ? \Checkin\Facade::label() : null,
+```
+
+and `resources/js/pages/auth/login.tsx` draws it, with the reason when a sign-in fails. It is a plain link, not an Inertia one, because it leaves the application. Add `checkin: string | null` to the props of the page and `usePage` to the import of `@inertiajs/react`:
+
+```tsx
+const { errors: pageErrors } = usePage().props;
+
+{checkin && (
+    <Button variant="outline" className="w-full" asChild>
+        <a href={route('checkin.redirect')}>{checkin}</a>
+    </Button>
+)}
+<InputError message={pageErrors.checkin} />
+```
+
+### The roles
+
+`$identity->roles()` holds what Checkin says about the person. For an application with an `is_admin` column, `app/Auth/CheckinUserResolver.php` writes it at every sign-in:
 
 ```php
 namespace App\Auth;
@@ -191,73 +256,23 @@ class CheckinUserResolver extends UserResolver
 
 In `config/checkin.php`, under `user`: `'resolver' => App\Auth\CheckinUserResolver::class`.
 
-**3. After the sign-in.** Hub asks for the password again before its updates and backups, and keeps an audit log. Whoever comes from Checkin may have no password in Hub, so a listener in `app/Listeners/EnterWithCheckin.php` does both:
+### Pages that ask for the password again
+
+Whoever comes from Checkin may have no password in the application, and would stop in front of `password.confirm`. A listener in `app/Listeners/EnterWithCheckin.php` counts the sign-in as the confirmation:
 
 ```php
 namespace App\Listeners;
 
-use App\Enums\AuditAction;
-use App\Services\Audit\AuditLog;
 use Checkin\Events\LoggedIn;
 
 class EnterWithCheckin
 {
-    public function __construct(private AuditLog $audit) {}
-
     public function handle(LoggedIn $event): void
     {
         session()->passwordConfirmed();
-        $this->audit->record(
-            AuditAction::SignedIn, $event->user, subject: 'Checkin',
-        );
     }
 }
 ```
-
-**4. The button.** The controller tells the page whether to show it, in `AuthenticatedSessionController::create()`:
-
-```php
-'checkin' => \Checkin\Facade::isEnabled() ? \Checkin\Facade::label() : null,
-```
-
-and `resources/js/pages/auth/login.tsx` draws it, with the reason when a sign-in fails. It is a plain link, not an Inertia one, because it leaves the application. Add `checkin: string | null` to the props of the page and `usePage` to the import of `@inertiajs/react`:
-
-```tsx
-const { errors: pageErrors } = usePage().props;
-
-{checkin && (
-    <Button variant="outline" className="w-full" asChild>
-        <a href={route('checkin.redirect')}>{checkin}</a>
-    </Button>
-)}
-<InputError message={pageErrors.checkin} />
-```
-
-**5. Check it** with `php artisan checkin:status`, then sign in.
-
-![The sign-in page of Hub with a Continue with Checkin button under the passkey](img/shots/connect-hub-1080.webp)
-
-## A Laravel application
-
-With Blade, Livewire, Breeze or Jetstream there is less to write. Register it as in [Hub](#hub), then:
-
-```bash
-composer require andreapollastri/checkin-client
-php artisan checkin:install
-php artisan migrate
-```
-
-and in the sign-in page:
-
-```blade
-<x-checkin-button class="rounded-lg border px-4 py-2" />
-
-@error('checkin')
-    <p class="text-sm text-red-600">{{ $message }}</p>
-@enderror
-```
-
-The button shows only when `CHECKIN_URL` and `CHECKIN_CLIENT_ID` are set, so the same code runs where Checkin is not there. People with an account are recognised by their verified email; `CHECKIN_AUTO_CREATE_USERS=false` keeps everyone else out.
 
 ## A Filament panel
 

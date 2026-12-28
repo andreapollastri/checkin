@@ -110,7 +110,7 @@ herd secure checkin             # https://checkin.test
 
 Sign in at `https://checkin.test/login`, open **Security** and add a passkey (or a security key) and/or TOTP, then find **Administration** in the sidebar.
 
-`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets the product's default role: `dev` in Studio, `member` in Boogle, `base` in IndieStats, `editor` in Newsletter, `user` in Johnny), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` — client id, secret and role map — with `SSO_OIDC_ISSUER=https://checkin.test`. Re-running the seeder is safe.
+`db:seed` registers the local products of the family — **Studio, Hackly, Boogle, IndieStats, Newsletter, Johnny, Hub** — with fixed client ids and secrets for `*.test`, `localhost` and `127.0.0.1` callbacks (`/auth/sso/checkin/callback` and the package's `/auth/checkin/callback`), assigns them to the administrator with the role `admin` (everyone else gets the product's default role: `dev` in Studio, `member` in Boogle and Hub, `base` in IndieStats, `editor` in Newsletter, `user` in Johnny), and prints the `SSO_OIDC_*` lines to paste in each product's `.env` — client id, secret and role map — with `SSO_OIDC_ISSUER=https://checkin.test`. Re-running the seeder is safe.
 
 ---
 
@@ -127,7 +127,7 @@ php artisan checkin:client "Boogle" \
 
 Both print the client id and the secret (shown once, stored hashed), with the lines to paste in the `.env` of the application. Then:
 
-- **A product of the family** (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: *Single sign-on → Add provider → Checkin*, with Checkin's URL as issuer, the client id and secret, the scopes `openid profile email roles` and the role claim `roles` — or the printed `SSO_OIDC_*` lines in its `.env`, `SSO_OIDC_SLUG=checkin` included: it is what makes the callback `/auth/sso/checkin/callback`.
+- **A product of the family** (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio) has single sign-on built in: *Single sign-on → Add provider → Checkin*, with Checkin's URL as issuer, the client id and secret, the scopes `openid profile email roles` and the role claim `roles` — or the printed `SSO_OIDC_*` lines in its `.env`, `SSO_OIDC_SLUG=checkin` included: it is what makes the callback `/auth/sso/checkin/callback`.
 - **Another Laravel application** takes the companion package — `composer require andreapollastri/checkin-client`, `php artisan checkin:install` — and `<x-checkin-button />` in its login view, or `CheckinPlugin::make()` in its Filament panel, with `CHECKIN_URL`, `CHECKIN_CLIENT_ID` and `CHECKIN_CLIENT_SECRET`.
 - **Any other OpenID Connect client** (Grafana, Portainer, Gitea, Nextcloud…) uses the discovery URL `https://checkin.example.com/.well-known/openid-configuration`.
 
@@ -164,7 +164,7 @@ Checkin does not decide what a person may do inside an application: it tells the
 2. **In the tokens** — an application that asks for the `roles` scope finds them in the `roles` claim of the ID token and of UserInfo: `"roles": ["admin"]`.
 ![An application on Checkin: who can sign in, its default roles and the roles of each person](docs/img/shots/admin-application-1080.webp)
 
-3. **In the application** — a product of the family: *Single sign-on → Checkin → Role claim* `roles`, one rule per value, a default role for everyone else, and *Keep roles in sync* to apply them at every sign-in (the last administrator is never demoted). Or in its `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`, `SSO_OIDC_SYNC_ROLES=true`. An application with the client package reads `$identity->roles()` ([an example](docs/examples.md#hub)). Any other client maps a claim onto its roles its own way (Grafana: `role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer'`).
+3. **In the application** — a product of the family: *Single sign-on → Checkin → Role claim* `roles`, one rule per value, a default role for everyone else, and *Keep roles in sync* to apply them at every sign-in (the last administrator is never demoted). Or in its `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,member=member"`, `SSO_OIDC_SYNC_ROLES=true`. An application with the client package reads `$identity->roles()` ([an example](docs/examples.md#the-roles)). Any other client maps a claim onto its roles its own way (Grafana: `role_attribute_path = contains(roles[*], 'admin') && 'Admin' || 'Viewer'`).
 
 | Product | Its roles | Role map |
 | :--- | :--- | :--- |
@@ -173,6 +173,7 @@ Checkin does not decide what a person may do inside an application: it tells the
 | IndieStats | `admin`, `base` (only the sites assigned) | `admin=admin,base=base` |
 | Newsletter | `Administrator`, `Manager`, `Editor`, `Analyst`, with the capital letter | `admin=Administrator,manager=Manager,editor=Editor,analyst=Analyst` |
 | Johnny | `admin`, `user` | `admin=admin,user=user` |
+| Hub | `admin` (the server and its people), `member`; the roles in the projects are given in Hub | `admin=admin,member=member` |
 | Hackly | none: whoever signs in administers | — (use *Assigned people only* on Checkin) |
 
 ---

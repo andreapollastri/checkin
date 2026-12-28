@@ -256,7 +256,7 @@ new class extends Component {
 
         $secret = $this->plainSecret ?? '';
 
-        return "# A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio)\n"
+        return "# A product of the family (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio)\n"
             .$this->client->productEnvironment($secret)."\n\n"
             ."# Any other Laravel app, with andreapollastri/checkin-client\n"
             .$this->client->packageEnvironment($secret);

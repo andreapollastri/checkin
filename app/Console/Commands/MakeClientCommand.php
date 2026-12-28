@@ -50,7 +50,7 @@ class MakeClientCommand extends Command
 
         $this->components->info("Application \"{$name}\" registered.");
         $this->newLine();
-        $this->line('A product of the family (Boogle, Hackly, IndieStats, Johnny, Newsletter, Studio) — Single sign-on → Checkin, or its .env:');
+        $this->line('A product of the family (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio) — Single sign-on → Checkin, or its .env:');
         $this->newLine();
         $this->line($client->productEnvironment($plainSecret));
         $this->newLine();
