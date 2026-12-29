@@ -42,7 +42,7 @@ class AccessLogExportController extends Controller
             fputcsv($out, ['time (UTC)', 'event', 'person', 'by', 'application', 'ip', 'user_agent', 'details'], escape: '');
 
             $query->lazyByIdDesc(500)->each(function (AccessLog $entry) use ($out): void {
-                fputcsv($out, [
+                fputcsv($out, array_map(self::cell(...), [
                     $entry->created_at->toIso8601String(),
                     $entry->event->value,
                     $entry->user->email ?? $entry->email,
@@ -51,10 +51,21 @@ class AccessLogExportController extends Controller
                     $entry->ip_address,
                     $entry->user_agent,
                     $entry->context === null ? '' : json_encode($entry->context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                ], escape: '');
+                ]), escape: '');
             });
 
             fclose($out);
-        }, 'audit-log-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'audit-log-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * A browser's name and a typed e-mail address are written by whoever tried to sign in. A cell
+     * that starts with = + - @ (or a tab, a return) is a formula to a spreadsheet: it is made text.
+     */
+    private static function cell(mixed $value): string
+    {
+        $value = (string) $value;
+
+        return $value !== '' && strpbrk($value[0], "=+-@\t\r") !== false ? "'".$value : $value;
     }
 }

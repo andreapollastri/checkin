@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -79,6 +80,17 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
             'replace_placeholders' => true,
+        ],
+
+        // The audit log, one line of JSON per entry, when CHECKIN_AUDIT_LOG_CHANNEL=audit: a file of its
+        // own, kept as long as the entries in the database, for a collector to pick up.
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => 'info',
+            'days' => (int) env('CHECKIN_AUDIT_RETENTION_DAYS', 365),
+            'formatter' => JsonFormatter::class,
+            'permission' => 0640,
         ],
 
         'slack' => [

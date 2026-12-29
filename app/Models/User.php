@@ -2,19 +2,23 @@
 
 namespace App\Models;
 
+use App\Access\EmailDomains;
 use App\Enums\ClientAccess;
 use App\Enums\UserRole;
+use App\Security\AccountSessions;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -38,10 +42,12 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $remember_token
  * @property Carbon|null $last_login_at
  * @property Carbon|null $suspended_at
+ * @property Carbon|null $sessions_invalidated_at sessions opened before this are closed (App\Security\AccountSessions)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role', 'username'])]
+// The role is not here on purpose: it is given by an administrator (forceFill), never by a form.
+#[Fillable(['name', 'email', 'password', 'username'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable, PasskeyUser
 {
@@ -52,6 +58,12 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
     {
         static::creating(function (User $user): void {
             $user->uuid ??= (string) Str::uuid();
+        });
+
+        // The tokens the applications hold die with the account, and its pending password link.
+        static::deleting(function (User $user): void {
+            app(AccountSessions::class)->revoke($user);
+            DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))->where('email', $user->email)->delete();
         });
 
         // What the account did stays in the audit log; who it was does not (GDPR, art. 17).
@@ -70,6 +82,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
             'two_factor_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'sessions_invalidated_at' => 'datetime',
             'email_two_factor_at' => 'datetime',
         ];
     }
@@ -102,6 +115,15 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         return $this->hasMany(SocialAccount::class);
     }
 
+    /**
+     * Other administrators who can still sign in: nobody removes the last one.
+     */
+    public function isLastAdministrator(): bool
+    {
+        return $this->canAdminister()
+            && ! self::query()->where('role', UserRole::Admin->value)->whereNull('suspended_at')->whereKeyNot($this->getKey())->exists();
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
@@ -112,10 +134,39 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         return $this->suspended_at !== null;
     }
 
+    /**
+     * Why this account may not sign in at all, when it may not: `suspended`, or `domain` when its
+     * address is outside the e-mail domains this installation admits (App\Access\EmailDomains).
+     */
+    public function barredFor(): ?string
+    {
+        return match (true) {
+            $this->isSuspended() => 'suspended',
+            ! EmailDomains::admits($this->email) => 'domain',
+            default => null,
+        };
+    }
+
+    /** No sign-in, no session, no tokens: suspended, or with an address this installation does not admit. */
+    public function isBarred(): bool
+    {
+        return $this->barredFor() !== null;
+    }
+
+    /**
+     * What a person who may not sign in is told.
+     */
+    public static function barredMessage(?string $reason): string
+    {
+        return $reason === 'domain'
+            ? __('Your address is not in a domain that may sign in here. Contact an administrator.')
+            : __('Your account is suspended. Contact an administrator.');
+    }
+
     /** May this person use the administration pages? */
     public function canAdminister(): bool
     {
-        return $this->isAdmin() && ! $this->isSuspended();
+        return $this->isAdmin() && ! $this->isBarred();
     }
 
     /**
@@ -123,7 +174,8 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
      */
     public function canAccessClient(Client $client): bool
     {
-        if ($this->isSuspended() || $client->revoked) {
+        // An address nobody confirmed is not handed to an application: it could be anybody's.
+        if ($this->isBarred() || ! $this->hasVerifiedEmail() || $client->revoked || ! $client->admitsEmail($this->email)) {
             return false;
         }
 
@@ -131,7 +183,19 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
     }
 
     /**
-     * The applications this person may launch, in display order.
+     * The applications this person may open, in display order: open to everyone or assigned to
+     * them, and not kept to e-mail domains theirs is outside of.
+     *
+     * @return Collection<int, Client>
+     */
+    public function launchableClients(): Collection
+    {
+        return $this->accessibleClients()->get()->filter(fn (Client $client): bool => $client->admitsEmail($this->email))->values();
+    }
+
+    /**
+     * The applications open to everyone or assigned to this person, in display order. The e-mail
+     * domains of an application are not a column to ask the database about: launchableClients().
      *
      * @return Builder<Client>
      */

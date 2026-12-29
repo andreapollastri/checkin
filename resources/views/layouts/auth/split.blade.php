@@ -9,8 +9,11 @@
             <div class="flex min-w-0 flex-col gap-4 p-6 md:p-10">
                 <header>
                     <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold tracking-tight text-zinc-900 dark:text-white" wire:navigate>
-                        <x-app-logo-icon class="size-7 fill-current text-black dark:text-white" />
-                        {{ config('app.name', 'Checkin') }}
+                        <x-app-logo-icon size="7" />
+                        {{-- A wordmark already says the name. --}}
+                        @unless (app(\App\Branding\Branding::class)->logoIsWide())
+                            {{ app(\App\Branding\Branding::class)->name() }}
+                        @endunless
                     </a>
                 </header>
 
@@ -20,8 +23,23 @@
                     </div>
                 </main>
 
-                <footer class="text-center text-xs text-zinc-500 dark:text-zinc-400">
-                    Checkin {{ app(\App\Updates\Updater::class)->version() }} · {{ __('Single sign-on and second factors for the whole family.') }}
+                <footer class="flex flex-col items-center gap-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    @php($brand = app(\App\Branding\Branding::class))
+                    @if ($brand->privacyUrl() !== null || $brand->termsUrl() !== null)
+                        <nav class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1" aria-label="{{ __('Legal') }}">
+                            @if ($brand->privacyUrl() !== null)
+                                <a href="{{ $brand->privacyUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200">{{ __('Privacy notice') }}</a>
+                            @endif
+                            @if ($brand->termsUrl() !== null)
+                                <a href="{{ $brand->termsUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200">{{ __('Terms of use') }}</a>
+                            @endif
+                        </nav>
+                    @endif
+                    @if ($brand->hasCustomName())
+                        <span>{{ $brand->name() }} · {{ __('Single sign-on by Checkin :version', ['version' => app(\App\Updates\Updater::class)->version()]) }}</span>
+                    @else
+                        <span>Checkin {{ app(\App\Updates\Updater::class)->version() }} · {{ __('Single sign-on and second factors for the whole family.') }}</span>
+                    @endif
                 </footer>
             </div>
 
@@ -34,6 +52,6 @@
             </flux:toast.group>
         @endpersist
 
-        @fluxScripts
+        @fluxScripts(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
     </body>
 </html>

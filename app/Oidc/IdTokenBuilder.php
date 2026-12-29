@@ -2,6 +2,7 @@
 
 namespace App\Oidc;
 
+use App\Branding\Branding;
 use App\Models\Client;
 use App\Models\User;
 use Firebase\JWT\JWT;
@@ -54,11 +55,12 @@ class IdTokenBuilder
     }
 
     /**
-     * The issuer identifier: the application URL, without a trailing slash.
+     * The issuer identifier: the public address of this installation, without a trailing slash —
+     * APP_URL, or the domain chosen in Administration → Branding.
      */
     public static function issuer(): string
     {
-        return rtrim((string) config('app.url'), '/');
+        return app(Branding::class)->url();
     }
 
     /**

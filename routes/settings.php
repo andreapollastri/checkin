@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\Settings\PersonalDataController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
 
     Route::livewire('settings/profile', 'pages::settings.profile')->name('profile.edit');
+
+    // Everything Checkin holds about the person, as a file (GDPR, art. 15 and 20).
+    Route::get('settings/profile/export', PersonalDataController::class)
+        ->middleware(['password.confirm', 'throttle:6,1'])
+        ->name('profile.export');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

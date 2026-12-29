@@ -26,6 +26,16 @@ class UserInfoController
         $token = $user->token();
         $client = $token instanceof AccessToken ? Client::query()->whereKey($token->oauth_client_id)->first() : null;
 
+        // A token is good for an hour; the person may have been suspended, taken off the application or
+        // have changed their address (not confirmed yet) a minute ago. What was true when it was issued
+        // is asked again here.
+        if ($client === null || ! $user->canAccessClient($client)) {
+            return response()->json([
+                'error' => 'invalid_token',
+                'error_description' => 'The person may no longer use this application.',
+            ], 401, ['WWW-Authenticate' => 'Bearer error="invalid_token"', 'Cache-Control' => 'no-store']);
+        }
+
         return response()->json(Claims::for($user, $scopes, $client))->header('Cache-Control', 'no-store');
     }
 }

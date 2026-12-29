@@ -47,6 +47,11 @@ six products of the family plus Grafana as applications with their roles, two we
 spray that locked an account and blocked an address, and a sign-in reported as *not me*. `email-new-sign-in` is the
 mail of that sign-in, rendered with `(new NewSignIn($entry))->toMail($user)->render()`.
 
+The pages of the branding (`admin-branding`, `admin-branding-access`, `login-branded`) show the same organisation once
+it has made the installation its own — a name, a logo drawn for the purpose, its colours, a picture beside the form —
+and `admin-application`, `admin-applications`, `admin-security`, `admin-security-configuration` and `profile` the same
+people over `https://checkin.example.com`, with the configuration of a production installation.
+
 A clip is a list of shots in `clips.php`. `cam` is `[scale, focus x, focus y]` and `cur` is `[x, y]`, fractions of the
 screenshot: when a picture is taken again and its layout moved, check the clips that use it.
 

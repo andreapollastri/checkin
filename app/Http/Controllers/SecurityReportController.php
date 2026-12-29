@@ -6,13 +6,12 @@ use App\Enums\AccessEvent;
 use App\Models\AccessLog;
 use App\Models\User;
 use App\Notifications\SecurityAlert;
+use App\Security\AccountSessions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 
 /**
  * "This was not me", from the email about a new sign-in or a locked account (a signed link valid
@@ -58,17 +57,8 @@ class SecurityReportController extends Controller
 
     private function secure(User $user): void
     {
-        // Every application: access and refresh tokens.
-        $tokens = $user->tokens()->pluck('id');
-        $user->tokens()->update(['revoked' => true]);
-        DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $tokens)->update(['revoked' => true]);
-
-        // Every browser: the sessions kept in the database, and "remember me".
-        if (config('session.driver') === 'database') {
-            DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
-        }
-
-        $user->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        // Every application (access and refresh tokens), every browser, every "remember me".
+        app(AccountSessions::class)->revoke($user);
 
         rescue(fn () => Password::broker()->sendResetLink(['email' => $user->email]));
     }

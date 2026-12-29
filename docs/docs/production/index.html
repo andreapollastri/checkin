@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Production — Checkin</title>
-<meta name="description" content="Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…">
+<meta name="description" content="Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behin…">
 <link rel="canonical" href="https://checkin.web.ap.it/docs/production/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#fbf6f8" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Checkin">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Production">
-<meta property="og:description" content="Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…">
+<meta property="og:description" content="Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behin…">
 <meta property="og:url" content="https://checkin.web.ap.it/docs/production/">
 <meta property="og:image" content="https://checkin.web.ap.it/og/production.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Production — Checkin, one account for every application">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Production">
-<meta name="twitter:description" content="Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…">
+<meta name="twitter:description" content="Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behin…">
 <meta name="twitter:image" content="https://checkin.web.ap.it/og/production.png">
 <meta name="twitter:image:alt" content="Production — Checkin, one account for every application">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=142a9b89d3">
 <script>(function(){try{var t=localStorage.getItem('checkin-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://checkin.web.ap.it/#website","url":"https://checkin.web.ap.it/","name":"Checkin","description":"One account for every application: passkeys and second factors in front, OpenID Connect behind.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Production","description":"Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…","url":"https://checkin.web.ap.it/docs/production/","image":"https://checkin.web.ap.it/og/production.png","inLanguage":"en","dateModified":"2026-12-29","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://checkin.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Checkin"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Checkin","item":"https://checkin.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://checkin.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Production","item":"https://checkin.web.ap.it/docs/production/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://checkin.web.ap.it/#website","url":"https://checkin.web.ap.it/","name":"Checkin","description":"One account for every application: passkeys and second factors in front, OpenID Connect behind.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Production","description":"Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behin…","url":"https://checkin.web.ap.it/docs/production/","image":"https://checkin.web.ap.it/og/production.png","inLanguage":"en","dateModified":"2026-12-29","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://checkin.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Checkin"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Checkin","item":"https://checkin.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://checkin.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Production","item":"https://checkin.web.ap.it/docs/production/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -57,9 +57,9 @@
           <h5>Applications</h5>
       <ul><li><a href="/docs/applications/">Registering an application</a></li><li><a href="/docs/integration/">Connecting applications</a></li><li><a href="/docs/examples/">Examples</a></li><li><a href="/docs/access/">Who can sign in where</a></li><li><a href="/docs/roles/">Roles</a></li></ul>
           <h5>Signing in</h5>
-      <ul><li><a href="/docs/security/">Security</a></li><li><a href="/docs/social-login/">Google, GitHub and Microsoft</a></li></ul>
+      <ul><li><a href="/docs/security/">Security</a></li><li><a href="/docs/social-login/">Google, GitHub and Microsoft</a></li><li><a href="/docs/compliance/">Compliance</a></li></ul>
           <h5>Administration</h5>
-      <ul><li><a href="/docs/administration/">Administration</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/commands/">Artisan commands</a></li></ul>
+      <ul><li><a href="/docs/administration/">Administration</a></li><li><a href="/docs/branding/">Branding</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/commands/">Artisan commands</a></li></ul>
           <h5>OpenID Connect</h5>
       <ul><li><a href="/docs/endpoints/">OpenID Connect endpoints</a></li><li><a href="/docs/oidc/">OpenID Connect reference</a></li></ul>
           <h5>Run</h5>
@@ -71,7 +71,7 @@
       <h1>Production</h1>
           </header>
     <article class="prose">
-<ol><li>Serve the app over HTTPS at its own host (say <code>https://checkin.example.com</code>), <code>APP_URL=https://checkin.example.com</code>, <code>APP_ENV=production</code>, <code>APP_DEBUG=false</code>, <code>SESSION_SECURE_COOKIE=true</code>.</li><li><code>php artisan passport:keys</code> once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).</li><li><code>php artisan migrate --force</code>, then <code>php artisan checkin:admin you@ap.it</code> and add a passkey immediately.</li><li><code>php artisan checkin:client …</code> for each application; paste the lines it prints in the <code>.env</code> of the application.</li><li>Add the cron entry for the scheduler (<code>passport:purge</code>, <code>model:prune</code> for the audit log and the updater run from it); configure the mailer; keep <code>storage/</code> out of git and out of the web root.</li><li>Hardening: rate limits (<code>login</code>, <code>two-factor</code>, <code>passkeys</code>, <code>oauth-token</code>) are in the providers, brute-force locks in <code>CHECKIN_LOCK_*</code>; keep <code>CHECKIN_REQUIRE_SECOND_FACTOR=admins</code> (or <code>everyone</code>).</li></ol>
+<ol><li>Serve the app over HTTPS at its own host (say <code>https://checkin.example.com</code>), <code>APP_URL=https://checkin.example.com</code>, <code>APP_ENV=production</code>, <code>APP_DEBUG=false</code>. Behind a reverse proxy or a load balancer: <code>CHECKIN_TRUSTED_PROXIES</code>.</li><li><code>php artisan passport:keys</code> once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).</li><li><code>php artisan migrate --force</code>, then <code>php artisan checkin:admin you@ap.it</code> and add a passkey immediately.</li><li><code>php artisan checkin:client …</code> for each application; paste the lines it prints in the <code>.env</code> of the application.</li><li>Add the cron entry for the scheduler (<code>passport:purge</code>, <code>model:prune</code> for the audit log and the updater run from it); configure the mailer; keep <code>storage/</code> out of git and out of the web root.</li><li>Hardening: rate limits (<code>login</code>, <code>two-factor</code>, <code>passkeys</code>, <code>oauth-token</code>) are in the providers, brute-force locks in <code>CHECKIN_LOCK_*</code>; keep <code>CHECKIN_REQUIRE_SECOND_FACTOR=admins</code> (or <code>everyone</code>). The security headers, the cookie rules and the host check are on by default.</li><li><code>php artisan checkin:security-check</code> as the last step of every deploy: it reads the configuration as an auditor would and fails on anything critical.</li></ol>
 <p>Details and a checklist: <a href="/docs/deployment/">docs/deployment.md</a>.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/configuration/"><small>← Previous</small>Configuration</a>      <a class="next" href="/docs/deployment/"><small>Next →</small>Deployment checklist</a>    </nav>

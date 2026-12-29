@@ -39,6 +39,17 @@ class AuthCodeGrant extends BaseAuthCodeGrant
     {
         $authorizationRequest = parent::validateAuthorizationRequest($request);
 
+        // PKCE is S256 or nothing: "plain" sends the verifier itself in the address, which protects
+        // from nobody who can read it. The library would accept it, and assume it when no method is given.
+        if ($authorizationRequest->getCodeChallenge() !== null && $authorizationRequest->getCodeChallengeMethod() !== 'S256') {
+            throw OAuthServerException::invalidRequest('code_challenge_method', 'The code challenge method must be S256.');
+        }
+
+        // OAuth 2.1 asks a code challenge of every application, not only of the public ones.
+        if ($authorizationRequest->getCodeChallenge() === null && config('checkin.oauth.require_pkce', false)) {
+            throw OAuthServerException::invalidRequest('code_challenge', 'A code challenge (PKCE, S256) is required.');
+        }
+
         if ($authorizationRequest instanceof AuthorizationRequest) {
             $nonce = $this->getQueryStringParameter('nonce', $request);
 
@@ -63,7 +74,7 @@ class AuthCodeGrant extends BaseAuthCodeGrant
         if ($authorizationRequest->isAuthorizationApproved() !== true) {
             throw OAuthServerException::accessDenied(
                 'The user denied the request',
-                $this->makeRedirectUri($finalRedirectUri, ['state' => $authorizationRequest->getState()]),
+                $this->makeRedirectUri($finalRedirectUri, ['state' => $authorizationRequest->getState(), 'iss' => IdTokenBuilder::issuer()]),
             );
         }
 
@@ -100,6 +111,9 @@ class AuthCodeGrant extends BaseAuthCodeGrant
         $response->setRedirectUri($this->makeRedirectUri($finalRedirectUri, [
             'code' => $this->encrypt($jsonPayload),
             'state' => $authorizationRequest->getState(),
+            // RFC 9207: who answers. An application that signs in with several providers can tell a
+            // code of ours from one planted by another (mix-up attacks).
+            'iss' => IdTokenBuilder::issuer(),
         ]));
 
         return $response;

@@ -8,8 +8,8 @@ function nav_sections(): array
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
         'Applications' => ['/docs/applications/', '/docs/integration/', '/docs/examples/', '/docs/access/', '/docs/roles/'],
-        'Signing in' => ['/docs/security/', '/docs/social-login/'],
-        'Administration' => ['/docs/administration/', '/docs/updates/', '/docs/commands/'],
+        'Signing in' => ['/docs/security/', '/docs/social-login/', '/docs/compliance/'],
+        'Administration' => ['/docs/administration/', '/docs/branding/', '/docs/updates/', '/docs/commands/'],
         'OpenID Connect' => ['/docs/endpoints/', '/docs/oidc/'],
         'Run' => ['/docs/configuration/', '/docs/production/', '/docs/deployment/', '/docs/architecture/', '/docs/testing/'],
     ];

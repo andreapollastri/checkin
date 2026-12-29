@@ -206,15 +206,15 @@ return [
 
 <?= mk_trust(['Security · GDPR · ownership', 'The keys to every app.<br>Keep them at home.', 'An identity provider knows who your people are, where they sign in from and which applications they use. A hosted one keeps all of it on its servers and bills you per user. Checkin keeps it in your database, on your server, under your rules.'], [
     ['server', 'You own the identities', 'Accounts, passkeys, second factors and every sign-in live in your database. No identity vendor in between, no price per user.', ['Self-hosted, MIT licence', 'No seats, no monthly-active-user bill', 'Your mailer for every email']],
-    ['scale', 'GDPR by design', 'Less personal data, kept for less time, shown to fewer applications — and every change on the record.', ['Audit log deleted after 365 days', 'Addresses can be shortened', 'A deleted account leaves only a pseudonym', 'Untrusted apps ask for consent first']],
-    ['shield', 'Secure by default', 'A leaked password opens nothing, and every update can be undone.', ['Passkeys, authenticator app or email codes', 'Locks that double for accounts and addresses', '“This was not me” signs out everywhere', 'Updates with a backup and a rollback']],
+    ['scale', 'GDPR by design', 'Less personal data, kept for less time, shown to fewer applications — and every change on the record.', ['Audit log deleted after 365 days', 'Addresses can be shortened', 'A deleted account leaves only a pseudonym', 'Every person downloads their own data', 'Untrusted apps ask for consent first']],
+    ['shield', 'Secure by default', 'A leaked password opens nothing, and every update can be undone.', ['Passkeys, authenticator app or email codes', 'Locks that double for accounts and addresses', '“This was not me” signs out everywhere', 'An audit log that shows if it was touched', 'Updates with a backup and a rollback']],
 ], 'was-this-you') ?>
 
 <?= mk_audiences(['Built for', 'One account,<br>four ways to use it', 'From a team of five to the tools of every customer: Checkin has no seats, no per-user price and no plan to outgrow.'], [
     ['code', 'Developers', 'Add sign-in, a second factor and roles to a Laravel app without writing any of them.', ['checkin-client package and Filament plugin', 'Roles in the token, mapped by your app', 'amr and acr to ask for a second factor']],
-    ['building', 'Agencies', 'One account per person for every tool of the agency — and one switch when someone leaves.', ['Studio, Boogle, Hackly, Newsletter, Hub built in', 'Clients only in the apps you assign', 'Their own role in each application']],
-    ['cloud', 'Hosting providers', 'Put one sign-in in front of the panels and dashboards you run for your customers, on your own infrastructure.', ['Standard OpenID Connect, PKCE, RS256', 'Grafana, Gitea, Nextcloud, Portainer, Proxmox', 'Applications from the shell with checkin:client']],
-    ['server', 'Sysadmins & IT', 'The sign-in of every internal tool in one place, with the evidence an auditor asks for.', ['Second factor for admins or everyone', 'Audit log with filters and CSV export', 'Nightly self-updates with a way back']],
+    ['building', 'Agencies', 'One account per person for every tool of the agency — and one switch when someone leaves.', ['Studio, Boogle, Hackly, Newsletter, Hub built in', 'Clients only in the apps you assign', 'Their own role in each application', 'Your name, colours and domain on the sign-in']],
+    ['cloud', 'Hosting providers', 'Put one sign-in in front of the panels and dashboards you run for your customers, on your own infrastructure.', ['Standard OpenID Connect, PKCE, RS256', 'Grafana, Gitea, Nextcloud, Portainer, Proxmox', 'Applications from the shell with checkin:client', 'White-label: name, colours, typeface, domain']],
+    ['server', 'Sysadmins & IT', 'The sign-in of every internal tool in one place, with the evidence an auditor asks for.', ['Second factor for admins or everyone', 'Audit log with filters and CSV export', 'Controls mapped to GDPR, NIS2, SOC 2, ISO 27001', 'Nightly self-updates with a way back']],
 ]) ?>
 
 <?= mk_family(['Works with', 'Part of a family of tools<br>you host yourself', 'The products of the family sign in with Checkin out of the box — a preset, a client id and the roles claim.'], [
@@ -238,6 +238,8 @@ return [
           ['/docs/access/', 'lock', 'Who can sign in where', 'Everyone, or the people assigned'],
           ['/docs/administration/', 'activity', 'Audit log', 'Kept the way the GDPR asks, exported as CSV'],
           ['/docs/security/', 'mail', 'Security emails', 'New devices, locks, “this was not me”'],
+          ['/docs/branding/', 'globe', 'Branding', 'Your name, logo, colours, picture, domain — and who may have an account'],
+          ['/docs/compliance/', 'shield', 'Compliance', 'GDPR, NIS2, SOC 2, ISO/IEC 27001: controls and evidence'],
           ['/docs/updates/', 'refresh', 'Self-updates', 'Nightly, with a backup and a way back'],
           ['/docs/commands/', 'terminal', 'Artisan commands', 'Administrators and applications from the shell'],
           ['/docs/production/', 'server', 'Production', 'HTTPS, the keys, the scheduler — and Cipi'],

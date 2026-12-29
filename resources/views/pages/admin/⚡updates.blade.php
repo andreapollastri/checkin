@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
 use App\Updates\UpdateFailed;
 use App\Updates\Updater;
 use Flux\Flux;
@@ -52,6 +54,7 @@ new #[Title('Updates')] class extends Component {
         }
 
         $updater->request($force, auth()->user()?->email);
+        AccessLog::action(AccessEvent::UpdateRequested, context: ['force' => $force ?: null, 'channel' => $updater->channel(), 'installed' => $updater->version()]);
 
         Flux::toast(variant: 'success', text: __('The update starts within a minute.'));
     }
@@ -63,6 +66,7 @@ new #[Title('Updates')] class extends Component {
         }
 
         $this->updater()->setChannel($channel);
+        AccessLog::action(AccessEvent::UpdateSettingsChanged, context: ['channel' => $channel]);
 
         Flux::toast(variant: 'success', text: $channel === 'beta'
             ? __(':app now follows the main branch.', ['app' => config('app.name')])
@@ -72,6 +76,7 @@ new #[Title('Updates')] class extends Component {
     public function toggleAutomatic(): void
     {
         $this->updater()->setAutomatic(! $this->updater()->automatic());
+        AccessLog::action(AccessEvent::UpdateSettingsChanged, context: ['automatic' => $this->updater()->automatic()]);
 
         Flux::toast(variant: 'success', text: $this->updater()->automatic() ? __('Automatic updates are on.') : __('Automatic updates are off.'));
     }
@@ -130,16 +135,10 @@ new #[Title('Updates')] class extends Component {
 
     @if ($busy)
         <div
-            x-data="{ message: @js($updater->running() ? ($state['message'] ?? __('The update is running…')) : __('The update starts within a minute…')) }"
-            x-init="setInterval(async () => {
-                try {
-                    const response = await fetch(@js(route('admin.updates.status')), { headers: { Accept: 'application/json' } });
-                    if (! response.ok) { message = @js(__(':app is switching to the new build…', ['app' => $app])); return; }
-                    const status = await response.json();
-                    if (! status.busy) { window.location.reload(); return; }
-                    message = status.status === 'running' ? (status.message || message) : message;
-                } catch (e) { message = @js(__(':app is switching to the new build…', ['app' => $app])); }
-            }, 3000)"
+            x-data="updateProgress"
+            data-status-url="{{ route('admin.updates.status') }}"
+            data-message="{{ $updater->running() ? ($state['message'] ?? __('The update is running…')) : __('The update starts within a minute…') }}"
+            data-switching="{{ __(':app is switching to the new build…', ['app' => $app]) }}"
             class="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"
             role="status"
         >
@@ -209,7 +208,7 @@ new #[Title('Updates')] class extends Component {
     </div>
 
     @if (isset($state['status']) && $state['status'] !== 'running')
-        <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" x-data="{ open: {{ ($state['status'] ?? '') === 'failed' ? 'true' : 'false' }} }">
+        <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" x-data="disclosure" data-open="{{ ($state['status'] ?? '') === 'failed' ? '1' : '0' }}">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <flux:heading>{{ __('Last update') }}</flux:heading>
@@ -225,7 +224,7 @@ new #[Title('Updates')] class extends Component {
             <flux:text class="mt-3">{{ $state['message'] ?? '' }}</flux:text>
             @if (! empty($state['log']))
                 <div class="mt-3">
-                    <flux:button size="sm" variant="ghost" x-on:click="open = ! open"><span x-text="open ? @js(__('Hide the log')) : @js(__('Show the log'))"></span></flux:button>
+                    <flux:button size="sm" variant="ghost" x-on:click="toggle()"><span x-show="open" x-cloak>{{ __('Hide the log') }}</span><span x-show="!open">{{ __('Show the log') }}</span></flux:button>
                     <pre x-show="open" x-cloak class="mt-2 max-h-96 overflow-auto rounded-lg bg-zinc-900 p-3 font-mono text-[11px] leading-relaxed text-zinc-100">{{ implode("\n", $state['log']) }}</pre>
                 </div>
             @endif

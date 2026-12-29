@@ -84,6 +84,62 @@ return [
         'notify_new_device' => (bool) env('CHECKIN_NOTIFY_NEW_DEVICE', true),
         'notify_locked_account' => (bool) env('CHECKIN_NOTIFY_LOCKED_ACCOUNT', true),
         'alert_administrators' => (bool) env('CHECKIN_ALERT_ADMINISTRATORS', true),
+
+        /*
+        | Sessions. "Remember me" lasts `remember_days`; a session ends after
+        | `session_max_hours` however busy it was (0: only the idle time of
+        | SESSION_LIFETIME applies). The administration asks for the password
+        | (or a passkey) again when it was last confirmed more than
+        | `admin_confirm_minutes` ago (0: never).
+        */
+        'remember_days' => (int) env('CHECKIN_REMEMBER_DAYS', 30),
+        'session_max_hours' => (int) env('CHECKIN_SESSION_MAX_HOURS', 12),
+        'admin_confirm_minutes' => (int) env('CHECKIN_ADMIN_CONFIRM_MINUTES', 30),
+
+        /*
+        | The network. Checkin answers only at the host of APP_URL, at the
+        | domain chosen in Administration → Branding and at `trusted_hosts`
+        | (comma separated; a name the load balancer or a monitor asks for).
+        | Behind a reverse proxy or a load balancer, `trusted_proxies` lists
+        | its addresses (comma separated, CIDR accepted, "*" for any): without
+        | it every visitor has the address of the proxy, and one wrong password
+        | too many blocks everybody.
+        */
+        'trusted_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('CHECKIN_TRUSTED_HOSTS', ''))))),
+        'trusted_proxies' => env('CHECKIN_TRUSTED_PROXIES'),
+
+        /*
+        | The security headers of every response (App\Http\Middleware\SecurityHeaders):
+        | frames refused, a Content-Security-Policy with a nonce, HSTS over HTTPS.
+        | Turn them off only when the web server writes them itself.
+        */
+        'headers' => (bool) env('CHECKIN_SECURITY_HEADERS', true),
+        'csp' => (bool) env('CHECKIN_CSP', true),
+        'hsts_max_age' => (int) env('CHECKIN_HSTS_MAX_AGE', 31536000),
+
+        /*
+        | Whoever found a weakness writes here: published at
+        | /.well-known/security.txt (RFC 9116). An address or a URL.
+        */
+        'contact' => env('CHECKIN_SECURITY_CONTACT'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | OAuth 2.0 / OpenID Connect
+    |--------------------------------------------------------------------------
+    |
+    | How long tokens live, and how strict the authorization code flow is.
+    | PKCE is always S256 (never "plain") and always required of public
+    | clients; `require_pkce` asks it of every application, as OAuth 2.1 does —
+    | turn it on once every application sends a code challenge.
+    |
+    */
+
+    'oauth' => [
+        'access_token_minutes' => (int) env('CHECKIN_ACCESS_TOKEN_MINUTES', 60),
+        'refresh_token_days' => (int) env('CHECKIN_REFRESH_TOKEN_DAYS', 14),
+        'require_pkce' => (bool) env('CHECKIN_REQUIRE_PKCE', false),
     ],
 
     /*
@@ -101,6 +157,30 @@ return [
         'retention_days' => (int) env('CHECKIN_AUDIT_RETENTION_DAYS', 365),
         'mask_ip' => (bool) env('CHECKIN_AUDIT_MASK_IP', false),
         'store_user_agent' => (bool) env('CHECKIN_AUDIT_STORE_USER_AGENT', true),
+
+        /*
+        | Every entry is also written, as one line of JSON, to this log channel
+        | (config/logging.php): "audit" keeps daily files for `retention_days`;
+        | "syslog" or "stderr" hand them to a collector (a SIEM) that Checkin
+        | cannot rewrite. Empty: the database only.
+        */
+        'channel' => env('CHECKIN_AUDIT_LOG_CHANNEL'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Housekeeping (GDPR: no longer than needed)
+    |--------------------------------------------------------------------------
+    |
+    | Accounts that never confirmed their address are deleted after
+    | `unverified_days` (0: kept). Locks and blocks that ended are forgotten
+    | after `block_days`.
+    |
+    */
+
+    'retention' => [
+        'unverified_days' => (int) env('CHECKIN_UNVERIFIED_RETENTION_DAYS', 0),
+        'block_days' => (int) env('CHECKIN_BLOCK_RETENTION_DAYS', 30),
     ],
 
 ];

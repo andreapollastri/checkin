@@ -95,6 +95,7 @@ test('an address that tries many accounts is blocked for all of them, until an a
         ->assertSessionHasErrors('email');
     $this->assertGuest();
 
+    confirmPassword();
     $this->actingAs($admin)->get(route('admin.security'))->assertOk()->assertSee('203.0.113.66');
     Livewire::test('pages::admin.security')->call('lift', SecurityBlock::query()->sole()->id);
 

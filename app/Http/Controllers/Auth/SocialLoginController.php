@@ -113,9 +113,15 @@ class SocialLoginController extends Controller
             return redirect()->route('login')->with('social.error', __('No account is connected to this :provider account. Sign in with your e-mail, then connect :provider from Settings → Security.', ['provider' => $provider->label()]));
         }
 
-        $account->forceFill(SocialAccount::profileOf($identity) + ['last_used_at' => now()])->save();
-
         $user = $account->user;
+
+        if (($reason = $user->barredFor()) !== null) {
+            AccessLog::record(AccessEvent::Failed, $user, context: ['method' => $provider->value, 'reason' => $reason]);
+
+            return redirect()->route('login')->with('social.error', User::barredMessage($reason));
+        }
+
+        $account->forceFill(SocialAccount::profileOf($identity) + ['last_used_at' => now()])->save();
         $request->session()->put(self::VIA, $provider->value);
 
         // The same second step as after a password: the authenticator app, a passkey or a code by email.

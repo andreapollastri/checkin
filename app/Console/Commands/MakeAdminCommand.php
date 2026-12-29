@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Access\EmailDomains;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -24,6 +25,14 @@ class MakeAdminCommand extends Command
         $email = $this->argument('email');
         $email = Str::lower(trim(is_string($email) && $email !== '' ? $email : text('E-mail address', required: true)));
 
+        // An administrator who could not sign in is no administrator: say it before doing anything.
+        if (! EmailDomains::admits($email)) {
+            $this->components->error("{$email} is outside the e-mail domains that may have an account: ".implode(', ', EmailDomains::portal()).'.');
+            $this->line('  Change the list first: php artisan checkin:email-domains.');
+
+            return self::FAILURE;
+        }
+
         $user = User::query()->where('email', $email)->first();
 
         if ($user !== null) {
@@ -40,13 +49,8 @@ class MakeAdminCommand extends Command
         $password = $this->option('password');
         $password = is_string($password) && $password !== '' ? $password : password('Password', required: true);
 
-        $user = User::query()->create([
-            'name' => $name,
-            'email' => $email,
-            'password' => $password,
-            'role' => UserRole::Admin,
-        ]);
-        $user->forceFill(['email_verified_at' => now()])->save();
+        $user = new User(['name' => $name, 'email' => $email, 'password' => $password]);
+        $user->forceFill(['role' => UserRole::Admin, 'email_verified_at' => now()])->save();
 
         $this->components->info("Administrator {$name} <{$email}> created. Sign in at ".route('login').' and add a passkey or 2FA right away.');
 

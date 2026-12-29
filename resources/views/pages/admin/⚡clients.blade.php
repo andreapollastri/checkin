@@ -102,6 +102,9 @@ new #[Title('Applications')] class extends Component {
                             @if ($client->trusted)
                                 <flux:badge size="sm" color="emerald" icon="check-badge">{{ __('Trusted') }}</flux:badge>
                             @endif
+                            @if (($domains = $client->emailDomains()) !== [])
+                                <flux:badge size="sm" color="sky" icon="at-symbol" title="{{ implode(', ', $domains) }}" data-test="client-domains">{{ count($domains) === 1 ? $domains[0] : trans_choice('{1} :count domain|[2,*] :count domains', count($domains), ['count' => count($domains)]) }}</flux:badge>
+                            @endif
                         </div>
                     </flux:table.cell>
                     <flux:table.cell align="center">{{ $client->isOpenToEveryone() ? '—' : $client->users_count }}</flux:table.cell>

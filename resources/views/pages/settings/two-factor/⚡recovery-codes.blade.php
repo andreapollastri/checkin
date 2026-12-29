@@ -48,7 +48,7 @@ new class extends Component {
 <div
     class="py-6 space-y-6 border shadow-sm rounded-xl border-zinc-200 dark:border-white/10"
     wire:cloak
-    x-data="{ showRecoveryCodes: false }"
+    x-data="disclosure"
 >
     <div class="px-6 space-y-2">
         <div class="flex items-center gap-2">
@@ -63,11 +63,11 @@ new class extends Component {
     <div class="px-6">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <flux:button
-                x-show="!showRecoveryCodes"
+                x-show="!open"
                 icon="eye"
                 icon:variant="outline"
                 variant="primary"
-                @click="showRecoveryCodes = true;"
+                x-on:click="show()"
                 aria-expanded="false"
                 aria-controls="recovery-codes-section"
             >
@@ -75,11 +75,11 @@ new class extends Component {
             </flux:button>
 
             <flux:button
-                x-show="showRecoveryCodes"
+                x-show="open"
                 icon="eye-slash"
                 icon:variant="outline"
                 variant="primary"
-                @click="showRecoveryCodes = false"
+                x-on:click="hide()"
                 aria-expanded="true"
                 aria-controls="recovery-codes-section"
             >
@@ -88,7 +88,7 @@ new class extends Component {
 
             @if (filled($recoveryCodes))
                 <flux:button
-                    x-show="showRecoveryCodes"
+                    x-show="open"
                     icon="arrow-path"
                     variant="filled"
                     wire:click="regenerateRecoveryCodes"
@@ -99,11 +99,11 @@ new class extends Component {
         </div>
 
         <div
-            x-show="showRecoveryCodes"
+            x-show="open"
             x-transition
             id="recovery-codes-section"
             class="relative overflow-hidden"
-            x-bind:aria-hidden="!showRecoveryCodes"
+            x-bind:aria-hidden="!open"
         >
             <div class="mt-3 space-y-3">
                 @error('recoveryCodes')

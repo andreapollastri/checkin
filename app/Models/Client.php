@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Access\EmailDomains;
 use App\Enums\ClientAccess;
 use App\Oidc\IdTokenBuilder;
 use Database\Factories\ClientFactory;
@@ -24,6 +25,7 @@ use Laravel\Passport\Scope;
  * @property ClientAccess $access
  * @property int $sort
  * @property list<string>|null $default_roles the `roles` claim of everyone who has no roles of their own here
+ * @property list<string>|null $allowed_email_domains only addresses in these domains sign in; null: any (App\Access\EmailDomains)
  * @property list<string> $redirect_uris
  * @property list<string> $grant_types
  * @property bool $revoked
@@ -52,6 +54,7 @@ class Client extends PassportClient
             'access' => ClientAccess::class,
             'sort' => 'integer',
             'default_roles' => 'array',
+            'allowed_email_domains' => 'array',
         ]);
     }
 
@@ -76,6 +79,25 @@ class Client extends PassportClient
     public function isOpenToEveryone(): bool
     {
         return $this->access === ClientAccess::Everyone;
+    }
+
+    /**
+     * The e-mail domains the application is kept to; none: every address.
+     *
+     * @return list<string>
+     */
+    public function emailDomains(): array
+    {
+        return EmailDomains::parse($this->allowed_email_domains);
+    }
+
+    /**
+     * Is the address in one of the domains of the application? It comes on top of "everyone" and
+     * "assigned people": an assigned person with an address outside does not come in.
+     */
+    public function admitsEmail(?string $email): bool
+    {
+        return EmailDomains::match($this->allowed_email_domains, $email);
     }
 
     /**

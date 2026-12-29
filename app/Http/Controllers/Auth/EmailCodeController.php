@@ -88,6 +88,6 @@ class EmailCodeController extends Controller
     {
         $user = User::query()->whereKey($request->session()->get('login.id'))->first();
 
-        return $user !== null && ! $user->isSuspended() && $user->usesEmailCodes() ? $user : null;
+        return $user !== null && ! $user->isBarred() && $user->usesEmailCodes() ? $user : null;
     }
 }

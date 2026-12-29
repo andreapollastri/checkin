@@ -1,10 +1,12 @@
 <?php
 
+use App\Access\EmailDomains;
 use App\Enums\AccessEvent;
 use App\Models\AccessLog;
 use App\Enums\ClientAccess;
 use App\Models\Client;
 use App\Models\User;
+use App\Oidc\RedirectUri;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -43,6 +45,9 @@ new class extends Component {
     /** The `roles` claim of everyone without roles of their own here, comma separated. */
     public string $defaultRoles = '';
 
+    /** The e-mail domains the application is kept to, comma separated; empty: any address. */
+    public string $emailDomains = '';
+
     /**
      * The roles of each person in this application, comma separated, by person id.
      *
@@ -74,6 +79,7 @@ new class extends Component {
             $this->access = $this->client->access->value;
             $this->userIds = $this->client->users()->pluck('users.id')->all();
             $this->defaultRoles = implode(', ', $this->client->default_roles ?? []);
+            $this->emailDomains = EmailDomains::text($this->client->emailDomains());
             $this->roles = $this->client->users()->get()
                 ->mapWithKeys(fn (User $person): array => [$person->id => implode(', ', (array) (is_string($roles = $person->pivot->roles) ? json_decode($roles, true) : $roles))])
                 ->filter()
@@ -97,6 +103,23 @@ new class extends Component {
     public function people(): Collection
     {
         return User::query()->orderBy('name')->get(['id', 'name', 'email']);
+    }
+
+    /**
+     * Assigned people the e-mail domains typed would keep out: said before saving, not after.
+     */
+    #[Computed]
+    public function peopleOutsideDomains(): int
+    {
+        $domains = EmailDomains::parse($this->emailDomains);
+
+        if ($domains === [] || $this->access !== ClientAccess::Assigned->value) {
+            return 0;
+        }
+
+        return $this->people->whereIn('id', array_map('intval', $this->userIds))
+            ->reject(fn (User $person): bool => EmailDomains::match($domains, $person->email))
+            ->count();
     }
 
     /**
@@ -132,6 +155,7 @@ new class extends Component {
             'userIds' => ['array'],
             'userIds.*' => ['integer', Rule::exists('users', 'id')],
             'defaultRoles' => ['nullable', 'string', 'max:500'],
+            'emailDomains' => ['nullable', 'string', 'max:4000'],
             'roles' => ['array'],
             'roles.*' => ['nullable', 'string', 'max:500'],
         ]);
@@ -146,11 +170,23 @@ new class extends Component {
             }
         }
 
+        if (($rejected = EmailDomains::rejected($this->emailDomains)) !== []) {
+            $this->addError('emailDomains', __('Not a domain: :entries. Write example.com, or *.example.com for its subdomains.', ['entries' => Str::limit(implode(', ', $rejected), 120)]));
+
+            return;
+        }
+
+        if (count($domains = EmailDomains::parse($this->emailDomains)) > EmailDomains::MAX) {
+            $this->addError('emailDomains', __('At most :max domains.', ['max' => EmailDomains::MAX]));
+
+            return;
+        }
+
         $uris = $this->parsedRedirectUris();
 
         foreach ($uris as $uri) {
-            if (! filter_var($uri, FILTER_VALIDATE_URL) || ! in_array(parse_url($uri, PHP_URL_SCHEME), ['http', 'https'], true)) {
-                $this->addError('redirectUris', __('":uri" is not a valid http(s) URL.', ['uri' => $uri]));
+            if (($problem = RedirectUri::problem($uri)) !== null) {
+                $this->addError('redirectUris', $problem);
 
                 return;
             }
@@ -182,6 +218,7 @@ new class extends Component {
         }
 
         $client->default_roles = self::parseRoles($this->defaultRoles) ?: null;
+        $client->allowed_email_domains = $domains ?: null;
         $changes = collect($client->getDirty())->except(['secret', 'updated_at', 'created_at'])->keys()->all();
         $client->save();
 
@@ -287,7 +324,7 @@ new class extends Component {
     @if ($client !== null)
         <div class="grid gap-4 sm:grid-cols-2">
             <flux:input :value="$client->getKey()" :label="__('Client ID')" readonly copyable class="font-mono" />
-            <flux:input :value="rtrim((string) config('app.url'), '/').'/.well-known/openid-configuration'" :label="__('Discovery URL')" readonly copyable />
+            <flux:input :value="\App\Oidc\IdTokenBuilder::issuer().'/.well-known/openid-configuration'" :label="__('Discovery URL')" readonly copyable />
         </div>
     @endif
 
@@ -328,6 +365,16 @@ new class extends Component {
                         <flux:radio :value="$case->value" :label="$case->label()" :description="$case->description()" />
                     @endforeach
                 </flux:radio.group>
+
+                <div class="mt-5">
+                    <flux:input wire:model.live.debounce.500ms="emailDomains" :label="__('Allowed e-mail domains')" placeholder="example.com, *.example.org" class="font-mono" autocomplete="off" :description="__('Empty: any address. With a list, only addresses in these domains sign in, on top of the choice above.')" data-test="client-email-domains" />
+
+                    @if ($this->peopleOutsideDomains > 0)
+                        <flux:text class="mt-2 text-xs text-amber-700 dark:text-amber-400" data-test="client-domains-outside">
+                            {{ trans_choice('{1} :count of the assigned people has an address outside these domains and will not come in.|[2,*] :count of the assigned people have an address outside these domains and will not come in.', $this->peopleOutsideDomains, ['count' => $this->peopleOutsideDomains]) }}
+                        </flux:text>
+                    @endif
+                </div>
 
                 @if ($access === ClientAccess::Assigned->value)
                     <div class="mt-5">

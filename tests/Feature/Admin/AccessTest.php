@@ -2,7 +2,7 @@
 
 use App\Models\User;
 
-$pages = ['/admin', '/admin/users', '/admin/users/create', '/admin/clients', '/admin/clients/create', '/admin/access-logs', '/admin/updates'];
+$pages = ['/admin', '/admin/users', '/admin/users/create', '/admin/clients', '/admin/clients/create', '/admin/access-logs', '/admin/security', '/admin/branding', '/admin/updates'];
 
 test('guests are sent to the login page', function (string $path) {
     $this->get($path)->assertRedirect(route('login'));
@@ -12,8 +12,9 @@ test('a regular person cannot open the administration', function (string $path) 
     $this->actingAs(User::factory()->create())->get($path)->assertForbidden();
 })->with($pages);
 
-test('a suspended administrator cannot open the administration', function () {
-    $this->actingAs(User::factory()->admin()->suspended()->create())->get('/admin')->assertForbidden();
+test('a suspended administrator cannot open the administration: the session ends there', function () {
+    $this->actingAs(User::factory()->admin()->suspended()->create())->get('/admin')->assertRedirect(route('login'))->assertSessionHasErrors('email');
+    $this->assertGuest();
 });
 
 test('an administrator sees every page', function (string $path) {

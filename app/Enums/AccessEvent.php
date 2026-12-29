@@ -36,6 +36,18 @@ enum AccessEvent: string
     case ClientDeleted = 'client_deleted';
     case SecretRegenerated = 'secret_regenerated';
     case Exported = 'exported';
+    case PasswordChanged = 'password_changed';
+    case EmailChanged = 'email_changed';
+    case ProfileUpdated = 'profile_updated';
+    case DataExported = 'data_exported';
+    case AccountDeleted = 'account_deleted';
+    case SessionsRevoked = 'sessions_revoked';
+    case SecondFactorsReset = 'second_factors_reset';
+    case PasswordLinkSent = 'password_link_sent';
+    case SettingsUpdated = 'settings_updated';
+    case DomainChanged = 'domain_changed';
+    case UpdateRequested = 'update_requested';
+    case UpdateSettingsChanged = 'update_settings_changed';
 
     public function label(): string
     {
@@ -72,6 +84,18 @@ enum AccessEvent: string
             self::ClientDeleted => 'Application deleted',
             self::SecretRegenerated => 'Secret regenerated',
             self::Exported => 'Audit log exported',
+            self::PasswordChanged => 'Password changed',
+            self::EmailChanged => 'E-mail changed',
+            self::ProfileUpdated => 'Profile changed',
+            self::DataExported => 'Own data exported',
+            self::AccountDeleted => 'Account deleted',
+            self::SessionsRevoked => 'Signed out everywhere',
+            self::SecondFactorsReset => 'Second factors reset',
+            self::PasswordLinkSent => 'Password link sent',
+            self::SettingsUpdated => 'Branding changed',
+            self::DomainChanged => 'Domain changed',
+            self::UpdateRequested => 'Update requested',
+            self::UpdateSettingsChanged => 'Update settings changed',
         };
     }
 
@@ -81,8 +105,10 @@ enum AccessEvent: string
         return match ($this) {
             self::Login, self::TokenIssued, self::AppAuthorized => 'emerald',
             self::Failed, self::Lockout, self::AppDenied, self::TwoFactorFailed, self::AccountLocked, self::AddressBlocked, self::Reported => 'red',
-            self::TwoFactorDisabled, self::PasskeyDeleted, self::SocialDisconnected, self::EmailCodesDisabled, self::NewDevice, self::UserSuspended, self::UserDeleted, self::ClientDeleted, self::SecretRegenerated => 'amber',
-            self::UserCreated, self::UserUpdated, self::UserReactivated, self::ClientCreated, self::ClientUpdated, self::Unblocked, self::Exported => 'sky',
+            self::TwoFactorDisabled, self::PasskeyDeleted, self::SocialDisconnected, self::EmailCodesDisabled, self::NewDevice, self::UserSuspended, self::UserDeleted, self::ClientDeleted, self::SecretRegenerated,
+            self::PasswordChanged, self::EmailChanged, self::AccountDeleted, self::SessionsRevoked, self::SecondFactorsReset, self::DomainChanged => 'amber',
+            self::UserCreated, self::UserUpdated, self::UserReactivated, self::ClientCreated, self::ClientUpdated, self::Unblocked, self::Exported,
+            self::ProfileUpdated, self::DataExported, self::PasswordLinkSent, self::SettingsUpdated, self::UpdateRequested, self::UpdateSettingsChanged => 'sky',
             default => 'zinc',
         };
     }
@@ -95,6 +121,7 @@ enum AccessEvent: string
         return in_array($this, [
             self::UserCreated, self::UserUpdated, self::UserDeleted, self::UserSuspended, self::UserReactivated,
             self::ClientCreated, self::ClientUpdated, self::ClientDeleted, self::SecretRegenerated, self::Unblocked, self::Exported,
+            self::SecondFactorsReset, self::PasswordLinkSent, self::SettingsUpdated, self::DomainChanged, self::UpdateRequested, self::UpdateSettingsChanged,
         ], true);
     }
 

@@ -18,6 +18,10 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
+// The administration asks for the password again when it was not confirmed lately
+// (CHECKIN_ADMIN_CONFIRM_MINUTES): in these tests it just was. AdminConfirmationTest covers the rest.
+pest()->beforeEach(fn () => confirmPassword())->in('Feature/Admin');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations
@@ -44,7 +48,10 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * The session of the test has just confirmed its password (or a passkey): what `password.confirm` asks for.
+ */
+function confirmPassword(): void
 {
-    // ..
+    test()->withSession(['auth.password_confirmed_at' => time()]);
 }
