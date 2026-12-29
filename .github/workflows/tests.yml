@@ -36,3 +36,9 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      # A known advisory in a package is a failed build, not a note in a changelog.
+      - name: Audit dependencies
+        run: |
+          composer audit --no-interaction
+          npm audit --omit=dev --audit-level=high

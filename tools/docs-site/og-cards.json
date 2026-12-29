@@ -78,10 +78,22 @@
         "path": "/docs/social-login/"
     },
     {
+        "slug": "compliance",
+        "title": "Compliance",
+        "kicker": "Docs · Signing in",
+        "path": "/docs/compliance/"
+    },
+    {
         "slug": "administration",
         "title": "Administration",
         "kicker": "Docs · Administration",
         "path": "/docs/administration/"
+    },
+    {
+        "slug": "branding",
+        "title": "Branding",
+        "kicker": "Docs · Administration",
+        "path": "/docs/branding/"
     },
     {
         "slug": "updates",

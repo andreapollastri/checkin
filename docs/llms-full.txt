@@ -167,6 +167,7 @@ Less personal data, kept for less time, shown to fewer applications — and ever
  Audit log deleted after 365 days
  Addresses can be shortened
  A deleted account leaves only a pseudonym
+ Every person downloads their own data
  Untrusted apps ask for consent first
 
  Secure by default
@@ -174,6 +175,7 @@ A leaked password opens nothing, and every update can be undone.
  Passkeys, authenticator app or email codes
  Locks that double for accounts and addresses
  “This was not me” signs out everywhere
+ An audit log that shows if it was touched
  Updates with a backup and a rollback
 
 Built forOne account,
@@ -191,17 +193,20 @@ One account per person for every tool of the agency — and one switch when some
  Studio, Boogle, Hackly, Newsletter, Hub built in
  Clients only in the apps you assign
  Their own role in each application
+ Your name, colours and domain on the sign-in
 
  ForHosting providers
 Put one sign-in in front of the panels and dashboards you run for your customers, on your own infrastructure.
  Standard OpenID Connect, PKCE, RS256
  Grafana, Gitea, Nextcloud, Portainer, Proxmox
  Applications from the shell with checkin:client
+ White-label: name, colours, typeface, domain
 
  ForSysadmins & IT
 The sign-in of every internal tool in one place, with the evidence an auditor asks for.
  Second factor for admins or everyone
  Audit log with filters and CSV export
+ Controls mapped to GDPR, NIS2, SOC 2, ISO 27001
  Nightly self-updates with a way back
 
 Works withPart of a family of tools
@@ -227,6 +232,8 @@ Checkin behind Cipi
  Who can sign in whereEveryone, or the people assigned
  Audit logKept the way the GDPR asks, exported as CSV
  Security emailsNew devices, locks, “this was not me”
+ BrandingYour name, colours, typeface, picture and domain
+ ComplianceGDPR, NIS2, SOC 2, ISO/IEC 27001: controls and evidence
  Self-updatesNightly, with a backup and a way back
  Artisan commandsAdministrators and applications from the shell
  ProductionHTTPS, the keys, the scheduler — and Cipi
@@ -288,6 +295,8 @@ AreaDetails
 Sign-inE-mail + password, passkeys / security keys (WebAuthn: Touch ID, Face ID, iCloud Keychain, YubiKey…) with or without the password, password reset, e-mail verification, password confirmation for sensitive actions — all via Laravel Fortify
 Second factorAfter the password: the authenticator app (QR code, recovery codes), a passkey or security key of the same account, or a code by email. Required of the administrators by default (CHECKIN_REQUIRE_SECOND_FACTOR: none, admins, everyone)
 Brute forcePer-minute rate limits, plus locks per account (from anywhere) and per address that double at every new lock; Administration → Security lists and lifts them
+SessionsIdle and absolute lifetimes, a bounded "remember me", closed when the password changes; a suspension signs the account out everywhere at once — browsers and the tokens of every application
+Hardened by defaultA Content-Security-Policy with a nonce, frames refused, HSTS, host-only cookies; requests for a host that is not the installation's are refused; the administration asks for the password again — see docs/security.md
 NotificationsEmails for sign-ins from new devices and for locked accounts, with a "This was not me" link that signs the account out everywhere and sends a new-password link; alerts to the administrators
 Google, GitHub, MicrosoftOptional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, the second factor still asked — see docs/social-login.md
 Single sign-onOAuth 2.0 Authorization Code with PKCE and OpenID Connect: discovery, RS256 ID tokens with nonce/at_hash and the real amr/acr/auth_time of the sign-in, JWKS, UserInfo, RP-initiated logout
@@ -295,7 +304,10 @@ RolesPer application: default roles and each person's roles, sent in the roles c
 Access controlEach application is open to everyone or restricted to assigned people; people can be suspended; first-party ("trusted") apps skip the consent screen
 Launcher/dashboard lists the applications a person may open and nudges them to add a second factor
 Administration/admin, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access, roles), audit log, security, overview, updates
-Audit logEvery sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. GDPR: retention, shortened addresses, pseudonyms for deleted accounts
+Audit logEvery sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. Tamper-evident: each entry chained to the one before, checked every night, and forwarded to a log collector if you name one
+BrandingAdministration → Branding: your name, colours, typeface (served by your installation), the picture and the words of the sign-in page, your privacy notice — and the domain it all answers at, verified before it is used — see docs/branding.md
+GDPRRetention for the audit log, locks and unverified accounts; shortened addresses; pseudonyms for deleted accounts; Download my data for every person; no third party in a page
+ComplianceThe controls and the evidence an auditor asks of an identity system — GDPR, NIS2, SOC 2, ISO/IEC 27001 — mapped in docs/compliance.md, with what stays with you
 UpdatesSelf-updating from the GitHub releases (stable) or main (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats
 
 ---
@@ -812,7 +824,8 @@ Application access = EveryoneAny active Checkin account signs in
 Application access = Assigned people onlyOnly the people listed on the application (or on the person's page)
 Application trustedNo consent screen (first-party). Untrusted apps ask once, then remember
 Application disabledNobody; the app receives invalid_client
-Person suspendedNobody signs in with that account, anywhere; existing sessions keep working until they expire, but no application can renew its tokens
+Person suspendedNobody signs in with that account, anywhere, from that moment: its sessions end, and the tokens of every application are revoked
+Person with an unconfirmed e-mailSigns in to Checkin, but to no application until the address is confirmed: nobody is handed an address that may be somebody else's
 Person role = AdministratorAccess to /admin
 
 A refused person sees a friendly "You cannot use X" page (logged as App access denied) with a way back to the app, which receives the standard error=access_denied redirect.
@@ -863,14 +876,40 @@ Google / GitHub / Microsoft (optional, Socialite): only identities connected to 
 Rate limits (per minute): 5 logins per e-mail+IP and 20 per IP, 5 second-factor attempts per account and 20 per IP, 10 passkey ceremonies, 20 code-by-email requests, 20 social sign-in requests per IP, 120 token requests per IP.
 Brute force (App\Security\BruteForce), on a longer window: wrong passwords, codes and passkeys are counted per account (from anywhere) and per address (whatever the account). Past CHECKIN_LOCK_ACCOUNT_FAILURES (8) in CHECKIN_LOCK_WINDOW_MINUTES (15) the account is locked — even against the right password —, past CHECKIN_LOCK_ADDRESS_FAILURES (25) the address is blocked. Every new lock within a day lasts twice as long (5, 10, 20… minutes up to a day). Resetting the password stays open. Administration → Security lists the locks and lifts them.
 Emails: a sign-in from a browser or network not seen in 90 days, and a locked account, are sent to the person with a "This was not me" link (signed, 7 days). Reporting signs the account out everywhere (sessions, "remember me", access and refresh tokens of every application), sends a link to choose a new password and alerts the administrators, who also hear of every lock (once an hour per account or address). Settings → Security shows the recent activity with Not me on each line.
-Changing the password closes every other session.
-Session regenerated at login; AuthenticateSession on the admin panel; secure/HttpOnly cookies in production.
+Suspended accounts are refused at every door — password, passkey, Google, GitHub or Microsoft, the second step — and told so only when the password is right. To anybody else the answer is the same as for an account that does not exist.
+"Forgot your password?" answers the same for an address with an account and one without, and the forms that send email (password link, registration, verification) accept a few requests a minute per address.
+The code by email is in the body of the message, never in its subject: a subject is what a lock screen and a mail log show.
+
+Sessions
+
+A session is regenerated at sign-in and lasts SESSION_LIFETIME minutes idle (120) and CHECKIN_SESSION_MAX_HOURS hours in all (12), however busy. "Remember me" lasts CHECKIN_REMEMBER_DAYS (30), not Laravel's four hundred.
+The cookie is Secure, HttpOnly, SameSite=Lax and, over HTTPS, carries the __Host- prefix: the browser accepts it only from this exact host, so a sibling subdomain cannot plant one. Sessions are encrypted where they are stored.
+A changed password closes every other session, wherever it is open (AuthenticateSession on every page). A password chosen by an administrator, or from the link of Forgot your password?, also revokes the tokens of every application; the person is told by email.
+Signing out everywhere (App\Security\AccountSessions) — after a suspension, a sign-in reported as not me, a reset of the second factors, a deleted account — deletes the sessions kept in the database and, with any other driver, closes each one at its next request.
+A suspension takes effect at once: the open sessions end at their next request, "remember me" stops working, and access and refresh tokens are revoked.
+The administration asks for the password — or a passkey — again when it was last confirmed more than CHECKIN_ADMIN_CONFIRM_MINUTES ago (30). A sign-in made at the keyboard counts; a session brought back by "remember me" does not.
+Changing the e-mail address takes the password: the address is where the password links go. The old address is told, the new one must be confirmed, and until then no application is given it (see below).
+
+The browser
+
+Every response carries the headers that tell the browser what a page may do (App\Http\Middleware\SecurityHeaders):
+
+X-Frame-Options: DENY and frame-ancestors 'none': the sign-in form and the consent screen cannot be laid under another site's buttons.
+A Content-Security-Policy: scripts only from this installation, inline ones only with the nonce of the response; no plugins, no frames, no foreign origin for styles, pictures, fonts or connections. Markup that slipped into a page does not become code. It keeps 'unsafe-eval', which Livewire and Flux need for the expressions of the templates, and has no form-action: after a sign-in the browser is redirected to the application, and browsers apply that directive to the whole chain.
+Strict-Transport-Security (a year, with subdomains) over HTTPS, X-Content-Type-Options: nosniff, Referrer-Policy: same-origin, a Permissions-Policy that leaves only WebAuthn on, and Cache-Control: no-store on pages — a recovery code or a client secret is not kept by the browser.
+Checkin answers only at its own names: the host of APP_URL, the domain of Branding and CHECKIN_TRUSTED_HOSTS. Any other Host is refused with a 400 before anything runs — a forged one would otherwise end up in the link of a password email. /up answers anywhere, for the load balancer.
+Behind a reverse proxy, CHECKIN_TRUSTED_PROXIES lists its addresses: only then are the forwarded address and scheme believed. Without it every visitor has the address of the proxy, and the locks per address lock everybody.
+
+CHECKIN_SECURITY_HEADERS=false (or CHECKIN_CSP=false) leaves them to the web server.
 
 Single sign-on
 
-Authorization Code only (no implicit, no password grant, device code off). PKCE S256 supported for all clients and required for public ones.
-Redirect URIs matched exactly; secrets stored hashed (Passport); client secrets shown once.
-ID tokens RS256 with nonce, at_hash, auth_time, and the amr/acr of the sign-in really made (password, one-time code, passkey, federated; mfa when two factors were used): applications can require a second factor. Access tokens 1 h; refresh tokens 14 days, revoked on use (Passport default).
+Authorization Code only (no implicit, no password grant, device code off). PKCE is S256 or nothing — plain is refused, said or implied —, required of public clients and, with CHECKIN_REQUIRE_PKCE=true, of every application (OAuth 2.1).
+Redirect URIs matched exactly, and registered only when they are one HTTPS address: no wildcard, no fragment, no credentials, http for the machine itself alone (localhost, 127.0.0.1, *.test). Secrets stored hashed (Passport); client secrets shown once.
+An address nobody confirmed is never handed to an application. Somebody who registers with, or changes their address to, one that is not theirs gets no authorization code, no refreshed token and no answer from UserInfo until they confirm it: an application that recognises people by their e-mail cannot be made to take one person for another.
+UserInfo asks again what the token was issued for: a person suspended, taken off the application or with an unconfirmed address is refused, even with a token that has not expired.
+The answer to the application names the issuer (iss, RFC 9207): an application that signs in with several providers can tell an answer of Checkin from one planted by another.
+ID tokens RS256 with nonce, at_hash, auth_time, and the amr/acr of the sign-in really made (password, one-time code, passkey, federated; mfa when two factors were used): applications can require a second factor. Access tokens 1 h (CHECKIN_ACCESS_TOKEN_MINUTES); refresh tokens 14 days (CHECKIN_REFRESH_TOKEN_DAYS), revoked on use (Passport default).
 roles scope: the roles of the person in that application (Administration → Applications → Roles), for the products of the family and any client that maps groups to roles.
 Consent screen for untrusted applications; per-application access control; suspended people refused at /oauth/authorize and logged.
 RP-initiated logout accepts redirects only to registered origins; id_token_hint is verified with our own key.
@@ -878,14 +917,39 @@ RP-initiated logout accepts redirects only to registered origins; id_token_hint 
 
 Administration
 
-No separate admin login or UI: the same passkey/2FA-protected session; the admin middleware (User::canAdminister()) enforces the role on every /admin/* route.
+No separate admin login or UI: the same passkey/2FA-protected session; the admin middleware (User::canAdminister()) enforces the role on every /admin/* route and on every action of a page already open: somebody demoted or suspended cannot go on from a page they had loaded.
+Opening the administration asks for the password or a passkey again (CHECKIN_ADMIN_CONFIRM_MINUTES).
+The role is never taken from a form: it is given by an administrator, or by checkin:admin.
+The other administrators are told by email of a new administrator and of a change of domain; nobody deletes the last administrator, their own account included.
+Reset second factors (a person's page), for somebody who lost their phone or their key: logged, signed out everywhere, and told to the person.
+php artisan checkin:security-check — and Administration → Security — reads the configuration as an auditor would: debug mode, HTTPS, cookies, the second-factor policy, administrators without one, the signing key and its permissions, the mailer, the scheduler. It fails (exit code 1) on anything critical: put it in the deploy.
 Updates: only administrators can ask for one; the updater verifies that a release's VERSION matches its tag, never installs an older build, and refuses tracked files changed by hand unless forced.
 Administrators cannot suspend or demote themselves.
-Every security-relevant event — and every change an administrator makes to people and applications, with who made it — is written to the audit log (access_logs) with IP and user agent. GDPR: entries are deleted after CHECKIN_AUDIT_RETENTION_DAYS (365) by model:prune, addresses can be shortened (CHECKIN_AUDIT_MASK_IP: IPv4 /24, IPv6 /48), secrets never reach the log, and a deleted account leaves only a pseudonym (Deleted account #…) in its entries and in the failed attempts typed with its address.
 
-Known limits / to-do candidates
+Audit log
 
-Suspending a person does not revoke sessions already open in applications (they expire by themselves). Back-channel logout to the applications would close this gap.
+Every security-relevant event — and every change an administrator makes to people, applications, branding and updates, with who made it — is written to the audit log (access_logs) with IP and user agent. Secrets never reach it. The export to CSV writes as text any cell a spreadsheet would run as a formula: a browser's name and a typed address are chosen by whoever tried to sign in.
+Tamper-evident (App\Audit\AuditChain). Each entry is written with a digest: an HMAC of its content with a key derived from the application key. Somebody who can write to the database, and nothing else, cannot change an entry or add one without it showing. Entries are then sealed in order, every minute: each receives the HMAC of the seal before it, its id and its digest, so one that disappears breaks the chain at the next.
+php artisan checkin:audit seals what is pending and checks everything; it runs every night and emails the administrators when an entry was changed, removed or written by something else. Retention keeps the chain whole: the seal of the last entry deleted stays as the anchor of the ones that remain. An erased account (below) is redacted: marked, counted, and the chain around it still holds.
+CHECKIN_AUDIT_LOG_CHANNEL hands every entry, as one line of JSON, to a log channel as it is written: audit (daily files in storage/logs, kept as long as the entries), syslog, stderr — whatever takes it to a collector this server cannot rewrite. That is what proves the newest entries were not cut off, which no chain kept in the same database can.
+
+Personal data
+
+Kept for less time: the audit log for CHECKIN_AUDIT_RETENTION_DAYS (365), locks and blocks that ended for CHECKIN_BLOCK_RETENTION_DAYS (30), expired tokens and password links purged every night, accounts that never confirmed their address deleted after CHECKIN_UNVERIFIED_RETENTION_DAYS when set.
+Less of it: addresses can be shortened in the audit log (CHECKIN_AUDIT_MASK_IP: IPv4 /24, IPv6 /48) and the browser left out (CHECKIN_AUDIT_STORE_USER_AGENT=false); an application learns what its scopes allow, and untrusted ones ask first.
+Access and portability (GDPR art. 15, 20): Settings → Profile → Download my data — the account, the second factors that exist, connected accounts, applications and roles, and what the audit log says. No secret is in it: no password hash, no authenticator secret, no key material.
+Erasure (art. 17): deleting an account removes its passkeys, connected accounts and assignments, revokes its tokens, and leaves a pseudonym (Deleted account #…) in its entries of the audit log and in the failed attempts typed with its address.
+Nobody else: self-hosted, typefaces served by the installation, no analytics, nothing loaded from another origin.
+
+The frameworks these answer to, article by article and control by control: compliance.md.
+
+Known limits
+
+A suspension revokes the tokens of every application at once, but an application that keeps a long session of its own lets the person stay until it ends. Back-channel logout to the applications would close this gap.
+The audit chain cannot prove that the newest entries were not cut off, nor resist somebody who holds both the database and the application key: forward the entries to a collector for that.
+The Content-Security-Policy allows unsafe-eval (Livewire, Flux).
+One signing key pair: rotating it signs everybody out of every application at once.
+Updates are checked against their release tag, not against a cryptographic signature.
 Was this you? The emails and the locks
 
 Interactive. The real screens, in motion: pause, step through them, or open them full screen.
@@ -1113,6 +1177,141 @@ To add another provider (GitLab, Apple, Keycloak…): add a case to SocialProvid
 
 ---
 
+# Compliance
+
+URL: https://checkin.web.ap.it/docs/compliance/
+
+GDPR, NIS2, SOC 2 and ISO/IEC 27001: the controls, the evidence, and what stays with you.
+
+What Checkin gives an organisation that answers to the GDPR, to NIS2, or to an auditor for SOC 2 or ISO/IEC 27001 — and what it does not.
+
+A certificate or a report is about an organisation: its people, its processes, its suppliers. No software is "ISO 27001 certified" or "GDPR compliant" by itself, and Checkin is not either. What an identity provider can do is carry the technical controls those frameworks ask of access to systems, and keep the evidence that they work. That is what this page lists, control by control, with where to look. What stays with you is at the end, and is not short.
+
+The controls
+
+ControlWhat Checkin doesWhere it is
+One identity per personOne account for every application; a stable subject (sub) per person; no shared accounts neededApplications
+Multi-factor authenticationPasskeys and security keys (WebAuthn), authenticator app, codes by email; required of the administrators or of everyone (CHECKIN_REQUIRE_SECOND_FACTOR); the method really used travels to the applications (amr, acr) so they can demand itSecurity
+Password policy12+ characters, mixed, checked against known breaches; bcrypt; never logged, never exportedSecurity
+Least privilegeApplications open to everyone or to the people assigned; roles per application in the tokens; two roles on Checkin itselfRoles
+Privileged accessThe administration asks for the password or a passkey again (CHECKIN_ADMIN_CONFIRM_MINUTES); a second factor required of administrators by default; a new administrator, a change of domain and every lock are told to the others; nobody removes the last administratorAdministration
+Joiners, movers, leaversInvitation by email; a suspension takes effect at once — sessions, "remember me" and the tokens of every application; deleting an account revokes everything it heldAdministration
+Session managementIdle and absolute lifetimes, a bounded "remember me", sessions closed when the password changes or the account is signed out everywhere; cookies Secure, HttpOnly, SameSite=Lax, host-only (__Host-)Security
+Brute force and abuseRate limits per minute; locks per account and per address that double; limits on the forms that send email; no difference between an address with an account and one withoutSecurity
+Audit trailEvery sign-in, failure, lock, token issued, change to an account and every act of an administrator, with who, when, from whereAdministration
+Integrity of the audit trailEach entry carries a keyed digest and is chained to the one before; a nightly check tells the administrators when an entry was changed, added or removed; entries can be forwarded as they are written to a collector outside the serverSecurity
+Detection and alertingEmails for sign-ins from new devices and for locks, with This was not me; alerts to the administrators; a page of locks, failed attempts by address and reported sign-insAdministration
+Encryption in transitHTTPS only: HSTS, cookies that never travel in the clear, redirect URIs that must be HTTPS; tokens signed RS256 with a key of 2048 bits or moreSecurity
+Encryption at restPasswords hashed (bcrypt); authenticator secrets and recovery codes encrypted; client secrets hashed; sessions encrypted where they are stored; codes by email kept as an HMAC. Encrypting the database files and the disk is the server'sDeployment
+Secure configurationphp artisan checkin:security-check reads the installation as an auditor would and fails a deploy on anything critical; the same list is on Administration → SecurityAdministration
+Vulnerability managementDependencies checked against known advisories at every push (composer audit, npm audit) and updated by Dependabot; a private channel to report a weakness (SECURITY.md); /.well-known/security.txt for your own installationSECURITY.md
+Change managementUpdates from the release tags, with a database backup and a rollback; every update asked for, and every change of channel, in the audit log; the nightly update can be turned off where each change must be approved firstUpdates
+Data minimisationWhat an application learns is what its scopes allow; untrusted applications ask for consent; no provider token is stored for Google, GitHub or Microsoft; addresses in the audit log can be shortenedOpenID Connect
+Storage limitationThe audit log is deleted after CHECKIN_AUDIT_RETENTION_DAYS; ended locks, expired tokens and password links are purged; accounts that never confirmed their address can be deleted after CHECKIN_UNVERIFIED_RETENTION_DAYSConfiguration
+Rights of the personAccess and portability: Download my data in Settings → Profile. Rectification: the profile. Erasure: Delete account, which leaves a pseudonym in the audit logSecurity
+TransparencyLinks to your privacy notice and terms under the sign-in form; a consent screen that says what an application will knowBranding
+No third partiesSelf-hosted; typefaces served by the installation; no analytics, no trackers, no content loaded from elsewhere (and a Content-Security-Policy that would refuse it)Branding
+
+Where each framework asks for it
+
+The references are the ones an auditor will name. They say where a control is relevant: whether it is sufficient is for the auditor and for your own risk assessment.
+
+GDPR — Regulation (EU) 2016/679
+
+ArticleWhat it asksIn Checkin
+5(1)(c), 25Data minimisation; protection by design and by defaultScopes and consent, invite-only by default, no provider tokens, shortened addresses
+5(1)(e)Storage limitationRetention of the audit log, of locks, of unverified accounts; purged tokens and links
+5(1)(f), 32Integrity, confidentiality, security of processingSecond factors, encryption, sessions, brute-force protection, the tamper-evident audit log
+13Information to the personPrivacy notice and terms on the sign-in page; the consent screen
+15, 20Access, portabilityDownload my data (JSON)
+16RectificationSettings → Profile; administrators for the rest
+17ErasureDelete account; pseudonyms in the audit log; checkin:prune-accounts
+30Records of processingThe audit log is evidence for yours; the record itself is yours to keep
+33, 34Notification of a breachAlerts and the audit log tell you that and what; notifying is yours
+
+NIS2 — Directive (EU) 2022/2555, Article 21(2)
+
+PointMeasureIn Checkin
+(b)Incident handlingAlerts, This was not me, sign-out everywhere, the audit log and its export as evidence
+(d)Supply chain securityOpen source, self-hosted, dependencies audited at every push; no service of ours in your sign-ins
+(e)Security in acquisition, development and maintenance; vulnerability handling and disclosureSECURITY.md, security.txt, the test suite, static analysis, dependency audits
+(f)Assessing the effectiveness of the measurescheckin:security-check, checkin:audit, the overview of people without a second factor
+(h)Cryptography and encryptionRS256 tokens, WebAuthn, bcrypt, encrypted secrets and sessions, HTTPS only
+(i)Access controlWho can sign in where, roles, suspension, the administration's own safeguards
+(j)Multi-factor authenticationPasskeys, authenticator app, codes by email; required by policy; reported to the applications
+
+Points (a), (c) and (g) — risk policies, business continuity and backups, training — are organisational: see below.
+
+SOC 2 — Trust Services Criteria
+
+CriterionAboutIn Checkin
+CC6.1Logical access securitySingle sign-on, second factors, encrypted secrets, signed tokens
+CC6.2Registering and authorising users; withdrawing credentialsInvitations, verified addresses, suspension and deletion that revoke everything
+CC6.3Access by role, least privilege, changes and removalsAccess per application, roles, every change logged with who made it
+CC6.6Threats from outside the boundaryBrute-force protection, rate limits, security headers, host and proxy checks
+CC6.7Transmission of informationHTTPS only, HSTS, exact HTTPS redirect URIs, PKCE (S256)
+CC7.1Configuration changes and new vulnerabilitiescheckin:security-check, dependency audits in CI, Dependabot
+CC7.2, CC7.3Monitoring for anomalies; evaluating eventsThe audit log and its nightly integrity check, alerts, Administration → Security, forwarding to a collector
+CC8.1Change managementReleases with backup and rollback, updates and their settings in the audit log
+C1.2, P4Disposal and retention of confidential and personal informationRetention settings, purges, erasure with pseudonyms
+P5Access of the person to their dataDownload my data, the profile
+
+ISO/IEC 27001:2022 — Annex A
+
+ControlTitleIn Checkin
+A.5.15, A.5.18Access control; access rightsWho can sign in where, roles, suspension, the overview and the filters to review them
+A.5.16, A.5.17Identity management; authentication informationOne account per person; passwords, passkeys and second factors and how they are issued, reset and revoked
+A.5.28, A.5.33Collection of evidence; protection of recordsThe tamper-evident audit log, its export, forwarding to a collector
+A.5.34Privacy and protection of PIISee GDPR above
+A.8.2Privileged access rightsThe administration's confirmation, required second factor, alerts on new administrators
+A.8.5Secure authenticationWebAuthn, TOTP, rate limits and locks, generic errors, session rules
+A.8.8Management of technical vulnerabilitiesDependency audits, Dependabot, SECURITY.md, self-updates
+A.8.9Configuration managementcheckin:security-check, everything in .env and documented
+A.8.10, A.8.11Information deletion; data maskingRetention and purges; shortened addresses and pseudonyms
+A.8.15, A.8.16Logging; monitoring activitiesThe audit log, its integrity check, the alerts
+A.8.24Use of cryptographySee NIS2 (h) above
+A.8.25–A.8.29Secure development, coding and testingStatic analysis (PHPStan), 260+ tests of the security behaviour, dependency audits and pinned actions in CI
+A.8.32Change managementSee SOC 2 CC8.1 above
+
+Evidence, on demand
+
+What to hand an auditor, and how to produce it:
+
+EvidenceHow
+Who has access to whatAdministration → People and Applications (filters by role, status, second factor)
+Who did what, and whenAdministration → Audit log → Export CSV (the export is itself logged)
+That the log was not alteredphp artisan checkin:audit --json
+How the installation is configuredphp artisan checkin:security-check --json
+Who has no second factorAdministration → People → Second factor: none; the overview
+What Checkin holds about a personSettings → Profile → Download my data, by the person
+Which version runs, and its changesAdministration → Updates; CHANGELOG.md
+
+What stays with you
+
+Checkin cannot do these, and no audit passes without them:
+
+Policies and risk assessment — an information security policy, an access control policy, a risk register, and somebody accountable for them (ISO 27001 clauses 4–10; NIS2 art. 20 and 21(2)(a)).
+The legal side of personal data — the lawful basis, the record of processing (art. 30), the privacy notice the links point to, a DPIA where one is due, and agreements with whoever hosts the server or sends the email (art. 28).
+Access reviews — Checkin shows who has what; somebody has to look, regularly, and remove what is no longer needed.
+Incident response — who is called, who decides, who notifies the authority and the people within the deadlines (GDPR art. 33: 72 hours; NIS2 art. 23: an early warning within 24 hours). Checkin gives the facts.
+Backups and continuity — the database and the two signing keys, restored in a test now and then. Checkin backs up before an update, not every night.
+The server — the operating system, the firewall, the TLS certificate, disk encryption, who has a shell on it. Whoever reads the application key and the database reads everything.
+The applications behind — Checkin signs people in; what each application lets them do, and how long its own sessions last, is the application's.
+People — training, onboarding and offboarding procedures, and a second administrator.
+
+Known limits
+
+Said plainly, so they are in your risk assessment and not a surprise in an audit:
+
+Sessions inside the applications are theirs: a suspension stops new sign-ins and new tokens at once, but an application that keeps its own long session lets the person stay until it ends. Back-channel logout would close this.
+The audit chain proves that entries were not changed or removed in the middle. It cannot prove that the newest ones were not cut off, or resist somebody who holds both the database and the application key: forward the entries to a collector (CHECKIN_AUDIT_LOG_CHANNEL) for that.
+The Content-Security-Policy allows unsafe-eval, which Livewire and Flux need to evaluate the expressions of the templates. Inline scripts still need the nonce of the response.
+Signing keys are one pair: rotating them signs everybody out of every application at once. There is no overlap of an old and a new key.
+Updates come from the GitHub repository over HTTPS and are checked against their tag, not against a cryptographic signature.
+RP-initiated logout ends a session on a request from another site, by design of the standard; it can only sign somebody out.
+
+---
+
 # Administration
 
 URL: https://checkin.web.ap.it/docs/administration/
@@ -1121,19 +1320,24 @@ People, applications, roles, the audit log and the locks, day to day.
 
 Everything happens under Administration in the sidebar (/admin/*), with the same session and interface as the rest of Checkin. Only people with role Administrator see it; the first one comes from php artisan checkin:admin or db:seed.
 
+Opening it asks for your password — or a passkey — again when you last confirmed it more than half an hour ago (CHECKIN_ADMIN_CONFIRM_MINUTES): a session left open is not yet the keys of every account. A page already open stops working the moment its administrator is demoted or suspended.
+
 People
 
 Add person — name, e-mail, optional username, role. Leave the password empty to send an invitation: the person receives a link to choose their password (Fortify's reset flow). Tick E-mail verified when you trust the address, otherwise they must confirm it first.
 Second factor — the list shows the authenticator app (2FA), the number of passkeys and codes by email; the filter finds the people with none. Checkin cannot enrol a passkey for someone: ask them to open Security after their first sign-in. With CHECKIN_REQUIRE_SECOND_FACTOR (admins by default, or everyone) they must add one — app, passkey or codes by email — before anything else. The overview and Security count people without any second factor.
-Suspend — the person cannot sign in anywhere; their existing sessions last until they expire (Checkin's session lifetime, the apps' sessions), and the applications cannot renew their tokens. Delete the person to revoke everything at once.
+Suspend — the person cannot sign in anywhere, from that moment: their open sessions end at the next request, "remember me" stops working, and the access and refresh tokens of every application are revoked (Signed out everywhere in the audit log). An application that keeps a session of its own lets them stay until it ends.
+New password — a password you choose for somebody signs them out everywhere too, and they are told by email.
+Reset second factors — for somebody who lost their phone or their key: the authenticator app, the passkeys and the codes by email are removed, the account is signed out everywhere, and the person sets them up again after signing in with the password. They are told by email. Do it only once you know it is really them asking.
+Role — making somebody an administrator is told to the other administrators by email.
 Connected accounts — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see social-login.md). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 Assigned applications — the restricted applications this person may use. Applications open to everyone are not listed here.
 Send password link — re-sends the reset e-mail.
-You cannot suspend or demote yourself.
+You cannot suspend or demote yourself, and the last administrator cannot delete their own account.
 
 Applications
 
-Register application — name, description, launch URL, redirect URIs (one per line, exact), trusted, access mode, assigned people. On save you land on the edit page with the client secret shown once, together with the .env lines to paste, for a product of the family and for the client package.
+Register application — name, description, launch URL, redirect URIs (one per line, exact, HTTPS: http only for localhost, 127.0.0.1 and *.test), trusted, access mode, assigned people. On save you land on the edit page with the client secret shown once, together with the .env lines to paste, for a product of the family and for the client package.
 Regenerate secret — invalidates the old one immediately; update the application right after.
 Disabled — stops every sign-in to that application (invalid_client).
 Trusted — no consent screen. Keep it on for your own apps; turn it off for tools other people run.
@@ -1158,12 +1362,34 @@ Account locked / Address blocked / Unblockedbrute-force protection, and an admin
 Reported as not methe person used the link of an email, or Not me in Settings → Security
 Person added / changed / suspended / reactivated / deletedPeople pages (the changed fields, never the password)
 Application registered / changed / deleted, Secret regeneratedApplications pages (never the secret)
+Signed out everywhere, Second factors reset, Password link sentWhat an administrator did to a person's access
+Password changed, E-mail changed, Profile changedSettings, by the person (the address before, never the password)
+Own data exported, Account deletedDownload my data; an account deleted by its owner or by retention
+Branding changed, Domain changedAdministration → Branding (what changed; the addresses before and after)
+Update requested, Update settings changedAdministration → Updates (the channel, the nightly update)
 
 GDPR: entries older than CHECKIN_AUDIT_RETENTION_DAYS (365) are deleted every night, CHECKIN_AUDIT_MASK_IP=true keeps addresses shortened, and deleting a person replaces their e-mail, address and browser with a pseudonym in every entry about them.
 
+The log is tamper-evident: every entry carries a digest and is chained to the one before, and a check every night emails the administrators when one was changed, added or removed. From the server, at any time:
+
+Terminal
+php artisan checkin:audit # seals what is pending, checks every entry; exit code 1 when something does not add up
+php artisan checkin:audit --json # the same, for a monitor or an auditor
+
+CHECKIN_AUDIT_LOG_CHANNEL=audit (or syslog, stderr) also writes every entry as a line of JSON for a log collector. See security.md.
+
 Security
 
-Brute-force protection at work: the accounts locked and the addresses blocked right now (with Unlock), the failed attempts of the last 24 hours by address, the sign-ins people reported as not theirs, the second-factor policy and the emails sent. Thresholds: CHECKIN_LOCK_* in .env.
+Configuration comes first: this installation read as an auditor would — debug mode, HTTPS, cookies, the second-factor policy, administrators without a second factor, the signing key, the mailer, the scheduler — with what to change for each. The same list from the server, failing a deploy on anything critical:
+
+Terminal
+php artisan checkin:security-check
+
+Then brute-force protection at work: the accounts locked and the addresses blocked right now (with Unlock), the failed attempts of the last 24 hours by address, the sign-ins people reported as not theirs, the second-factor policy and the emails sent. Thresholds: CHECKIN_LOCK_* in .env.
+
+Branding
+
+The name, the colours, the typeface, the picture of the sign-in page and its words, the links to your privacy notice and terms, and the domain the installation answers at — verified before it is used, because it is also the issuer the applications trust and the address passkeys are bound to. See branding.md.
 
 Updates
 
@@ -1177,6 +1403,77 @@ Watch the overview: failed sign-ins in the last 24 hours, people without a secon
 The administration at work
 
 Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
+---
+
+# Branding
+
+URL: https://checkin.web.ap.it/docs/branding/
+
+Your name, your colours, your typeface and your picture on the sign-in page — and the domain it answers at.
+
+Administration → Branding makes the sign-in page yours: the name, the colours, the typeface, the picture beside the form and the words over it, the links to your privacy notice and terms — and the domain the whole installation answers at. Nothing needs a deploy; with nothing chosen, Checkin looks and answers as it ships.
+
+Only administrators open the page, after confirming their password or a passkey, and every change is written to the audit log (Branding changed, Domain changed) with who made it.
+
+Name
+
+Shown on every page, in the title of the browser and in the subject and the sender of the emails. Leave it empty for APP_NAME. The sign-in page then reads Your name · Single sign-on by Checkin.
+
+Colours
+
+One colour is enough.
+
+Primary — buttons, links and the focus ring. Checkin derives the shades of the light and of the dark theme from it and checks each for contrast (WCAG): a brand colour too pale for white text gets dark text, one too dark for the dark theme is lightened there. The padlock of the logo takes it too.
+Second colour — the glow of the sign-in panel and the second line of the motto. Empty: a lighter tint of the primary.
+Panel background — the ground of the sign-in panel. Empty: almost black.
+
+A colour is written #rrggbb. What reaches the page is never what was typed, but hex values Checkin computed from it.
+
+Typeface
+
+Instrument Sans (the default), Inter, Geist, IBM Plex Sans, DM Sans, Manrope, Source Sans 3, Open Sans, Poppins, Montserrat, Lora, or System — the typeface of the device, nothing loaded.
+
+Every one is built into the assets and served by your installation. A page loads only the one in use, and no visitor is ever sent to a font host: their address goes to nobody (the reason a web font fetched from a third party needs a legal basis under the GDPR).
+
+Sign-in page
+
+Beside the form, from 1024 pixels of width:
+
+Picture — a JPEG, PNG or WebP of yours, up to 5 MB and at least 600 × 400, instead of the drawing. It is drawn again before it is stored: whatever travelled in the file — where a photo was taken, a comment, anything hidden after the pixels — stays behind. SVG is refused: it is a document that can carry scripts, not a picture. Remove brings the drawing back, in your colours.
+Motto — two lines; the second takes the brand colours. Empty: One account. Every app.
+Words under the motto — a sentence about what people are signing in to.
+
+Privacy and terms
+
+Two links, shown under the sign-in form: where people read how their data is used before they type anything (GDPR, art. 13), and the terms of use. Only http(s) addresses are accepted.
+
+Domain
+
+The address of the installation is more than a look. It is the one in every link and email, the issuer the applications trust, and the name passkeys are bound to. It starts as the host of APP_URL; an administrator can move it to another domain — login.example.com — without touching the server's configuration.
+
+Before anything changes:
+
+Point the DNS record of the domain to the server, and have the web server answer for it with a valid certificate.
+In Administration → Branding, type the domain and choose Use this domain…. Checkin lists what will change and asks you to confirm.
+Checkin then asks for itself at https://<domain>/.well-known/checkin-domain and compares the answer with a token it has just made. If anything else answers — another server, no certificate, nothing — the domain is refused and nothing changes.
+
+From the moment it answers:
+
+The issuer is https://<domain>. Update it in every application (SSO_OIDC_ISSUER, CHECKIN_URL, or the discovery address); until then some will refuse the sign-in, because the tokens name an issuer they do not expect. The endpoints the applications call (/oauth/token, /oauth/userinfo, the keys, the discovery document) keep answering at the old address too, so nothing is unreachable in between.
+Passkeys stop answering: a passkey belongs to the address it was created at. People sign in with their password and another second factor, find the old passkeys marked previous address in Settings → Security, and add them again. Somebody whose only second factor was a passkey needs it reset from their page (Reset second factors). For the same reason Checkin refuses the change to an administrator who could not come back: add an authenticator app or codes by email first.
+Everyone signs in again, and pages asked at the old address lead to the new one.
+Every administrator receives an email saying the address changed, and who changed it.
+
+Back to the host of APP_URL: the button beside the field, or from the server —
+
+Terminal
+php artisan checkin:domain # the address in use, and the names it answers at
+php artisan checkin:domain login.example.com # verify, then use
+php artisan checkin:domain login.example.com --force # when the server cannot reach its own public name
+php artisan checkin:domain --reset # back to APP_URL — also the way out if the domain stops answering
+
+Checkin answers only at the host of APP_URL, at the domain chosen here, and at the names listed in CHECKIN_TRUSTED_HOSTS. A request for any other host is refused before anything runs: a forged Host header never reaches a link in an email.
 
 ---
 
@@ -1213,6 +1510,10 @@ URL: https://checkin.web.ap.it/docs/commands/
 CommandRole
 checkin:admin {email?} [--name] [--password]Create an administrator or promote an existing person (also lifts a suspension)
 checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--description=…]Register an application and print its credentials
+checkin:domain {domain?} [--reset] [--force]Show the address of the installation, move it to a domain (verified first) or back to APP_URL
+checkin:security-check [--json]Read the configuration as an auditor would; exit code 1 on anything critical — for a deploy script
+checkin:audit [verify\|seal] [--alert] [--json]Seal the audit log and check that no entry was changed, added or removed (nightly, with an email to the administrators)
+checkin:prune-accounts [--dry-run]Delete the accounts that never confirmed their address within CHECKIN_UNVERIFIED_RETENTION_DAYS (nightly)
 passport:keysGenerate the RSA key pair (first install)
 app:update …Self-update (see Updates)
 passport:purgeRemove revoked and expired tokens and codes (scheduled daily)
@@ -1228,7 +1529,7 @@ Discovery, authorization, token, UserInfo, keys and logout, at a glance.
 
 EndpointPath
 DiscoveryGET /.well-known/openid-configuration
-AuthorizationGET /oauth/authorize (response_type=code, PKCE S256, nonce supported)
+AuthorizationGET /oauth/authorize (response_type=code, PKCE S256 only, nonce supported; the answer carries iss)
 TokenPOST /oauth/token (authorization_code, refresh_token, client_credentials; client_secret_post, client_secret_basic or public + PKCE)
 UserInfo`GETPOST /oauth/userinfo (Bearer access token with openid` scope)
 JWKSGET /oauth/jwks
@@ -1372,8 +1673,15 @@ CHECKIN_REQUIRE_SECOND_FACTORadminsnone, admins or everyone: who must set up a s
 CHECKIN_LOCK_WINDOW_MINUTES, CHECKIN_LOCK_ACCOUNT_FAILURES, CHECKIN_LOCK_ADDRESS_FAILURES, CHECKIN_LOCK_MINUTES, CHECKIN_LOCK_MAX_MINUTES15, 8, 25, 5, 1440Brute force: failures before an account or an address is locked, and for how long (doubling)
 CHECKIN_NOTIFY_NEW_DEVICE, CHECKIN_NOTIFY_LOCKED_ACCOUNT, CHECKIN_ALERT_ADMINISTRATORStrueThe security emails
 CHECKIN_AUDIT_RETENTION_DAYS, CHECKIN_AUDIT_MASK_IP, CHECKIN_AUDIT_STORE_USER_AGENT365, false, trueAudit log and GDPR
+CHECKIN_AUDIT_LOG_CHANNEL—Also write every audit entry, as a line of JSON, to this log channel: audit (daily files), syslog, stderr… for a log collector
+CHECKIN_UNVERIFIED_RETENTION_DAYS, CHECKIN_BLOCK_RETENTION_DAYS0 (kept), 30Days before an account that never confirmed its address is deleted; days an ended lock is remembered
+CHECKIN_REMEMBER_DAYS, CHECKIN_SESSION_MAX_HOURS, CHECKIN_ADMIN_CONFIRM_MINUTES30, 12, 30How long "remember me" lasts; the longest life of a session (0: idle time only); when the administration asks for the password again (0: never)
+CHECKIN_TRUSTED_PROXIES, CHECKIN_TRUSTED_HOSTS—The addresses of the reverse proxy in front (comma separated, CIDR, *); other host names to answer at besides APP_URL and the domain of Branding
+CHECKIN_SECURITY_HEADERS, CHECKIN_CSP, CHECKIN_HSTS_MAX_AGEtrue, true, 31536000The security headers and the Content-Security-Policy of every response
+CHECKIN_REQUIRE_PKCE, CHECKIN_ACCESS_TOKEN_MINUTES, CHECKIN_REFRESH_TOKEN_DAYSfalse, 60, 14PKCE for every application (OAuth 2.1); token lifetimes
+CHECKIN_SECURITY_CONTACT—Where to report a weakness: published at /.well-known/security.txt
 
-Token lifetimes and scopes live in App\Providers\AppServiceProvider::configurePassport(); Fortify features in config/fortify.php.
+The name, the colours, the typeface, the picture of the sign-in page and the domain are not in .env: administrators choose them in Administration → Branding. Scopes live in App\Providers\AppServiceProvider::configurePassport(); Fortify features and the steps of the sign-in in config/fortify.php.
 
 ---
 
@@ -1381,14 +1689,15 @@ Token lifetimes and scopes live in App\Providers\AppServiceProvider::configurePa
 
 URL: https://checkin.web.ap.it/docs/production/
 
-Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…
+Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behin…
 
-Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSION_SECURE_COOKIE=true.
+Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behind a reverse proxy or a load balancer: CHECKIN_TRUSTED_PROXIES.
 php artisan passport:keys once; back the keys up (they sign every ID token; losing them logs everybody out, leaking them lets anyone forge identities).
 php artisan migrate --force, then php artisan checkin:admin you@ap.it and add a passkey immediately.
 php artisan checkin:client … for each application; paste the lines it prints in the .env of the application.
 Add the cron entry for the scheduler (passport:purge, model:prune for the audit log and the updater run from it); configure the mailer; keep storage/ out of git and out of the web root.
-Hardening: rate limits (login, two-factor, passkeys, oauth-token) are in the providers, brute-force locks in CHECKIN_LOCK_*; keep CHECKIN_REQUIRE_SECOND_FACTOR=admins (or everyone).
+Hardening: rate limits (login, two-factor, passkeys, oauth-token) are in the providers, brute-force locks in CHECKIN_LOCK_*; keep CHECKIN_REQUIRE_SECOND_FACTOR=admins (or everyone). The security headers, the cookie rules and the host check are on by default.
+php artisan checkin:security-check as the last step of every deploy: it reads the configuration as an auditor would and fails on anything critical.
 
 Details and a checklist: docs/deployment.md.
 
@@ -1398,31 +1707,35 @@ Details and a checklist: docs/deployment.md.
 
 URL: https://checkin.web.ap.it/docs/deployment/
 
-Checklist DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.E…
+Checklist DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later — in .env or from Administration →…
 
 Checklist
 
-DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.
+DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later — in .env or from Administration → Branding — means re-enrolling every passkey and updating the issuer in every application.
 Environment.env
  APP_ENV=production
  APP_DEBUG=false
  APP_URL=https://checkin.example.com
- SESSION_SECURE_COOKIE=true
- SESSION_DRIVER=database # or redis
+ SESSION_DRIVER=database # or redis; cookies are Secure and sessions encrypted by default
  CACHE_STORE=redis # or database
  QUEUE_CONNECTION=database # mails are queued
  MAIL_* # invitations, resets, verification
  CHECKIN_REGISTRATION=false
  PASSKEYS_USER_HANDLE_SECRET= # a long random string, set once, never rotated
+ CHECKIN_REQUIRE_SECOND_FACTOR=everyone # "admins" at least
+ CHECKIN_TRUSTED_PROXIES=10.0.0.5 # the reverse proxy or load balancer in front, if any
+ CHECKIN_AUDIT_LOG_CHANNEL=audit # or syslog / stderr: the audit log, for a collector
+ CHECKIN_SECURITY_CONTACT=security@example.com
 
 Keys — php artisan passport:keys once; store storage/oauth-private.key and oauth-public.key outside the deploy artefact (or pass them with PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY). Back them up. Rotating them invalidates every token and changes the JWKS kid; applications refresh keys automatically.
 Database — php artisan migrate --force.
 First administrator — php artisan checkin:admin you@ap.it, sign in, add a passkey and TOTP (recovery codes in a safe place).
 Applications — php artisan checkin:client … per app; set their CHECKIN_*; mark production redirect URIs only.
 Assets — npm ci && npm run build on the build machine; php artisan optimize after deploy.
-Scheduler & queue — php artisan schedule:run every minute (it runs passport:purge and the self-updater), a queue worker for mail.
+Scheduler & queue — php artisan schedule:run every minute (retention, the sealing and the nightly check of the audit log, passport:purge and the self-updater start from it), a queue worker for mail.
 Updates — once the first release is tagged on GitHub (tag = VERSION), the Updates page keeps the installation current: check APP_UPDATES, APP_UPDATE_CHANNEL and that git, composer and npm are on the scheduler user's PATH. Install with git clone or as a Cipi/Deployer release so the updater recognises the layout.
-Headers — behind a proxy set TRUSTED_PROXIES / TrustProxies; HSTS at the web server.
+Network — Checkin answers only at the host of APP_URL (and at the domain of Administration → Branding): list any other name it must answer at — an internal one a monitor asks for — in CHECKIN_TRUSTED_HOSTS. Behind a reverse proxy or a load balancer, list its addresses in CHECKIN_TRUSTED_PROXIES: without them every visitor has the address of the proxy, and the locks per address lock everybody. The security headers, the Content-Security-Policy and HSTS are written by Checkin; CHECKIN_SECURITY_HEADERS=false leaves them to the web server.
+Check — php artisan checkin:security-check reads the configuration as an auditor would and exits with 1 on anything critical: make it the last step of the deploy. Administration → Security shows the same list.
 
 Behind Cipi / Nginx
 
@@ -1435,7 +1748,18 @@ Passport major versions: re-read App\Providers\PassportServiceProvider, App\Oidc
 
 Backups
 
-Database (people, passkeys, clients, logs) and the two key files. Passkey credentials cannot be re-created by an administrator.
+Database (people, passkeys, clients, settings, logs), the two key files, and storage/app/private/branding (the picture of the sign-in page). Passkey credentials cannot be re-created by an administrator. Restore one in a test now and then: a backup nobody has restored is a hope.
+
+Upgrading to the release with branding and the security pass
+
+Everyone signs in once more: the session cookie has a new name (the __Host- prefix) and sessions are encrypted.
+Host names: a request for a host other than the one of APP_URL now gets a 400. If the installation is also reached by another name (www., an internal one), add it to CHECKIN_TRUSTED_HOSTS.
+Unconfirmed addresses: people whose e-mail is not verified are sent to confirm it before any application signs them in. Tick E-mail verified on their page when you vouch for the address.
+Redirect URIs: the ones already registered keep working; a new http:// one is accepted only for localhost, 127.0.0.1 and *.test.
+PKCE: an application that sends code_challenge_method=plain, or a challenge with no method, is refused: it must use S256 (a confidential application may still send none at all). Check each application once before upgrading.
+The administration asks for the password again after half an hour (CHECKIN_ADMIN_CONFIRM_MINUTES=0 turns it off).
+Livewire must be 4.4.14 or newer (composer install takes care of it): the releases before have a critical advisory.
+Run php artisan migrate --force; the first checkin:audit seal (the scheduler runs it) takes the entries already in the audit log as they are.
 
 ---
 
@@ -1536,4 +1860,4 @@ Terminalcomposer test # pint --test, phpstan, pest The Pest suite covers the For
 Terminal
 composer test # pint --test, phpstan, pest
 
-The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, at_hash, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and not me reports, the audit log and the Artisan commands. Keys are generated in memory per test process.
+The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, at_hash, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled/unconfirmed), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, branding, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and not me reports, the audit log and its chain (an entry changed, removed or forged is found), sessions (suspension, sign-out everywhere, lifetimes), the security headers and the host check, branding and the change of domain, personal data export and erasure, and the Artisan commands. Keys are generated in memory per test process.

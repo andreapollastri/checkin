@@ -57,9 +57,9 @@
           <h5>Applications</h5>
       <ul><li><a href="/docs/applications/">Registering an application</a></li><li><a href="/docs/integration/">Connecting applications</a></li><li><a href="/docs/examples/">Examples</a></li><li><a href="/docs/access/">Who can sign in where</a></li><li><a href="/docs/roles/">Roles</a></li></ul>
           <h5>Signing in</h5>
-      <ul><li><a href="/docs/security/">Security</a></li><li><a href="/docs/social-login/">Google, GitHub and Microsoft</a></li></ul>
+      <ul><li><a href="/docs/security/">Security</a></li><li><a href="/docs/social-login/">Google, GitHub and Microsoft</a></li><li><a href="/docs/compliance/">Compliance</a></li></ul>
           <h5>Administration</h5>
-      <ul><li><a href="/docs/administration/">Administration</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/commands/">Artisan commands</a></li></ul>
+      <ul><li><a href="/docs/administration/">Administration</a></li><li><a href="/docs/branding/">Branding</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/commands/">Artisan commands</a></li></ul>
           <h5>OpenID Connect</h5>
       <ul><li><a href="/docs/endpoints/">OpenID Connect endpoints</a></li><li><a href="/docs/oidc/">OpenID Connect reference</a></li></ul>
           <h5>Run</h5>
@@ -72,7 +72,7 @@
           </header>
     <article class="prose">
 <div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">composer</span> test     <span class="c"># pint --test, phpstan, pest</span></code></pre></div>
-<p>The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, <code>at_hash</code>, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and <em>not me</em> reports, the audit log and the Artisan commands. Keys are generated in memory per test process.</p>    </article>
+<p>The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, <code>at_hash</code>, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled/unconfirmed), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, branding, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and <em>not me</em> reports, the audit log and its chain (an entry changed, removed or forged is found), sessions (suspension, sign-out everywhere, lifetimes), the security headers and the host check, branding and the change of domain, personal data export and erasure, and the Artisan commands. Keys are generated in memory per test process.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/architecture/"><small>← Previous</small>Design decisions</a>          </nav>
   </main>

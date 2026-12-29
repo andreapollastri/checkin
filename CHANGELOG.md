@@ -4,6 +4,52 @@ All notable changes to Checkin. Versions follow the release tags; the updater in
 
 ## Unreleased
 
+Your sign-in page, with your name on it — and a security pass over everything behind it.
+
+### Upgrading
+
+- **Everyone signs in once more**: the session cookie has a new name and sessions are encrypted where they are stored.
+- **Checkin answers only at the host of `APP_URL`.** If the installation is also reached by another name (`www.`, an internal one a monitor asks for), add it to `CHECKIN_TRUSTED_HOSTS`. Behind a reverse proxy or a load balancer, list its addresses in `CHECKIN_TRUSTED_PROXIES`.
+- **People whose e-mail is not confirmed sign in to no application** until they confirm it. Tick *E-mail verified* on their page when you vouch for the address.
+- **PKCE is S256 only**: an application that sends `code_challenge_method=plain`, or a challenge with no method, is refused.
+- The administration asks for the password again after half an hour (`CHECKIN_ADMIN_CONFIRM_MINUTES`).
+- Details: [Deployment](https://checkin.web.ap.it/docs/deployment/).
+
+### Security
+
+- **Livewire 4.4.14**: the releases from 4.3.2 to 4.4.13 allow remote code execution through paginated components ([GHSA-cj62-77f8-5j8p](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p), critical). The administration paginates.
+- **A suspended account could still sign in to Checkin, and its sessions and tokens stayed valid.** It is now refused at every door — password, passkey, Google, GitHub or Microsoft, the second step — and a suspension signs the account out everywhere at once: browsers, "remember me", and the access and refresh tokens of every application.
+- **An e-mail address nobody confirmed was handed to the applications.** Somebody could change the address of their account to another person's — or register with it, where registration is open — and sign in to an application that recognises people by their e-mail. An unconfirmed address now gets no authorization code, no refreshed token and no answer from UserInfo.
+- **Changing the e-mail address takes the password**, tells the old address and sends the confirmation link to the new one: a session left open is no longer enough to take an account.
+- **Changing the password did not close the other sessions**, though the page said so: the check that ends them was not installed. It is, on every page; a password chosen by an administrator or from *Forgot your password?* also revokes the tokens of every application.
+- **A page of the administration left open kept working** for somebody demoted or suspended in the meantime. Every action asks for the role again.
+- **The role could be mass-assigned.** No form did it, but the model allowed it: it is now given only by an administrator or by `checkin:admin`.
+- **Security headers on every response**: frames refused (the consent screen could be laid under another site's buttons), a Content-Security-Policy with a nonce, HSTS, `nosniff`, a referrer that stays home, and pages that browsers do not keep.
+- **Requests for a host that is not the installation's are refused**: a forged `Host` header could end up in the link of a password email.
+- **Sessions**: the cookie is host-only (`__Host-`) and always `Secure`; sessions are encrypted where they are stored, end after `CHECKIN_SESSION_MAX_HOURS` (12) however busy, and "remember me" lasts `CHECKIN_REMEMBER_DAYS` (30) instead of four hundred.
+- **The administration asks for the password or a passkey again** when it was last confirmed more than half an hour ago.
+- **PKCE `plain` is refused** — the library accepted it, and assumed it when no method was given — and `CHECKIN_REQUIRE_PKCE` asks a code challenge of every application. The answer to the application names the issuer (`iss`, RFC 9207).
+- **Redirect URIs must be HTTPS**, one exact address: no wildcard, no fragment, no credentials; `http` only for `localhost`, `127.0.0.1` and `*.test`.
+- **"Forgot your password?" answers the same** for an address with an account and one without, and the forms that send email accept a few requests a minute per address.
+- **The CSV of the audit log** writes as text any cell a spreadsheet would run as a formula: a browser's name and a typed address are chosen by whoever tried to sign in.
+- **The code by email** is no longer in the subject of the message.
+- UserInfo refuses a person suspended or taken off the application, even with a token that has not expired.
+- The other administrators are told of a new administrator; the last one cannot delete their own account.
+
+### Added
+
+- **[Branding](https://checkin.web.ap.it/docs/branding/)** — *Administration → Branding*: the name, the colours (one is enough: the shades of both themes are derived and checked for contrast), the typeface (eleven, all served by your installation, or the one of the device), the picture and the words of the sign-in page, the links to your privacy notice and terms.
+- **The domain**, from the same page or `php artisan checkin:domain`: the address in every link, the issuer the applications trust and the name passkeys are bound to. It changes only after Checkin has seen itself answer there over HTTPS; every administrator is told; `--reset` goes back.
+- **A tamper-evident audit log**: every entry carries a keyed digest and is chained to the one before. `php artisan checkin:audit` checks it — every night, with an email to the administrators when an entry was changed, added or removed — and `CHECKIN_AUDIT_LOG_CHANNEL` hands each entry to a log collector as it is written.
+- **`php artisan checkin:security-check`**, and the same list on *Administration → Security*: the configuration read as an auditor would, with what to change. Exit code 1 on anything critical, for a deploy script.
+- **Download my data** (*Settings → Profile*): everything the installation holds about a person, as a file, without the secrets (GDPR art. 15 and 20).
+- **Reset second factors** on a person's page, for somebody who lost their phone or their key: logged, signed out everywhere, told to the person.
+- **Retention**: locks and blocks that ended are forgotten after 30 days, expired password links every night, and accounts that never confirmed their address after `CHECKIN_UNVERIFIED_RETENTION_DAYS` when set.
+- In the audit log: branding and domain changes, updates asked for and their settings, password and e-mail changes, data exports, accounts deleted by their owner, sign-outs everywhere, second factors reset, password links sent.
+- `/.well-known/security.txt` with `CHECKIN_SECURITY_CONTACT`; [SECURITY.md](SECURITY.md) to report a weakness in Checkin.
+- **[Compliance](https://checkin.web.ap.it/docs/compliance/)**: the controls and the evidence an auditor asks of an identity system — GDPR, NIS2, SOC 2, ISO/IEC 27001 — and what stays with the organisation.
+- Dependencies are checked against known advisories at every push, and Dependabot follows the PHP and JavaScript packages too.
+
 ### Changed
 
 - **[Hub](https://checkin.web.ap.it/docs/examples/#hub) has single sign-on of its own**, with the preset for Checkin, like the other products of the family: its example is the command and the lines of `.env`, without the client package. The seeder registers it for local development.

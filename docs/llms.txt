@@ -23,10 +23,12 @@ Install: `git clone https://github.com/andreapollastri/checkin.git && cd checkin
 
 - [Security](https://checkin.web.ap.it/docs/security/): Passkeys and second factors, brute-force locks, security emails, and what single sign-on guarantees.
 - [Google, GitHub and Microsoft](https://checkin.web.ap.it/docs/social-login/): An optional way in for accounts that already exist — the second factor still applies.
+- [Compliance](https://checkin.web.ap.it/docs/compliance/): GDPR, NIS2, SOC 2 and ISO/IEC 27001: the controls, the evidence, and what stays with you.
 
 ## Administration
 
 - [Administration](https://checkin.web.ap.it/docs/administration/): People, applications, roles, the audit log and the locks, day to day.
+- [Branding](https://checkin.web.ap.it/docs/branding/): Your name, your colours, your typeface and your picture on the sign-in page — and the domain it answers at.
 - [Updates](https://checkin.web.ap.it/docs/updates/): Checkin keeps itself up to date, with a backup and a way back.
 - [Artisan commands](https://checkin.web.ap.it/docs/commands/): 
 
@@ -38,8 +40,8 @@ Install: `git clone https://github.com/andreapollastri/checkin.git && cd checkin
 ## Run
 
 - [Configuration](https://checkin.web.ap.it/docs/configuration/): Every setting of .env, in one table.
-- [Production](https://checkin.web.ap.it/docs/production/): Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false, SESSI…
-- [Deployment checklist](https://checkin.web.ap.it/docs/deployment/): Checklist DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later means re-enrolling every passkey.E…
+- [Production](https://checkin.web.ap.it/docs/production/): Serve the app over HTTPS at its own host (say https://checkin.example.com), APP_URL=https://checkin.example.com, APP_ENV=production, APP_DEBUG=false. Behin…
+- [Deployment checklist](https://checkin.web.ap.it/docs/deployment/): Checklist DNS + TLS — checkin.example.com served over HTTPS only. Passkeys are bound to this hostname: changing it later — in .env or from Administration →…
 - [Design decisions](https://checkin.web.ap.it/docs/architecture/): Why OpenID Connect, why Passport, and how a sign-in travels.
 - [Testing](https://checkin.web.ap.it/docs/testing/): Terminalcomposer test # pint --test, phpstan, pest The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID…
 
