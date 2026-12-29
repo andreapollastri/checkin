@@ -158,3 +158,19 @@ test('a log channel that fails does not get in the way of a sign-in', function (
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard', absolute: false));
     $this->assertAuthenticated();
 });
+
+test('a browser that names itself with bytes that are not text is logged all the same', function () {
+    $user = User::factory()->create();
+
+    $this->withHeader('User-Agent', "Mozilla/5.0 \xC3\x28 \xFF\xFE broken")
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $entry = AccessLog::query()->where('event', AccessEvent::Login)->sole();
+
+    expect(mb_check_encoding((string) $entry->user_agent, 'UTF-8'))->toBeTrue()
+        ->and($entry->digest)->toBe(AuditChain::digest($entry->fresh()));
+
+    app(AuditChain::class)->seal();
+    expect(app(AuditChain::class)->verify())->toMatchArray(['altered' => [], 'broken' => [], 'unsigned' => []]);
+});

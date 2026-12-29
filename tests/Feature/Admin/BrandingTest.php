@@ -340,3 +340,16 @@ test('a passkey from before a change of domain is pointed out to its owner', fun
 
     $this->get('https://login.acme.example/settings/security')->assertOk()->assertSee('Some of your passkeys no longer work here')->assertSee('previous address');
 });
+
+test('the last step checks the domain again: the field travels through the browser', function (string $domain) {
+    Http::fake();
+
+    Livewire::test('pages::admin.branding')
+        ->set('domain', $domain)
+        ->set('understood', true)
+        ->call('useDomain')
+        ->assertHasErrors('domain');
+
+    Http::assertNothingSent();
+    expect(app(Branding::class)->domain())->toBeNull();
+})->with(['localhost', '127.0.0.1', '169.254.169.254', 'internal', 'checkin.test', 'evil.example/x']);

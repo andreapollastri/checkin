@@ -196,7 +196,7 @@ final class AuditChain
             'agent' => $entry->user_agent,
             'context' => is_array($context) ? self::sorted($context) : null,
             'at' => $entry->created_at->getTimestamp(),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
     }
 
     /**

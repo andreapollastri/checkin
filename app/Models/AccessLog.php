@@ -109,9 +109,11 @@ class AccessLog extends Model
             'actor_id' => $actor?->getKey(),
             'client_id' => $client?->getKey(),
             'event' => $event,
-            'email' => $email !== null ? mb_substr($email, 0, 255) : $user?->email,
+            // What somebody typed, and the name a browser gives itself, are theirs to choose: made valid
+            // text before they are kept (a database may refuse anything else, and the sign-in with it).
+            'email' => $email !== null ? mb_substr(mb_scrub($email), 0, 255) : $user?->email,
             'ip_address' => self::address($request->ip()),
-            'user_agent' => config('checkin.audit.store_user_agent', true) && is_string($agent = $request->userAgent()) && $agent !== '' ? mb_substr($agent, 0, 512) : null,
+            'user_agent' => config('checkin.audit.store_user_agent', true) && is_string($agent = $request->userAgent()) && $agent !== '' ? mb_substr(mb_scrub($agent), 0, 512) : null,
             'context' => $context === [] ? null : $context,
             // To the second: it is what the database keeps, and what the digest is made of.
             'created_at' => now()->startOfSecond(),

@@ -287,7 +287,7 @@ The `VERSION` file at the root is the installed version and must match the relea
 | `CHECKIN_REQUIRE_PKCE`, `CHECKIN_ACCESS_TOKEN_MINUTES`, `CHECKIN_REFRESH_TOKEN_DAYS` | `false`, 60, 14 | PKCE for every application (OAuth 2.1); token lifetimes |
 | `CHECKIN_SECURITY_CONTACT` | — | Where to report a weakness: published at `/.well-known/security.txt` |
 
-The name, the colours, the typeface, the picture of the sign-in page and the domain are not in `.env`: administrators choose them in **Administration → Branding**. Scopes live in `App\Providers\AppServiceProvider::configurePassport()`; Fortify features and the steps of the sign-in in `config/fortify.php`.
+The name, the colours, the typeface, the picture of the sign-in page and the domain are not in `.env`: administrators choose them in **Administration → Branding**. Scopes live in `App\Providers\AppServiceProvider::configurePassport()`; Fortify features in `config/fortify.php`.
 
 ---
 

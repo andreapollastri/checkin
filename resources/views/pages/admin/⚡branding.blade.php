@@ -207,18 +207,7 @@ new #[Title('Branding')] class extends Component {
      */
     public function reviewDomain(): void
     {
-        $this->resetErrorBag('domain');
-        $domain = Branding::hostname($this->domain);
-
-        if ($domain === null || ! str_contains($domain, '.')) {
-            $this->addError('domain', __('Write the domain alone, like login.example.com: no https://, no path, no port.'));
-
-            return;
-        }
-
-        if ($domain === $this->branding()->host()) {
-            $this->addError('domain', __(':domain is already the address of this installation.', ['domain' => $domain]));
-
+        if (($domain = $this->domainTyped()) === null) {
             return;
         }
 
@@ -228,13 +217,41 @@ new #[Title('Branding')] class extends Component {
     }
 
     /**
+     * The domain in the field when it can be asked for: a plain public name, not the current one.
+     * Checked again at every step — the field travels through the browser.
+     */
+    private function domainTyped(): ?string
+    {
+        $this->resetErrorBag('domain');
+        $domain = Branding::hostname($this->domain);
+
+        if ($domain === null || ! str_contains($domain, '.')) {
+            $this->addError('domain', __('Write the domain alone, like login.example.com: no https://, no path, no port.'));
+
+            return null;
+        }
+
+        if ($domain === $this->branding()->host()) {
+            $this->addError('domain', __(':domain is already the address of this installation.', ['domain' => $domain]));
+
+            return null;
+        }
+
+        return $domain;
+    }
+
+    /**
      * Makes the domain the address of this installation, once Checkin has seen itself answer there.
      */
     public function useDomain(DomainCheck $check): void
     {
-        $domain = Branding::hostname($this->domain);
+        if (($domain = $this->domainTyped()) === null) {
+            $this->confirmingDomain = false;
 
-        if ($domain === null || ! $this->understood) {
+            return;
+        }
+
+        if (! $this->understood) {
             $this->addError('understood', __('Confirm that you have read what changes.'));
 
             return;
