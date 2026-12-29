@@ -84,7 +84,7 @@ test('with nothing chosen the pages are the ones Checkin ships', function () {
     expect($branding->isCustomized())->toBeFalse()
         ->and($branding->css())->toBe('')
         ->and($branding->door())->toBe(['a' => '#db2777', 'b' => '#f472b6', 'c' => '#fbcfe8', 'bg' => '#09090b'])
-        ->and($branding->logo()['body'])->toBe('#ec4899');
+        ->and($branding->padlock()['body'])->toBe('#ec4899');
 
     $this->get(route('login'))->assertOk()->assertDontSee('data-brand', false)->assertSee('One account.')->assertSee('Checkin');
 });
@@ -176,6 +176,186 @@ test('what is not a picture is refused', function (UploadedFile $file) {
     'a script named like a picture' => [fn () => UploadedFile::fake()->createWithContent('shell.jpg', '<?php system($_GET["c"]);')],
     'a picture too small to be one' => [fn () => UploadedFile::fake()->image('dot.png', 20, 20)],
 ]);
+
+/**
+ * A PNG with nothing in its corners and a disc of colour in the middle, as a logo is.
+ */
+function transparentLogo(string $name, int $width, int $height): UploadedFile
+{
+    $image = imagecreatetruecolor($width, $height);
+    imagealphablending($image, false);
+    imagesavealpha($image, true);
+    imagefill($image, 0, 0, (int) imagecolorallocatealpha($image, 0, 0, 0, 127));
+    imagefilledellipse($image, intdiv($width, 2), intdiv($height, 2), intdiv(min($width, $height), 2), intdiv(min($width, $height), 2), (int) imagecolorallocatealpha($image, 37, 99, 235, 0));
+
+    ob_start();
+    imagepng($image);
+
+    return UploadedFile::fake()->createWithContent($name, (string) ob_get_clean());
+}
+
+test('a logo takes the place of the padlock, transparency kept, and a wordmark that of the name', function () {
+    Storage::fake(Branding::DISK);
+    app(Settings::class)->put(['brand.name' => 'Acme ID']);
+
+    Livewire::test('pages::admin.branding')
+        ->set('logo', transparentLogo('acme.png', 1600, 400))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $branding = app(Branding::class);
+    $logo = $branding->logoImage();
+
+    // Drawn again into its box, as a PNG: 1600 × 400 becomes 800 × 200.
+    expect($logo)->toMatchArray(['mime' => 'image/png', 'width' => 800, 'height' => 200])
+        ->and($logo['path'])->toStartWith('branding/logo-')->toEndWith('.png')
+        ->and($branding->logoIsWide())->toBeTrue()
+        ->and(AccessLog::query()->where('event', AccessEvent::SettingsUpdated)->latest('id')->firstOrFail()->context['changed'])->toContain('logo');
+
+    $stored = imagecreatefromstring((string) Storage::disk(Branding::DISK)->get($logo['path']));
+
+    expect(imagecolorsforindex($stored, imagecolorat($stored, 2, 2))['alpha'])->toBe(127)
+        ->and(imagecolorsforindex($stored, imagecolorat($stored, 400, 100)))->toMatchArray(['red' => 37, 'green' => 99, 'blue' => 235, 'alpha' => 0]);
+
+    $this->get('/branding/logo/'.$logo['hash'])
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+
+    // Signed in: the header shows the logo, and the wordmark says the name by itself.
+    $page = (string) $this->get(route('dashboard'))->assertOk()->getContent();
+
+    expect($page)->toContain('src="/branding/logo/'.$logo['hash'].'"')->toContain('alt="Acme ID"')
+        ->not->toContain('viewBox="0 0 32 32"');
+
+    auth()->logout();
+
+    $signIn = (string) $this->get(route('login'))->assertOk()->getContent();
+
+    expect($signIn)->toContain('src="/branding/logo/'.$logo['hash'].'"')
+        ->and(preg_match('~<header>.*?</header>~s', $signIn, $header))->toBe(1)
+        ->and(strip_tags($header[0]))->not->toContain('Acme ID');
+});
+
+test('a compact logo keeps the name beside it, and a second one answers the dark theme', function () {
+    Storage::fake(Branding::DISK);
+    app(Settings::class)->put(['brand.name' => 'Acme ID']);
+
+    // Alone, a logo for the dark theme is not shown: there is nothing for the light one.
+    Livewire::test('pages::admin.branding')->set('logoDark', transparentLogo('white.png', 240, 240))->call('save')->assertHasNoErrors();
+
+    expect(app(Branding::class)->logoDarkUrl())->toBeNull();
+
+    Livewire::test('pages::admin.branding')->set('logo', transparentLogo('mark.png', 240, 240))->call('save')->assertHasNoErrors();
+
+    $branding = app(Branding::class);
+
+    expect($branding->logoIsWide())->toBeFalse()
+        ->and($branding->logoImage())->toMatchArray(['width' => 200, 'height' => 200])
+        ->and($branding->logoDarkUrl())->toStartWith('/branding/logo-dark/');
+
+    auth()->logout();
+
+    $signIn = (string) $this->get(route('login'))->assertOk()->getContent();
+    preg_match('~<header>.*?</header>~s', $signIn, $header);
+
+    expect($header[0])->toContain('dark:hidden')->toContain('hidden object-contain dark:block')
+        ->toContain($branding->logoUrl())->toContain($branding->logoDarkUrl())
+        ->and(strip_tags($header[0]))->toContain('Acme ID');
+});
+
+test('an icon becomes a square and replaces the one of every tab', function () {
+    Storage::fake(Branding::DISK);
+
+    $this->get(route('dashboard'))->assertSee('href="/favicon.ico"', false);
+
+    Livewire::test('pages::admin.branding')->set('favicon', transparentLogo('icon.png', 600, 300))->call('save')->assertHasNoErrors();
+
+    $icon = app(Branding::class)->picture('favicon');
+
+    expect($icon)->toMatchArray(['mime' => 'image/png', 'width' => 256, 'height' => 256]);
+
+    // What was beside the picture stays empty: nothing is stretched.
+    $stored = imagecreatefromstring((string) Storage::disk(Branding::DISK)->get($icon['path']));
+
+    expect(imagecolorsforindex($stored, imagecolorat($stored, 128, 10))['alpha'])->toBe(127)
+        ->and(imagecolorsforindex($stored, imagecolorat($stored, 128, 128))['alpha'])->toBe(0);
+
+    $this->get(route('dashboard'))
+        ->assertSee('<link rel="icon" href="/branding/favicon/'.$icon['hash'].'" type="image/png">', false)
+        ->assertSee('<link rel="apple-touch-icon" href="/branding/favicon/'.$icon['hash'].'">', false)
+        ->assertDontSee('href="/favicon.ico"', false);
+
+    $this->get('/branding/favicon/'.$icon['hash'])->assertOk()->assertHeader('Content-Type', 'image/png');
+});
+
+test('a logo leaves with its dark counterpart, and an icon alone', function () {
+    Storage::fake(Branding::DISK);
+
+    Livewire::test('pages::admin.branding')
+        ->set('logo', transparentLogo('a.png', 400, 100))
+        ->set('logoDark', transparentLogo('b.png', 400, 120))
+        ->set('favicon', transparentLogo('c.png', 128, 128))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $branding = app(Branding::class);
+    $paths = [$branding->picture('logo')['path'], $branding->picture('logo-dark')['path'], $branding->picture('favicon')['path']];
+
+    Livewire::test('pages::admin.branding')->call('removePicture', 'logo')->call('removePicture', 'not-a-picture');
+
+    expect($branding->logoImage())->toBeNull()
+        ->and($branding->picture('logo-dark'))->toBeNull()
+        ->and($branding->picture('favicon'))->not->toBeNull()
+        ->and(AccessLog::query()->where('event', AccessEvent::SettingsUpdated)->latest('id')->firstOrFail()->context)->toMatchArray(['changed' => ['logo', 'logo_dark'], 'removed' => true]);
+
+    Storage::disk(Branding::DISK)->assertMissing($paths[0])->assertMissing($paths[1])->assertExists($paths[2]);
+
+    Livewire::test('pages::admin.branding')->call('removePicture', 'favicon');
+
+    expect($branding->favicon())->toBeNull();
+    Storage::disk(Branding::DISK)->assertMissing($paths[2]);
+
+    $this->get(route('dashboard'))->assertSee('viewBox="0 0 32 32"', false)->assertSee('href="/favicon.ico"', false);
+});
+
+test('a new logo replaces the old file', function () {
+    Storage::fake(Branding::DISK);
+
+    Livewire::test('pages::admin.branding')->set('logo', transparentLogo('a.png', 400, 100))->call('save');
+    $first = app(Branding::class)->logoImage();
+
+    Livewire::test('pages::admin.branding')->set('logo', transparentLogo('b.png', 300, 100))->call('save');
+    $second = app(Branding::class)->logoImage();
+
+    expect($second['hash'])->not->toBe($first['hash']);
+
+    Storage::disk(Branding::DISK)->assertMissing($first['path'])->assertExists($second['path']);
+    $this->get('/branding/logo/'.$first['hash'])->assertNotFound();
+});
+
+test('what is not a logo or an icon is refused', function (string $field, UploadedFile $file) {
+    Storage::fake(Branding::DISK);
+
+    Livewire::test('pages::admin.branding')->set($field, $file)->assertHasErrors($field)->call('save');
+
+    expect(app(Branding::class)->logoImage())->toBeNull()
+        ->and(app(Branding::class)->favicon())->toBeNull()
+        ->and(Storage::disk(Branding::DISK)->allFiles('branding'))->toBe([]);
+})->with([
+    'an SVG logo, which can carry scripts' => ['logo', fn () => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')],
+    'a page named like a logo' => ['logoDark', fn () => UploadedFile::fake()->createWithContent('logo.png', '<html><script>alert(1)</script></html>')],
+    'a logo of a megabyte and more' => ['logo', fn () => UploadedFile::fake()->image('logo.png', 400, 100)->size(1100)],
+    'an .ico' => ['favicon', fn () => UploadedFile::fake()->createWithContent('favicon.ico', "\x00\x00\x01\x00\x01\x00\x10\x10".str_repeat("\x00", 64))],
+    'an icon of a few pixels' => ['favicon', fn () => UploadedFile::fake()->image('dot.png', 16, 16)],
+]);
+
+test('only the pictures of the branding have an address', function () {
+    $this->get('/branding/logo/'.str_repeat('a', 32))->assertNotFound();
+    $this->get('/branding/passwords/'.str_repeat('a', 32))->assertNotFound();
+    $this->get('/branding/logo/../../.env')->assertNotFound();
+});
 
 test('a domain is used only once Checkin has seen itself answer there', function () {
     Notification::fake();

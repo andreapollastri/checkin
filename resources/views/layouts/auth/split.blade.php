@@ -9,8 +9,11 @@
             <div class="flex min-w-0 flex-col gap-4 p-6 md:p-10">
                 <header>
                     <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold tracking-tight text-zinc-900 dark:text-white" wire:navigate>
-                        <x-app-logo-icon class="size-7 fill-current text-black dark:text-white" />
-                        {{ app(\App\Branding\Branding::class)->name() }}
+                        <x-app-logo-icon size="7" />
+                        {{-- A wordmark already says the name. --}}
+                        @unless (app(\App\Branding\Branding::class)->logoIsWide())
+                            {{ app(\App\Branding\Branding::class)->name() }}
+                        @endunless
                     </a>
                 </header>
 

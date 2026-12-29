@@ -213,11 +213,12 @@ class Branding
     }
 
     /**
-     * The colours of the padlock of the logo: Checkin's pinks, or the same drawing in the brand colours.
+     * The colours of the padlock — the logo until one is uploaded (logoImage()): Checkin's pinks,
+     * or the same drawing in the brand colours.
      *
      * @return array{ground: string, body: string, cheek: string, badge: string}
      */
-    public function logo(): array
+    public function padlock(): array
     {
         if (! $this->hasCustomColors()) {
             return ['ground' => '#1f0a16', 'body' => '#ec4899', 'cheek' => '#f9a8d4', 'badge' => '#fbcfe8'];
@@ -278,19 +279,11 @@ class Branding
     /**
      * The picture of the sign-in panel, when one was uploaded.
      *
-     * @return array{path: string, mime: string, hash: string}|null
+     * @return array{path: string, mime: string, hash: string, width: int, height: int}|null
      */
     public function image(): ?array
     {
-        $image = $this->settings->get('brand.image');
-
-        if (! is_array($image) || ! is_string($image['path'] ?? null) || ! is_string($image['hash'] ?? null)) {
-            return null;
-        }
-
-        $mime = is_string($image['mime'] ?? null) && in_array($image['mime'], BrandImage::MIMES, true) ? $image['mime'] : null;
-
-        return $mime === null ? null : ['path' => $image['path'], 'mime' => $mime, 'hash' => $image['hash']];
+        return $this->picture(BrandImage::SIGN_IN);
     }
 
     /**
@@ -298,7 +291,92 @@ class Branding
      */
     public function imageUrl(): ?string
     {
-        return ($image = $this->image()) === null ? null : route('branding.image', ['hash' => $image['hash']], false);
+        return $this->pictureUrl(BrandImage::SIGN_IN);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pictures: the logo, the icon, the sign-in page
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * A picture uploaded in Administration → Branding (App\Branding\BrandImage), when there is one.
+     *
+     * @return array{path: string, mime: string, hash: string, width: int, height: int}|null
+     */
+    public function picture(string $kind): ?array
+    {
+        $picture = BrandImage::isKind($kind) ? $this->settings->get(BrandImage::setting($kind)) : null;
+
+        if (! is_array($picture) || ! is_string($picture['path'] ?? null) || ! is_string($picture['hash'] ?? null)) {
+            return null;
+        }
+
+        if (! is_string($picture['mime'] ?? null) || ! in_array($picture['mime'], BrandImage::MIMES, true)) {
+            return null;
+        }
+
+        return [
+            'path' => $picture['path'],
+            'mime' => $picture['mime'],
+            'hash' => $picture['hash'],
+            'width' => max(0, (int) ($picture['width'] ?? 0)),
+            'height' => max(0, (int) ($picture['height'] ?? 0)),
+        ];
+    }
+
+    /**
+     * Where a picture is served: a path of this installation that carries the hash of the file.
+     */
+    public function pictureUrl(string $kind): ?string
+    {
+        return ($picture = $this->picture($kind)) === null ? null : route('branding.image', ['kind' => $kind, 'hash' => $picture['hash']], false);
+    }
+
+    /**
+     * The logo that takes the place of the padlock, when one was uploaded.
+     *
+     * @return array{path: string, mime: string, hash: string, width: int, height: int}|null
+     */
+    public function logoImage(): ?array
+    {
+        return $this->picture(BrandImage::LOGO);
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->pictureUrl(BrandImage::LOGO);
+    }
+
+    /**
+     * The logo for the dark theme: only beside a logo — alone it would have no light counterpart.
+     */
+    public function logoDarkUrl(): ?string
+    {
+        return $this->logoImage() === null ? null : $this->pictureUrl(BrandImage::LOGO_DARK);
+    }
+
+    /**
+     * A logo much wider than tall is a wordmark: it already says the name, so none is written beside it.
+     */
+    public function logoIsWide(): bool
+    {
+        $logo = $this->logoImage();
+
+        return $logo !== null && $logo['height'] > 0 && $logo['width'] >= BrandImage::WIDE * $logo['height'];
+    }
+
+    /**
+     * The icon of the browser tab, when one was uploaded.
+     *
+     * @return array{url: string, type: string}|null
+     */
+    public function favicon(): ?array
+    {
+        $icon = $this->picture(BrandImage::FAVICON);
+
+        return $icon === null ? null : ['url' => (string) $this->pictureUrl(BrandImage::FAVICON), 'type' => $icon['mime']];
     }
 
     /**

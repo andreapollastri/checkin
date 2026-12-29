@@ -1,5 +1,6 @@
 <?php
 
+use App\Branding\BrandImage;
 use App\Http\Controllers\Branding\BrandImageController;
 use App\Http\Controllers\Branding\DomainCheckController;
 use App\Http\Controllers\SecurityTxtController;
@@ -14,10 +15,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// The picture of the sign-in page (Administration → Branding).
-Route::get('branding/sign-in/{hash}', BrandImageController::class)
+// The pictures of Administration → Branding: the sign-in page, the logo, the icon of the tab.
+Route::get('branding/{kind}/{hash}', BrandImageController::class)
+    ->whereIn('kind', BrandImage::kinds())
     ->where('hash', '[a-f0-9]{32}')
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:240,1')
     ->name('branding.image');
 
 // What Checkin asks itself at a domain before using it; answers only while a check runs.

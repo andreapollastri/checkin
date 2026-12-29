@@ -9,9 +9,15 @@
     {{ filled($title ?? null) ? $title.' - '.$brand->name() : $brand->name() }}
 </title>
 
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+@if (($icon = $brand->favicon()) !== null)
+    {{-- The icon uploaded in Administration → Branding: a square drawn again by this installation. --}}
+    <link rel="icon" href="{{ $icon['url'] }}" type="{{ $icon['type'] }}">
+    <link rel="apple-touch-icon" href="{{ $icon['url'] }}">
+@else
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+@endif
 
 {{-- The typeface chosen in Administration → Branding, served by this installation; "System" loads none. --}}
 @if (($fontAlias = $brand->font()->alias()) !== null)

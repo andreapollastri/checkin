@@ -91,19 +91,29 @@ new #[Title('Security')] class extends Component {
     <x-admin.page-header :title="__('Security')" :description="__('Brute-force protection, the second factors and the sign-ins people reported as not theirs.')" />
 
     @php($serious = array_values(array_filter($this->posture, fn (array $finding): bool => $finding['level'] !== Posture::NOTE)))
-    <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-test="security-posture">
+    {{-- What has to be fixed is always in sight; when there are only notes, they wait behind a button. --}}
+    <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-test="security-posture" x-data="disclosure" data-open="{{ $serious === [] ? '0' : '1' }}">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:heading>{{ __('Configuration') }}</flux:heading>
-            @if ($serious === [])
-                <flux:badge size="sm" color="emerald" icon="check-circle">{{ __('nothing to fix') }}</flux:badge>
-            @else
-                <flux:badge size="sm" color="amber" icon="exclamation-triangle">{{ trans_choice(':count thing to fix|:count things to fix', count($serious)) }}</flux:badge>
-            @endif
+            <div class="flex items-center gap-2">
+                @if ($serious === [])
+                    <flux:badge size="sm" color="emerald" icon="check-circle">{{ __('nothing to fix') }}</flux:badge>
+                @else
+                    <flux:badge size="sm" color="amber" icon="exclamation-triangle">{{ trans_choice(':count thing to fix|:count things to fix', count($serious)) }}</flux:badge>
+                @endif
+
+                @if ($serious === [] && $this->posture !== [])
+                    <flux:button size="xs" variant="ghost" x-on:click="toggle()" data-test="toggle-posture">
+                        <span x-show="!open">{{ trans_choice('{1} Show :count note|[2,*] Show :count notes', count($this->posture), ['count' => count($this->posture)]) }}</span>
+                        <span x-show="open" x-cloak>{{ __('Hide the notes') }}</span>
+                    </flux:button>
+                @endif
+            </div>
         </div>
         <flux:text class="mt-1 text-xs">{{ __('This installation, read as an auditor would. The same list, for a deploy script or a monitor: php artisan checkin:security-check.') }}</flux:text>
 
         @if ($this->posture !== [])
-            <ul class="mt-4 divide-y divide-zinc-100 dark:divide-zinc-700/60">
+            <ul class="mt-4 divide-y divide-zinc-100 dark:divide-zinc-700/60" x-show="open" @if ($serious === []) x-cloak @endif>
                 @foreach ($this->posture as $finding)
                     <li class="flex gap-3 py-3 text-sm" wire:key="posture-{{ $loop->index }}">
                         <flux:badge size="sm" class="shrink-0 self-start" :color="match ($finding['level']) { Posture::CRITICAL => 'red', Posture::WARNING => 'amber', default => 'zinc' }">{{ match ($finding['level']) { Posture::CRITICAL => __('critical'), Posture::WARNING => __('to fix'), default => __('note') } }}</flux:badge>

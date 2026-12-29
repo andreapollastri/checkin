@@ -367,7 +367,7 @@ new class extends Component {
                 </flux:radio.group>
 
                 <div class="mt-5">
-                    <flux:input wire:model.live.debounce.500ms="emailDomains" :label="__('Allowed e-mail domains')" placeholder="example.com, *.example.org" class="font-mono" autocomplete="off" :description="__('Empty: any address. With a list, only addresses in these domains sign in — on top of the choice above. example.com is that domain alone; *.example.com is every name under it.')" data-test="client-email-domains" />
+                    <flux:input wire:model.live.debounce.500ms="emailDomains" :label="__('Allowed e-mail domains')" placeholder="example.com, *.example.org" class="font-mono" autocomplete="off" :description="__('Empty: any address. With a list, only addresses in these domains sign in, on top of the choice above.')" data-test="client-email-domains" />
 
                     @if ($this->peopleOutsideDomains > 0)
                         <flux:text class="mt-2 text-xs text-amber-700 dark:text-amber-400" data-test="client-domains-outside">

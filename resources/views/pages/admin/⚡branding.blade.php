@@ -23,9 +23,11 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
- * Administration → Branding: the name, the domain, the colours, the typeface and the picture of
- * the sign-in page. Everything typed here is validated before it is stored, and what reaches a
- * page is either escaped text or a value computed by App\Branding (a colour, a font of the list).
+ * Administration → Branding: the name, the logo and the icon, the colours, the typeface and the
+ * picture of the sign-in page; the domain of the installation, and the e-mail domains that may
+ * have an account. Everything typed here is validated before it is stored, and what reaches a
+ * page is either escaped text, a value computed by App\Branding (a colour, a font of the list) or
+ * a picture this installation drew again.
  */
 new #[Title('Branding')] class extends Component {
     use WithFileUploads;
@@ -48,8 +50,25 @@ new #[Title('Branding')] class extends Component {
 
     public string $termsUrl = '';
 
-    /** @var TemporaryUploadedFile|null */
+    /** @var TemporaryUploadedFile|null the picture beside the sign-in form */
     public $image = null;
+
+    /** @var TemporaryUploadedFile|null */
+    public $logo = null;
+
+    /** @var TemporaryUploadedFile|null the logo where the page is dark */
+    public $logoDark = null;
+
+    /** @var TemporaryUploadedFile|null the icon of the browser tab */
+    public $favicon = null;
+
+    /** The upload fields of the page, and the picture each one is. */
+    private const array UPLOADS = [
+        'logo' => BrandImage::LOGO,
+        'logoDark' => BrandImage::LOGO_DARK,
+        'favicon' => BrandImage::FAVICON,
+        'image' => BrandImage::SIGN_IN,
+    ];
 
     public string $domain = '';
 
@@ -113,9 +132,30 @@ new #[Title('Branding')] class extends Component {
         ];
     }
 
-    public function updatedImage(): void
+    /**
+     * A file is checked as soon as it arrives: its type by its content, its weight, its size.
+     */
+    public function updated(string $property): void
     {
-        $this->validateOnly('image', ['image' => BrandImage::rules()]);
+        if (isset(self::UPLOADS[$property])) {
+            $this->validateOnly($property, [$property => BrandImage::rules(self::UPLOADS[$property])], $this->uploadMessages());
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function uploadMessages(): array
+    {
+        $messages = [];
+
+        foreach (self::UPLOADS as $field => $kind) {
+            $messages[$field.'.dimensions'] = __('The picture must be at least :width × :height pixels.', BrandImage::limits($kind));
+            $messages[$field.'.max'] = __('The picture may weigh up to :megabytes MB.', BrandImage::limits($kind));
+            $messages[$field.'.mimes'] = $messages[$field.'.mimetypes'] = __('A JPEG, PNG or WebP picture: no SVG, no ICO.');
+        }
+
+        return $messages;
     }
 
     public function save(Settings $settings): void
@@ -130,13 +170,13 @@ new #[Title('Branding')] class extends Component {
             'caption' => ['nullable', 'string', 'max:240', 'not_regex:/[<>]/'],
             'privacyUrl' => ['nullable', 'url:http,https', 'max:500'],
             'termsUrl' => ['nullable', 'url:http,https', 'max:500'],
-            'image' => BrandImage::rules(),
+            ...array_map(fn (string $kind): array => BrandImage::rules($kind), self::UPLOADS),
         ], [
             'name.not_regex' => __('The name cannot contain < or > or control characters.'),
             'primary.regex' => __('A colour is written #rrggbb, like #db2777.'),
             'secondary.regex' => __('A colour is written #rrggbb, like #db2777.'),
             'panel.regex' => __('A colour is written #rrggbb, like #db2777.'),
-            'image.dimensions' => __('The picture must be at least :width × :height pixels.', ['width' => BrandImage::MIN_WIDTH, 'height' => BrandImage::MIN_HEIGHT]),
+            ...$this->uploadMessages(),
         ]);
 
         $values = [
@@ -158,29 +198,43 @@ new #[Title('Branding')] class extends Component {
 
         $changed = array_keys(array_filter($values, fn (mixed $value, string $key): bool => $settings->get($key) !== $value, ARRAY_FILTER_USE_BOTH));
 
-        if ($this->image instanceof TemporaryUploadedFile) {
+        // Every picture is drawn again before anything is stored: if one cannot be, none is kept.
+        $stored = [];
+
+        foreach (self::UPLOADS as $field => $kind) {
+            if (! $this->{$field} instanceof TemporaryUploadedFile) {
+                continue;
+            }
+
             try {
-                $stored = BrandImage::store($this->image);
+                $stored[$field] = BrandImage::store($this->{$field}, $kind);
             } catch (Throwable $exception) {
-                $this->addError('image', __('The picture could not be used: :reason', ['reason' => $exception->getMessage()]));
+                array_map(fn (array $picture) => BrandImage::delete($picture['path']), $stored);
+                $this->addError($field, __('The picture could not be used: :reason', ['reason' => $exception->getMessage()]));
 
                 return;
             }
+        }
 
-            $previous = $this->branding()->image();
-            $values['brand.image'] = $stored;
-            $changed[] = 'brand.image';
+        $replaced = [];
 
-            if ($previous !== null && $previous['path'] !== $stored['path']) {
-                BrandImage::delete($previous['path']);
+        foreach ($stored as $field => $picture) {
+            $kind = self::UPLOADS[$field];
+            $previous = $this->branding()->picture($kind);
+            $values[BrandImage::setting($kind)] = $picture;
+            $changed[] = BrandImage::setting($kind);
+
+            if ($previous !== null && $previous['path'] !== $picture['path']) {
+                $replaced[] = $previous['path'];
             }
 
-            rescue(fn () => $this->image->delete());
-            $this->image = null;
+            rescue(fn () => $this->{$field}->delete());
+            $this->{$field} = null;
         }
 
         $settings->put($values);
         $this->branding()->refresh();
+        array_map(BrandImage::delete(...), $replaced);
 
         if ($changed !== []) {
             AccessLog::action(AccessEvent::SettingsUpdated, context: ['changed' => array_map(fn (string $key): string => substr($key, 6), $changed)]);
@@ -195,19 +249,38 @@ new #[Title('Branding')] class extends Component {
 
     public function removeImage(Settings $settings): void
     {
-        $image = $this->branding()->image();
+        $this->removePicture($settings, BrandImage::SIGN_IN);
+    }
 
-        if ($image === null) {
+    /**
+     * Takes a picture away: the page goes back to what Checkin draws by itself.
+     */
+    public function removePicture(Settings $settings, string $kind): void
+    {
+        if (! BrandImage::isKind($kind) || $this->branding()->picture($kind) === null) {
             return;
         }
 
-        $settings->put(['brand.image' => null]);
-        BrandImage::delete($image['path']);
+        // A logo for the dark theme has no meaning without its logo: they leave together.
+        $kinds = $kind === BrandImage::LOGO ? [BrandImage::LOGO, BrandImage::LOGO_DARK] : [$kind];
+        $paths = [];
+
+        foreach ($kinds as $one) {
+            $paths[] = $this->branding()->picture($one)['path'] ?? null;
+        }
+
+        $settings->put(array_fill_keys(array_map(BrandImage::setting(...), $kinds), null));
+        array_map(BrandImage::delete(...), $paths);
         $this->branding()->refresh();
 
-        AccessLog::action(AccessEvent::SettingsUpdated, context: ['changed' => ['image'], 'removed' => true]);
+        AccessLog::action(AccessEvent::SettingsUpdated, context: ['changed' => array_map(fn (string $one): string => substr(BrandImage::setting($one), 6), $kinds), 'removed' => true]);
 
-        Flux::toast(variant: 'success', text: __('The picture was removed: the sign-in page draws its own again.'));
+        Flux::toast(variant: 'success', text: match ($kind) {
+            BrandImage::SIGN_IN => __('The picture was removed: the sign-in page draws its own again.'),
+            BrandImage::FAVICON => __('The icon was removed: the tab shows the padlock again.'),
+            BrandImage::LOGO_DARK => __('The logo for the dark theme was removed: the other one is shown on both.'),
+            default => __('The logo was removed: the padlock is back.'),
+        });
     }
 
     /**
@@ -435,7 +508,7 @@ new #[Title('Branding')] class extends Component {
 @endphp
 
 <div class="flex w-full flex-col gap-6">
-    <x-admin.page-header :title="__('Branding')" :description="__('The name, the domain, the colours, the typeface and the picture of the sign-in page.')" />
+    <x-admin.page-header :title="__('Branding')" :description="__('The name, the logo, the colours, the typeface and the picture of the sign-in page; the domain, and who may have an account.')" />
 
     <form wire:submit="save" class="grid gap-8 lg:grid-cols-3">
         <div class="flex flex-col gap-6 lg:col-span-2">
@@ -444,6 +517,33 @@ new #[Title('Branding')] class extends Component {
                 <flux:text class="mt-1 text-xs">{{ __('On every page, in the title of the browser and in the emails. Empty: :name.', ['name' => $branding->configuredName()]) }}</flux:text>
                 <div class="mt-4">
                     <flux:input wire:model="name" :label="__('Name')" :placeholder="$branding->configuredName()" maxlength="60" data-test="brand-name" />
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-test="brand-logo-card">
+                <flux:heading>{{ __('Logo and icon') }}</flux:heading>
+                <flux:text class="mt-1 text-xs">{{ __('Your logo in place of the padlock, at the top of every page, and your icon on the browser tab. JPEG, PNG or WebP — no SVG: each file is drawn again before it is stored, transparency kept, and served by this installation.') }}</flux:text>
+
+                <div class="mt-4 grid gap-5 sm:grid-cols-2">
+                    @foreach ([
+                        'logo' => [BrandImage::LOGO, __('Logo'), __('Up to :megabytes MB, at least :width × :height. One at least twice as wide as tall is a wordmark: the name is not written beside it.', BrandImage::limits(BrandImage::LOGO)), 'bg-white'],
+                        'logoDark' => [BrandImage::LOGO_DARK, __('Logo on dark'), __('Optional: shown with the dark theme. Without it the same logo is used on both.'), 'bg-zinc-900'],
+                        'favicon' => [BrandImage::FAVICON, __('Icon'), __('The icon of the browser tab and of the home screen. Up to :megabytes KB, at least :width × :height; a picture that is not square is centred on one.', ['megabytes' => BrandImage::limits(BrandImage::FAVICON)['megabytes'] * 1024] + BrandImage::limits(BrandImage::FAVICON)), 'bg-white'],
+                    ] as $field => [$kind, $label, $help, $ground])
+                        <div wire:key="upload-{{ $field }}">
+                            <flux:input type="file" wire:model="{{ $field }}" :label="$label" accept="image/jpeg,image/png,image/webp" :description="$help" data-test="brand-{{ $kind }}" />
+                            <div wire:loading wire:target="{{ $field }}" class="mt-2 text-xs text-zinc-500">{{ __('Uploading…') }}</div>
+
+                            @if ($branding->picture($kind) !== null)
+                                <div class="mt-3 flex items-center gap-3">
+                                    <span class="flex h-12 min-w-12 items-center justify-center rounded-lg px-2 ring-1 ring-black/10 dark:ring-white/15 {{ $ground }}">
+                                        <img src="{{ $branding->pictureUrl($kind) }}" alt="" class="max-h-8 max-w-40 object-contain" data-test="brand-{{ $kind }}-preview" />
+                                    </span>
+                                    <flux:button type="button" size="sm" variant="ghost" icon="trash" wire:click="removePicture('{{ $kind }}')" wire:confirm="{{ $kind === BrandImage::LOGO ? __('Remove the logo? The padlock comes back, and the logo for the dark theme leaves with it.') : __('Remove it?') }}" data-test="remove-brand-{{ $kind }}">{{ __('Remove') }}</flux:button>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
                 </div>
             </div>
 

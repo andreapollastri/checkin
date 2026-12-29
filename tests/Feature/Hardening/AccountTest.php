@@ -259,7 +259,28 @@ test('administrators see the configuration findings on the security page', funct
         ->get(route('admin.security'))
         ->assertOk()
         ->assertSee('Configuration')
-        ->assertSee('A second factor is required of nobody');
+        ->assertSee('A second factor is required of nobody')
+        // Something to fix is in sight from the start.
+        ->assertSee('data-open="1"', false)
+        ->assertDontSee('toggle-posture');
+});
+
+test('with nothing to fix the notes wait behind a button', function () {
+    confirmPassword();
+    config(['checkin.security.require_second_factor' => 'admins']);
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+
+    $response = $this->actingAs($admin)->get(route('admin.security'))->assertOk();
+
+    // Whatever this environment says, only what is serious opens the list by itself.
+    $serious = collect(app(Posture::class)->findings())->where('level', '!=', Posture::NOTE)->isNotEmpty();
+
+    $response->assertSee('data-open="'.($serious ? '1' : '0').'"', false)
+        ->assertSee('A second factor is required of administrators only');
+
+    if (! $serious) {
+        $response->assertSee('nothing to fix')->assertSee('data-test="toggle-posture"', false);
+    }
 });
 
 test('accounts that never confirmed their address are deleted when a retention is set', function () {
