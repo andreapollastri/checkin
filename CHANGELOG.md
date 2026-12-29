@@ -2,9 +2,9 @@
 
 All notable changes to Checkin. Versions follow the release tags; the updater installs them on the stable channel.
 
-## Unreleased
+## 1.2.0 — 2026-12-29
 
-Your sign-in page, with your name on it — and a security pass over everything behind it.
+Your sign-in page, with your name and your logo on it, your e-mail domains at the door — and a security pass over everything behind it.
 
 ### Upgrading
 
@@ -57,6 +57,7 @@ Your sign-in page, with your name on it — and a security pass over everything 
 
 - **[Hub](https://checkin.web.ap.it/docs/examples/#hub) has single sign-on of its own**, with the preset for Checkin, like the other products of the family: its example is the command and the lines of `.env`, without the client package. The seeder registers it for local development.
 - What was the example of Hub with the client package is now in [A Laravel application](https://checkin.web.ap.it/docs/examples/#a-laravel-application): Inertia and React, the roles, and the pages that ask for the password again.
+- The examples install the client package by its version: `andreapollastri/checkin-client` 1.0 is on Packagist, and `dev-main` is no longer needed.
 
 ## 1.1.0 — 2026-12-28
 
