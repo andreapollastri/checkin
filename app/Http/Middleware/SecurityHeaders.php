@@ -17,9 +17,12 @@ use Symfony\Component\HttpFoundation\Response;
  *  - HTTPS is remembered (HSTS), types are not guessed, the referrer stays home, and pages with
  *    secrets on them — recovery codes, a client secret — are not kept by the browser.
  *
- * The policy keeps 'unsafe-eval': Livewire and Flux evaluate the expressions written in the
- * templates with Alpine, which needs it. It has no `form-action`: after a sign-in the browser is
- * redirected to the application, and browsers apply that directive to the whole chain.
+ * The policy has no 'unsafe-eval' and no 'unsafe-inline' for scripts: Livewire runs the build of
+ * Alpine that reads the expressions of the templates without turning them into code
+ * (config/livewire.php, `csp_safe`), and what the pages do is in resources/js/app.js. Turning that
+ * option off brings 'unsafe-eval' back, and nothing else. It has no `form-action`: after a sign-in
+ * the browser is redirected to the application, and browsers apply that directive to the whole
+ * chain.
  */
 class SecurityHeaders
 {
@@ -45,7 +48,7 @@ class SecurityHeaders
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('Referrer-Policy', 'same-origin');
         $headers->set('X-Permitted-Cross-Domain-Policies', 'none');
-        $headers->set('Permissions-Policy', 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=(), publickey-credentials-get=(self), publickey-credentials-create=(self)');
+        $headers->set('Permissions-Policy', 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)');
 
         if (! $headers->has('Cross-Origin-Resource-Policy')) {
             $headers->set('Cross-Origin-Resource-Policy', 'same-origin');
@@ -81,7 +84,8 @@ class SecurityHeaders
 
         $directives = [
             'default-src' => ["'self'"],
-            'script-src' => ["'self'", $nonce ? "'nonce-{$nonce}'" : null, "'unsafe-eval'", ...$dev],
+            // 'unsafe-eval' only for the build of Alpine that needs it: see config/livewire.php.
+            'script-src' => ["'self'", $nonce ? "'nonce-{$nonce}'" : null, config('livewire.csp_safe', true) ? null : "'unsafe-eval'", ...$dev],
             'style-src' => ["'self'", "'unsafe-inline'", ...$dev],
             'img-src' => ["'self'", 'data:', 'blob:', ...$dev],
             'font-src' => ["'self'", 'data:', ...$dev],

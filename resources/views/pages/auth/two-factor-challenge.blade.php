@@ -21,31 +21,8 @@
         <div
             class="relative w-full h-auto"
             x-cloak
-            x-data="{
-                showRecoveryInput: @js($errors->has('recovery_code')),
-                code: '',
-                recovery_code: '',
-                focusOtp() {
-                    this.$nextTick(() => this.$refs.otp?.querySelector('input')?.focus());
-                },
-                init() {
-                    if (! this.showRecoveryInput) {
-                        this.focusOtp();
-                    }
-                },
-                toggleInput() {
-                    this.showRecoveryInput = !this.showRecoveryInput;
-
-                    this.code = '';
-                    this.recovery_code = '';
-
-                    $nextTick(() => {
-                        this.showRecoveryInput
-                            ? this.$refs.recovery_code?.focus()
-                            : this.focusOtp();
-                    });
-                },
-            }"
+            x-data="twoFactorChallenge"
+            data-recovery="{{ $errors->has('recovery_code') ? '1' : '0' }}"
         >
             <div x-show="!showRecoveryInput">
                 <x-auth-header
@@ -66,7 +43,7 @@
 
                 <div class="space-y-5 text-center">
                     <div x-show="!showRecoveryInput">
-                        <div class="flex items-center justify-center my-5" x-ref="otp">
+                        <div class="flex items-center justify-center my-5" data-otp>
                             <flux:otp
                                 x-model="code"
                                 length="6"
@@ -83,7 +60,6 @@
                             <flux:input
                                 type="text"
                                 name="recovery_code"
-                                x-ref="recovery_code"
                                 x-bind:required="showRecoveryInput"
                                 autocomplete="one-time-code"
                                 x-model="recovery_code"

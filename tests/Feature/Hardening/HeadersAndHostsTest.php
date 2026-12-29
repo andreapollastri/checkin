@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 test('every page tells the browser what it may do', function () {
     $response = $this->get(route('login'))->assertOk();
@@ -29,6 +31,47 @@ test('every page tells the browser what it may do', function () {
     // The scripts written into the page carry that nonce: Vite's, Livewire's and Flux's.
     expect(substr_count((string) $response->getContent(), 'nonce="'.$matches[1].'"'))->toBeGreaterThanOrEqual(3);
     expect(preg_match('/<script(?![^>]*\bnonce=)(?![^>]*\bsrc=)[^>]*>/', (string) $response->getContent()))->toBe(0);
+});
+
+test('no page may turn text into code', function () {
+    $response = $this->get(route('login'))->assertOk();
+
+    // Neither eval() nor new Function(): Livewire runs the build of Alpine that needs neither.
+    expect((string) $response->headers->get('Content-Security-Policy'))->not->toContain("'unsafe-eval'")
+        ->and((string) $response->getContent())->toMatch('/<script[^>]+src="[^"]*livewire[^"]*csp[^"]*"/');
+});
+
+test('the other build of Alpine brings unsafe-eval back, and nothing else', function () {
+    config(['livewire.csp_safe' => false]);
+
+    $policy = (string) $this->get(route('login'))->assertOk()->headers->get('Content-Security-Policy');
+
+    expect($policy)->toMatch("/script-src 'self' 'nonce-[A-Za-z0-9]{20,}' 'unsafe-eval';/")
+        ->and(explode(';', explode('script-src', $policy)[1])[0])->not->toContain("'unsafe-inline'");
+});
+
+test('the templates hold nothing the strict policy would refuse', function () {
+    $refused = [];
+
+    foreach (File::allFiles(resource_path('views')) as $file) {
+        $source = $file->getContents();
+
+        // Inline scripts and handlers have no place in a template: resources/js/app.js has.
+        if (preg_match('/<script(?![^>]*type="application\/ld\+json")|\son[a-z]+="|@js\(|javascript:/i', $source, $found)) {
+            $refused[] = $file->getRelativePathname().': '.trim($found[0]);
+        }
+
+        preg_match_all('/\s(?:x-[\w:.-]+|@[a-z][\w:.-]*|:[a-z][\w.-]*)="([^"]*)"/', $source, $attributes, PREG_SET_ORDER);
+
+        foreach ($attributes as [$attribute, $expression]) {
+            // What Alpine's parser does not read: functions, and objects that carry them.
+            if (preg_match('/=>|\bfunction\b|\basync\b|\bawait\b|`|\)\s*\{/', $expression) && ! str_contains($attribute, '{{') && preg_match('/^\s(?:x-|@)/', $attribute)) {
+                $refused[] = $file->getRelativePathname().': '.trim(Str::limit($attribute, 80));
+            }
+        }
+    }
+
+    expect($refused)->toBe([]);
 });
 
 test('the nonce is new at every response', function () {
