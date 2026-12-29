@@ -13,6 +13,7 @@ Your sign-in page, with your name on it — and a security pass over everything 
 - **People whose e-mail is not confirmed sign in to no application** until they confirm it. Tick *E-mail verified* on their page when you vouch for the address.
 - **PKCE is S256 only**: an application that sends `code_challenge_method=plain`, or a challenge with no method, is refused.
 - The administration asks for the password again after half an hour (`CHECKIN_ADMIN_CONFIRM_MINUTES`).
+- **Templates of your own** with Alpine expressions longer than a property, a call or a comparison need `CHECKIN_CSP_SAFE=false`, or their code moved to `resources/js/app.js`: the Content-Security-Policy no longer allows `unsafe-eval`.
 - Details: [Deployment](https://checkin.web.ap.it/docs/deployment/).
 
 ### Security
@@ -24,7 +25,7 @@ Your sign-in page, with your name on it — and a security pass over everything 
 - **Changing the password did not close the other sessions**, though the page said so: the check that ends them was not installed. It is, on every page; a password chosen by an administrator or from *Forgot your password?* also revokes the tokens of every application.
 - **A page of the administration left open kept working** for somebody demoted or suspended in the meantime. Every action asks for the role again.
 - **The role could be mass-assigned.** No form did it, but the model allowed it: it is now given only by an administrator or by `checkin:admin`.
-- **Security headers on every response**: frames refused (the consent screen could be laid under another site's buttons), a Content-Security-Policy with a nonce, HSTS, `nosniff`, a referrer that stays home, and pages that browsers do not keep.
+- **Security headers on every response**: frames refused (the consent screen could be laid under another site's buttons), a Content-Security-Policy with a nonce and **neither `unsafe-inline` nor `unsafe-eval` for scripts**, HSTS, `nosniff`, a referrer that stays home, and pages that browsers do not keep. Livewire runs the build of Alpine that evaluates nothing from text, and what the pages do in the browser moved from the templates to `resources/js/app.js`.
 - **Requests for a host that is not the installation's are refused**: a forged `Host` header could end up in the link of a password email.
 - **Sessions**: the cookie is host-only (`__Host-`) and always `Secure`; sessions are encrypted where they are stored, end after `CHECKIN_SESSION_MAX_HOURS` (12) however busy, and "remember me" lasts `CHECKIN_REMEMBER_DAYS` (30) instead of four hundred.
 - **The administration asks for the password or a passkey again** when it was last confirmed more than half an hour ago.
@@ -39,9 +40,11 @@ Your sign-in page, with your name on it — and a security pass over everything 
 ### Added
 
 - **[Branding](https://checkin.web.ap.it/docs/branding/)** — *Administration → Branding*: the name, the colours (one is enough: the shades of both themes are derived and checked for contrast), the typeface (eleven, all served by your installation, or the one of the device), the picture and the words of the sign-in page, the links to your privacy notice and terms.
+- **Your logo and your icon**: a logo in place of the padlock on every page — a wordmark also takes the place of the name —, a second one for the dark theme, and the icon of the browser tab. JPEG, PNG or WebP by content (no SVG, no ICO), drawn again before they are stored, transparency kept, and served by your installation.
+- **[Allowed e-mail domains](https://checkin.web.ap.it/docs/branding/#allowed-e-mail-domains)**, for the installation and for each application (`example.com`, `*.example.com`). For the installation: an address outside the list cannot be registered, invited or chosen, and an account that has one cannot sign in by any door; saving a list says who it leaves outside, signs them out everywhere, tells the other administrators and never locks one of them out. For an application: on top of *Everyone* or *Assigned people only*, at the authorize endpoint, on refresh, at UserInfo and on the launcher. From the server: `php artisan checkin:email-domains`, `checkin:client --domain=`.
 - **The domain**, from the same page or `php artisan checkin:domain`: the address in every link, the issuer the applications trust and the name passkeys are bound to. It changes only after Checkin has seen itself answer there over HTTPS; every administrator is told; `--reset` goes back.
 - **A tamper-evident audit log**: every entry carries a keyed digest and is chained to the one before. `php artisan checkin:audit` checks it — every night, with an email to the administrators when an entry was changed, added or removed — and `CHECKIN_AUDIT_LOG_CHANNEL` hands each entry to a log collector as it is written.
-- **`php artisan checkin:security-check`**, and the same list on *Administration → Security*: the configuration read as an auditor would, with what to change. Exit code 1 on anything critical, for a deploy script.
+- **`php artisan checkin:security-check`**, and the same list on *Administration → Security*: the configuration read as an auditor would, with what to change — in sight when something has to be fixed, behind *Show notes* when nothing has. Exit code 1 on anything critical, for a deploy script.
 - **Download my data** (*Settings → Profile*): everything the installation holds about a person, as a file, without the secrets (GDPR art. 15 and 20).
 - **Reset second factors** on a person's page, for somebody who lost their phone or their key: logged, signed out everywhere, told to the person.
 - **Retention**: locks and blocks that ended are forgotten after 30 days, expired password links every night, and accounts that never confirmed their address after `CHECKIN_UNVERIFIED_RETENTION_DAYS` when set.

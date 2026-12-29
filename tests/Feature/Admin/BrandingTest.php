@@ -351,6 +351,32 @@ test('what is not a logo or an icon is refused', function (string $field, Upload
     'an icon of a few pixels' => ['favicon', fn () => UploadedFile::fake()->image('dot.png', 16, 16)],
 ]);
 
+test('a picture whose file is gone gives way to what Checkin draws', function () {
+    Storage::fake(Branding::DISK);
+
+    Livewire::test('pages::admin.branding')
+        ->set('logo', transparentLogo('a.png', 400, 100))
+        ->set('favicon', transparentLogo('c.png', 128, 128))
+        ->set('image', UploadedFile::fake()->image('team.jpg', 1600, 1000))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    // A database restored without storage/app/private/branding.
+    Storage::disk(Branding::DISK)->deleteDirectory('branding');
+    app(Branding::class)->refresh();
+
+    expect(app(Branding::class)->logoImage())->toBeNull()
+        ->and(app(Branding::class)->favicon())->toBeNull()
+        ->and(app(Branding::class)->image())->toBeNull();
+
+    auth()->logout();
+
+    $this->get(route('login'))->assertOk()
+        ->assertSee('viewBox="0 0 32 32"', false)
+        ->assertSee('href="/favicon.ico"', false)
+        ->assertDontSee('/branding/', false);
+});
+
 test('only the pictures of the branding have an address', function () {
     $this->get('/branding/logo/'.str_repeat('a', 32))->assertNotFound();
     $this->get('/branding/passwords/'.str_repeat('a', 32))->assertNotFound();

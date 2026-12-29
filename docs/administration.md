@@ -15,6 +15,7 @@ Opening it asks for your password — or a passkey — again when you last confi
 - **Connected accounts** — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see [social-login.md](social-login.md)). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 - **Assigned applications** — the restricted applications this person may use. Applications open to everyone are not listed here.
 - **Send password link** — re-sends the reset e-mail.
+- **Outside the allowed domains** — the status of somebody whose address is not in the [e-mail domains](branding.md#allowed-e-mail-domains) the installation admits: they cannot sign in. You can still rename, suspend or delete them, or give them an address inside; a new address outside the list is refused.
 - You cannot suspend or demote yourself, and the last administrator cannot delete their own account.
 
 ![People: role, second factors, applications, last sign-in and status of everyone](img/shots/admin-people-1080.webp)
@@ -26,6 +27,7 @@ Opening it asks for your password — or a passkey — again when you last confi
 - **Disabled** — stops every sign-in to that application (`invalid_client`).
 - **Trusted** — no consent screen. Keep it on for your own apps; turn it off for tools other people run.
 - **Access** — *Everyone* or *Assigned people only*. The launcher shows a person only the applications they may use.
+- **Allowed e-mail domains** — on top of the access: `example.com`, `*.example.com`. With a list, only people whose address is in one of the domains sign in, even when they are assigned; the page says how many assigned people a list would leave out, and the list of applications shows it beside the access. Empty: any address. The same list for the whole installation is in [Branding](branding.md#allowed-e-mail-domains).
 - **Roles** — the *default roles* of the application and the roles of each person there, comma separated. They travel in the `roles` claim (scope `roles`); the application maps them onto its own roles. See [oidc.md](oidc.md#roles).
 
 ![An application: client id, discovery URL, launch and redirect addresses, who can sign in, and the roles](img/shots/admin-application-1080.webp)
@@ -70,7 +72,7 @@ php artisan checkin:audit --json     # the same, for a monitor or an auditor
 
 ## Security
 
-**Configuration** comes first: this installation read as an auditor would — debug mode, HTTPS, cookies, the second-factor policy, administrators without a second factor, the signing key, the mailer, the scheduler — with what to change for each. The same list from the server, failing a deploy on anything critical:
+**Configuration** comes first: this installation read as an auditor would — debug mode, HTTPS, cookies, the second-factor policy, administrators without a second factor, the signing key, the mailer, the scheduler — with what to change for each. What has to be fixed is in sight at once; when there are only notes, the card says *nothing to fix* and keeps them behind *Show notes*. The same list from the server, failing a deploy on anything critical:
 
 ```bash
 php artisan checkin:security-check
@@ -82,7 +84,9 @@ Then brute-force protection at work: the accounts locked and the addresses block
 
 ## Branding
 
-The name, the colours, the typeface, the picture of the sign-in page and its words, the links to your privacy notice and terms, and the **domain** the installation answers at — verified before it is used, because it is also the issuer the applications trust and the address passkeys are bound to. See [branding.md](branding.md).
+The name, your **logo** and the icon of the browser tab, the colours, the typeface, the picture of the sign-in page and its words, the links to your privacy notice and terms; the **domain** the installation answers at — verified before it is used, because it is also the issuer the applications trust and the address passkeys are bound to —; and the **e-mail domains** that may have an account. See [branding.md](branding.md).
+
+![Administration → Branding: the name, the logo for the light and the dark theme, the icon, and the preview](img/shots/admin-branding-1080.webp)
 
 ## Updates
 

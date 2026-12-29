@@ -32,8 +32,8 @@ return [
             ['img' => 'dashboard', 'cam' => [1.7, .33, .2], 'cur' => [.325, .25], 'click' => true, 'cap' => 'One click: Studio signs them in — no second password, no second factor again.', 'ms' => 3000],
             ['img' => 'consent', 'cam' => [1.6, .83, .5], 'cur' => [.81, .6], 'cap' => 'A tool someone else runs asks first, once: what it will know about you.', 'ms' => 3000],
             ['img' => 'consent', 'cam' => [1.7, .83, .6], 'cur' => [.833, .691], 'click' => true, 'cap' => 'Your roles in it travel too, in the roles claim.', 'ms' => 2600],
-            ['img' => 'admin-application', 'cam' => [1.45, .78, .62], 'cur' => [.855, .717], 'cap' => 'Roles per application: a default for everyone, and each person’s own.', 'ms' => 3200],
-            ['img' => 'admin-application', 'cam' => [1.45, .78, .7], 'cur' => [.855, .803], 'cap' => 'The application maps them onto its own: admin, pm, dev, client…', 'ms' => 2800],
+            ['img' => 'admin-application', 'cam' => [1.45, .78, .42], 'cur' => [.855, .58], 'cap' => 'Who may sign in: everyone or the people assigned — and only your e-mail domains, if you say so.', 'ms' => 3200],
+            ['img' => 'admin-application', 'cam' => [1.45, .78, .8], 'cur' => [.855, .9], 'cap' => 'Roles per application: a default for everyone, and each person’s own. The application maps them onto its own.', 'ms' => 3200],
         ],
     ],
     'watch' => [
@@ -43,8 +43,8 @@ return [
             ['img' => 'email-new-sign-in', 'cam' => [1.5, .5, .35], 'cur' => [.5, .474], 'cap' => 'A sign-in from a browser or a place not seen lately: the person hears of it.', 'ms' => 3200],
             ['img' => 'email-new-sign-in', 'cam' => [1.9, .5, .45], 'cur' => [.5, .474], 'click' => true, 'cap' => 'One click on “This was not me”…', 'ms' => 2200],
             ['img' => 'report', 'cam' => [1.7, .83, .5], 'cur' => [.833, .629], 'click' => true, 'cap' => '…signs the account out everywhere and sends a link for a new password.', 'ms' => 3200],
-            ['img' => 'admin-security', 'cam' => [1.3, .55, .3], 'cur' => [.945, .398], 'cap' => 'Wrong passwords lock the account, or the address: twice as long every time.', 'ms' => 3200],
-            ['img' => 'admin-security', 'cam' => [1.5, .4, .72], 'cur' => [.39, .693], 'cap' => 'Who is trying, from where, on how many accounts — and what people reported.', 'ms' => 3000],
+            ['img' => 'admin-security', 'cam' => [1.3, .55, .42], 'cur' => [.945, .521], 'cap' => 'Wrong passwords lock the account, or the address: twice as long every time.', 'ms' => 3200],
+            ['img' => 'admin-security', 'cam' => [1.5, .4, .84], 'cur' => [.39, .816], 'cap' => 'Who is trying, from where, on how many accounts — and what people reported.', 'ms' => 3000],
         ],
     ],
     'admin' => [

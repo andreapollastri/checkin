@@ -40,7 +40,7 @@ Standard Laravel vhost (`public/` as root). Nothing special for OAuth: all endpo
 
 ## Backups
 
-Database (people, passkeys, clients, settings, logs), the two key files, and `storage/app/private/branding` (the picture of the sign-in page). Passkey credentials cannot be re-created by an administrator. Restore one in a test now and then: a backup nobody has restored is a hope.
+Database (people, passkeys, clients, settings, logs), the two key files, and `storage/app/private/branding` (the logo, the icon and the picture of the sign-in page). Passkey credentials cannot be re-created by an administrator. Restore one in a test now and then: a backup nobody has restored is a hope.
 
 ## Upgrading to the release with branding and the security pass
 
@@ -51,4 +51,5 @@ Database (people, passkeys, clients, settings, logs), the two key files, and `st
 - **PKCE**: an application that sends `code_challenge_method=plain`, or a challenge with no method, is refused: it must use `S256` (a confidential application may still send none at all). Check each application once before upgrading.
 - **The administration** asks for the password again after half an hour (`CHECKIN_ADMIN_CONFIRM_MINUTES=0` turns it off).
 - **Livewire** must be 4.4.14 or newer (`composer install` takes care of it): the releases before have a critical advisory.
+- **The Content-Security-Policy has no `unsafe-eval` any more.** Checkin's own pages need nothing; if you added templates of your own with Alpine expressions longer than a property, a call or a comparison (an inline `x-data="{ … }"` with methods, an arrow function), move that code to `resources/js/app.js` as the existing components do, or set `CHECKIN_CSP_SAFE=false` to keep the previous policy. Run `npm run build` (the updater does).
 - Run `php artisan migrate --force`; the first `checkin:audit seal` (the scheduler runs it) takes the entries already in the audit log as they are.

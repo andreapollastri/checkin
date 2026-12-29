@@ -47,11 +47,11 @@ Checkin is a Laravel 13 application that acts as an **OpenID Connect provider** 
 | **Google, GitHub, Microsoft** | Optional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, the second factor still asked — see [docs/social-login.md](docs/social-login.md) |
 | **Single sign-on** | OAuth 2.0 Authorization Code with **PKCE** and **OpenID Connect**: discovery, RS256 ID tokens with `nonce`/`at_hash` and the real `amr`/`acr`/`auth_time` of the sign-in, JWKS, UserInfo, RP-initiated logout |
 | **Roles** | Per application: default roles and each person's roles, sent in the `roles` claim (scope `roles`) for the application to map onto its own |
-| **Access control** | Each application is *open to everyone* or *restricted to assigned people*; people can be suspended; first-party ("trusted") apps skip the consent screen |
+| **Access control** | Each application is *open to everyone* or *restricted to assigned people*, and can be kept to your **e-mail domains**; so can the whole installation; people can be suspended; first-party ("trusted") apps skip the consent screen |
 | **Launcher** | `/dashboard` lists the applications a person may open and nudges them to add a second factor |
 | **Administration** | `/admin`, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access, roles), audit log, security, overview, updates |
 | **Audit log** | Every sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. **Tamper-evident**: each entry chained to the one before, checked every night, and forwarded to a log collector if you name one |
-| **Branding** | Administration → Branding: your name, colours, typeface (served by your installation), the picture and the words of the sign-in page, your privacy notice — and the domain it all answers at, verified before it is used — see [docs/branding.md](docs/branding.md) |
+| **Branding** | Administration → Branding: your name, your logo and icon, colours, typeface (served by your installation), the picture and the words of the sign-in page, your privacy notice — the domain it all answers at, verified before it is used, and the e-mail domains that may have an account — see [docs/branding.md](docs/branding.md) |
 | **GDPR** | Retention for the audit log, locks and unverified accounts; shortened addresses; pseudonyms for deleted accounts; *Download my data* for every person; no third party in a page |
 | **Compliance** | The controls and the evidence an auditor asks of an identity system — GDPR, NIS2, SOC 2, ISO/IEC 27001 — mapped in [docs/compliance.md](docs/compliance.md), with what stays with you |
 | **Updates** | Self-updating from the GitHub releases (stable) or `main` (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats |
@@ -214,10 +214,12 @@ Administrators (`role = admin`) get an **Administration** group in the sidebar; 
 
 - **Overview** — people, applications, sign-ins (7 days), failures (24 h), people without a second factor, latest activity, update available.
 - **People** — search and filters, create (with a password, or leave it empty to e-mail an invitation link), edit role/username, mark the e-mail verified, suspend (signed out everywhere, at once), assign applications, second factors (app, passkeys, codes by email) and last sign-in, reset the second factors of somebody who lost them, resend a password link, delete.
-- **Applications** — register, edit redirect URIs, trusted/disabled flags, access mode and assigned people, default roles and each person's roles, copy the client id, regenerate the secret (shown once, with the `.env` lines to paste).
+- **Applications** — register, edit redirect URIs, trusted/disabled flags, access mode and assigned people, the e-mail domains it is kept to, default roles and each person's roles, copy the client id, regenerate the secret (shown once, with the `.env` lines to paste).
 - **Audit log** — sign-ins, failures, locks, second factors, tokens issued and every change an administrator made; filter by kind, event, person, application; CSV export.
 - **Security** — the configuration read as an auditor would (what to fix, and how), accounts locked and addresses blocked right now (with *Unlock*), failed attempts by address, sign-ins reported as *not me*.
-- **Branding** — name, colours, typeface, the picture and the words of the sign-in page, privacy notice and terms, and the domain ([docs/branding.md](docs/branding.md)).
+- **Branding** — name, logo and icon, colours, typeface, the picture and the words of the sign-in page, privacy notice and terms, the domain, and the e-mail domains that may have an account ([docs/branding.md](docs/branding.md)).
+
+![The sign-in page of an organisation: its logo, its colours, its picture and its words beside the form](docs/img/shots/login-branded-1080.webp)
 - **Updates** — see below.
 
 ---
@@ -250,8 +252,9 @@ The `VERSION` file at the root is the installed version and must match the relea
 | Command | Role |
 | :--- | :--- |
 | `checkin:admin {email?} [--name] [--password]` | Create an administrator or promote an existing person (also lifts a suspension) |
-| `checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--description=…]` | Register an application and print its credentials |
+| `checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--domain=…] [--description=…]` | Register an application and print its credentials; `--domain` keeps it to e-mail domains |
 | `checkin:domain {domain?} [--reset] [--force]` | Show the address of the installation, move it to a domain (verified first) or back to `APP_URL` |
+| `checkin:email-domains {domains?*} [--clear] [--force]` | Show the e-mail domains that may have an account, keep accounts to a list (`example.com`, `*.example.com`) or admit every address again |
 | `checkin:security-check [--json]` | Read the configuration as an auditor would; exit code 1 on anything critical — for a deploy script |
 | `checkin:audit [verify\|seal] [--alert] [--json]` | Seal the audit log and check that no entry was changed, added or removed (nightly, with an email to the administrators) |
 | `checkin:prune-accounts [--dry-run]` | Delete the accounts that never confirmed their address within `CHECKIN_UNVERIFIED_RETENTION_DAYS` (nightly) |
@@ -284,10 +287,11 @@ The `VERSION` file at the root is the installed version and must match the relea
 | `CHECKIN_REMEMBER_DAYS`, `CHECKIN_SESSION_MAX_HOURS`, `CHECKIN_ADMIN_CONFIRM_MINUTES` | 30, 12, 30 | How long "remember me" lasts; the longest life of a session (0: idle time only); when the administration asks for the password again (0: never) |
 | `CHECKIN_TRUSTED_PROXIES`, `CHECKIN_TRUSTED_HOSTS` | — | The addresses of the reverse proxy in front (comma separated, CIDR, `*`); other host names to answer at besides `APP_URL` and the domain of Branding |
 | `CHECKIN_SECURITY_HEADERS`, `CHECKIN_CSP`, `CHECKIN_HSTS_MAX_AGE` | `true`, `true`, 31536000 | The security headers and the Content-Security-Policy of every response |
+| `CHECKIN_CSP_SAFE` | `true` | Livewire's build of Alpine that evaluates nothing from text, so the policy has no `unsafe-eval`. `false` only for templates of your own that need the other build |
 | `CHECKIN_REQUIRE_PKCE`, `CHECKIN_ACCESS_TOKEN_MINUTES`, `CHECKIN_REFRESH_TOKEN_DAYS` | `false`, 60, 14 | PKCE for every application (OAuth 2.1); token lifetimes |
 | `CHECKIN_SECURITY_CONTACT` | — | Where to report a weakness: published at `/.well-known/security.txt` |
 
-The name, the colours, the typeface, the picture of the sign-in page and the domain are not in `.env`: administrators choose them in **Administration → Branding**. Scopes live in `App\Providers\AppServiceProvider::configurePassport()`; Fortify features in `config/fortify.php`.
+The name, the logo and the icon, the colours, the typeface, the picture of the sign-in page, the domain and the allowed e-mail domains are not in `.env`: administrators choose them in **Administration → Branding**. Scopes live in `App\Providers\AppServiceProvider::configurePassport()`; Fortify features in `config/fortify.php`.
 
 ---
 
@@ -311,7 +315,7 @@ Details and a checklist: [docs/deployment.md](docs/deployment.md).
 composer test     # pint --test, phpstan, pest
 ```
 
-The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, `at_hash`, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled/unconfirmed), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, branding, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and *not me* reports, the audit log and its chain (an entry changed, removed or forged is found), sessions (suspension, sign-out everywhere, lifetimes), the security headers and the host check, branding and the change of domain, personal data export and erasure, and the Artisan commands. Keys are generated in memory per test process.
+The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, `at_hash`, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled/unconfirmed), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, branding, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and *not me* reports, the audit log and its chain (an entry changed, removed or forged is found), sessions (suspension, sign-out everywhere, lifetimes), the security headers and the host check (the policy has no `unsafe-eval`, and every template is read for what it would refuse), branding — logo, icon, pictures, the change of domain —, the allowed e-mail domains of the installation and of each application, personal data export and erasure, and the Artisan commands. Keys are generated in memory per test process.
 
 ---
 
@@ -325,7 +329,7 @@ The Pest suite covers the Fortify flows (starter kit), the full authorization co
 - [docs/administration.md](docs/administration.md) — day-to-day: people, applications, roles, audit log, security
 - [docs/deployment.md](docs/deployment.md) — going live
 - [docs/security.md](docs/security.md) — the controls in place: sign-in, sessions, the browser, single sign-on, the audit log, personal data, and the known limits
-- [docs/branding.md](docs/branding.md) — name, colours, typeface, the sign-in page, and moving to another domain
+- [docs/branding.md](docs/branding.md) — name, logo and icon, colours, typeface, the sign-in page, moving to another domain, and the e-mail domains that may have an account
 - [docs/compliance.md](docs/compliance.md) — GDPR, NIS2, SOC 2 and ISO/IEC 27001: the controls, the evidence, and what stays with you
 - [SECURITY.md](SECURITY.md) — reporting a weakness
 - [tools/docs-site/README.md](tools/docs-site/README.md) — how [checkin.web.ap.it](https://checkin.web.ap.it/) is built from this README and `docs/`

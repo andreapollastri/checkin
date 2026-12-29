@@ -29,7 +29,7 @@ return (static function (): array {
         'file:docs/social-login.md' => ['/docs/social-login/', 'Google, GitHub and Microsoft', 'An optional way in for accounts that already exist — the second factor still applies.'],
         'file:docs/compliance.md' => ['/docs/compliance/', 'Compliance', 'GDPR, NIS2, SOC 2 and ISO/IEC 27001: the controls, the evidence, and what stays with you.'],
         'file:docs/administration.md' => ['/docs/administration/', 'Administration', 'People, applications, roles, the audit log and the locks, day to day.'],
-        'file:docs/branding.md' => ['/docs/branding/', 'Branding', 'Your name, your colours, your typeface and your picture on the sign-in page — and the domain it answers at.'],
+        'file:docs/branding.md' => ['/docs/branding/', 'Branding', 'Your name, your logo, your colours, your typeface and your picture on the sign-in page — the domain it answers at, and the e-mail domains that may have an account.'],
         'Updates' => ['/docs/updates/', 'Updates', 'Checkin keeps itself up to date, with a backup and a way back.'],
         'Artisan commands' => ['/docs/commands/', 'Artisan commands', null],
         'OpenID Connect endpoints' => ['/docs/endpoints/', 'OpenID Connect endpoints', 'Discovery, authorization, token, UserInfo, keys and logout, at a glance.'],

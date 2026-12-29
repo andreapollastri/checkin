@@ -238,7 +238,7 @@ return [
           ['/docs/access/', 'lock', 'Who can sign in where', 'Everyone, or the people assigned'],
           ['/docs/administration/', 'activity', 'Audit log', 'Kept the way the GDPR asks, exported as CSV'],
           ['/docs/security/', 'mail', 'Security emails', 'New devices, locks, “this was not me”'],
-          ['/docs/branding/', 'globe', 'Branding', 'Your name, colours, typeface, picture and domain'],
+          ['/docs/branding/', 'globe', 'Branding', 'Your name, logo, colours, picture, domain — and who may have an account'],
           ['/docs/compliance/', 'shield', 'Compliance', 'GDPR, NIS2, SOC 2, ISO/IEC 27001: controls and evidence'],
           ['/docs/updates/', 'refresh', 'Self-updates', 'Nightly, with a backup and a way back'],
           ['/docs/commands/', 'terminal', 'Artisan commands', 'Administrators and applications from the shell'],

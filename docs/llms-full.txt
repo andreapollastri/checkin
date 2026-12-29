@@ -232,7 +232,7 @@ Checkin behind Cipi
  Who can sign in whereEveryone, or the people assigned
  Audit logKept the way the GDPR asks, exported as CSV
  Security emailsNew devices, locks, “this was not me”
- BrandingYour name, colours, typeface, picture and domain
+ BrandingYour name, logo, colours, picture, domain — and who may have an account
  ComplianceGDPR, NIS2, SOC 2, ISO/IEC 27001: controls and evidence
  Self-updatesNightly, with a backup and a way back
  Artisan commandsAdministrators and applications from the shell
@@ -301,11 +301,11 @@ NotificationsEmails for sign-ins from new devices and for locked accounts, with 
 Google, GitHub, MicrosoftOptional, per provider (Laravel Socialite): sign in with a connected external account instead of the password; never creates accounts, the second factor still asked — see docs/social-login.md
 Single sign-onOAuth 2.0 Authorization Code with PKCE and OpenID Connect: discovery, RS256 ID tokens with nonce/at_hash and the real amr/acr/auth_time of the sign-in, JWKS, UserInfo, RP-initiated logout
 RolesPer application: default roles and each person's roles, sent in the roles claim (scope roles) for the application to map onto its own
-Access controlEach application is open to everyone or restricted to assigned people; people can be suspended; first-party ("trusted") apps skip the consent screen
+Access controlEach application is open to everyone or restricted to assigned people, and can be kept to your e-mail domains; so can the whole installation; people can be suspended; first-party ("trusted") apps skip the consent screen
 Launcher/dashboard lists the applications a person may open and nudges them to add a second factor
 Administration/admin, in the same sidebar: people (roles, invitations, 2FA/passkey status, suspension, assignments), applications (credentials, redirect URIs, access, roles), audit log, security, overview, updates
 Audit logEvery sign-in, failure, lock, second-factor change, token issued, access denied, and every change an administrator made (by whom); filters and CSV export. Tamper-evident: each entry chained to the one before, checked every night, and forwarded to a log collector if you name one
-BrandingAdministration → Branding: your name, colours, typeface (served by your installation), the picture and the words of the sign-in page, your privacy notice — and the domain it all answers at, verified before it is used — see docs/branding.md
+BrandingAdministration → Branding: your name, your logo and icon, colours, typeface (served by your installation), the picture and the words of the sign-in page, your privacy notice — the domain it all answers at, verified before it is used, and the e-mail domains that may have an account — see docs/branding.md
 GDPRRetention for the audit log, locks and unverified accounts; shortened addresses; pseudonyms for deleted accounts; Download my data for every person; no third party in a page
 ComplianceThe controls and the evidence an auditor asks of an identity system — GDPR, NIS2, SOC 2, ISO/IEC 27001 — mapped in docs/compliance.md, with what stays with you
 UpdatesSelf-updating from the GitHub releases (stable) or main (beta), nightly or on demand, with database backup and rollback — the same updater as Boogle, Hackly and IndieStats
@@ -895,7 +895,7 @@ The browser
 Every response carries the headers that tell the browser what a page may do (App\Http\Middleware\SecurityHeaders):
 
 X-Frame-Options: DENY and frame-ancestors 'none': the sign-in form and the consent screen cannot be laid under another site's buttons.
-A Content-Security-Policy: scripts only from this installation, inline ones only with the nonce of the response; no plugins, no frames, no foreign origin for styles, pictures, fonts or connections. Markup that slipped into a page does not become code. It keeps 'unsafe-eval', which Livewire and Flux need for the expressions of the templates, and has no form-action: after a sign-in the browser is redirected to the application, and browsers apply that directive to the whole chain.
+A Content-Security-Policy: scripts only from this installation, inline ones only with the nonce of the response; no plugins, no frames, no foreign origin for styles, pictures, fonts or connections. Markup that slipped into a page does not become code: the policy has neither 'unsafe-inline' nor 'unsafe-eval' for scripts. Livewire runs the build of Alpine that reads the expressions of the templates with a parser of its own instead of turning them into functions (config/livewire.php, csp_safe), and what the pages do in the browser — passkeys, the second step, copying a setup key — lives in one file of this installation, resources/js/app.js. A test reads every template and fails on anything the strict policy would refuse. CHECKIN_CSP_SAFE=false brings 'unsafe-eval' back, and nothing else, should a template of your own need the other build. The policy has no form-action: after a sign-in the browser is redirected to the application, and browsers apply that directive to the whole chain. Styles still allow 'unsafe-inline': the frameworks write style attributes.
 Strict-Transport-Security (a year, with subdomains) over HTTPS, X-Content-Type-Options: nosniff, Referrer-Policy: same-origin, a Permissions-Policy that leaves only WebAuthn on, and Cache-Control: no-store on pages — a recovery code or a client secret is not kept by the browser.
 Checkin answers only at its own names: the host of APP_URL, the domain of Branding and CHECKIN_TRUSTED_HOSTS. Any other Host is refused with a 400 before anything runs — a forged one would otherwise end up in the link of a password email. /up answers anywhere, for the load balancer.
 Behind a reverse proxy, CHECKIN_TRUSTED_PROXIES lists its addresses: only then are the forwarded address and scheme believed. Without it every visitor has the address of the proxy, and the locks per address lock everybody.
@@ -947,7 +947,7 @@ Known limits
 
 A suspension revokes the tokens of every application at once, but an application that keeps a long session of its own lets the person stay until it ends. Back-channel logout to the applications would close this gap.
 The audit chain cannot prove that the newest entries were not cut off, nor resist somebody who holds both the database and the application key: forward the entries to a collector for that.
-The Content-Security-Policy allows unsafe-eval (Livewire, Flux).
+The Content-Security-Policy still allows inline styles (style-src 'unsafe-inline'): Livewire and Flux write style attributes. Scripts need the nonce of the response, and nothing is evaluated from text.
 One signing key pair: rotating it signs everybody out of every application at once.
 Updates are checked against their release tag, not against a cryptographic signature.
 Was this you? The emails and the locks
@@ -1193,7 +1193,7 @@ ControlWhat Checkin doesWhere it is
 One identity per personOne account for every application; a stable subject (sub) per person; no shared accounts neededApplications
 Multi-factor authenticationPasskeys and security keys (WebAuthn), authenticator app, codes by email; required of the administrators or of everyone (CHECKIN_REQUIRE_SECOND_FACTOR); the method really used travels to the applications (amr, acr) so they can demand itSecurity
 Password policy12+ characters, mixed, checked against known breaches; bcrypt; never logged, never exportedSecurity
-Least privilegeApplications open to everyone or to the people assigned; roles per application in the tokens; two roles on Checkin itselfRoles
+Least privilegeApplications open to everyone or to the people assigned, and kept to your e-mail domains; accounts kept to your e-mail domains; roles per application in the tokens; two roles on Checkin itselfRoles, e-mail domains
 Privileged accessThe administration asks for the password or a passkey again (CHECKIN_ADMIN_CONFIRM_MINUTES); a second factor required of administrators by default; a new administrator, a change of domain and every lock are told to the others; nobody removes the last administratorAdministration
 Joiners, movers, leaversInvitation by email; a suspension takes effect at once — sessions, "remember me" and the tokens of every application; deleting an account revokes everything it heldAdministration
 Session managementIdle and absolute lifetimes, a bounded "remember me", sessions closed when the password changes or the account is signed out everywhere; cookies Secure, HttpOnly, SameSite=Lax, host-only (__Host-)Security
@@ -1210,7 +1210,8 @@ Data minimisationWhat an application learns is what its scopes allow; untrusted 
 Storage limitationThe audit log is deleted after CHECKIN_AUDIT_RETENTION_DAYS; ended locks, expired tokens and password links are purged; accounts that never confirmed their address can be deleted after CHECKIN_UNVERIFIED_RETENTION_DAYSConfiguration
 Rights of the personAccess and portability: Download my data in Settings → Profile. Rectification: the profile. Erasure: Delete account, which leaves a pseudonym in the audit logSecurity
 TransparencyLinks to your privacy notice and terms under the sign-in form; a consent screen that says what an application will knowBranding
-No third partiesSelf-hosted; typefaces served by the installation; no analytics, no trackers, no content loaded from elsewhere (and a Content-Security-Policy that would refuse it)Branding
+No third partiesSelf-hosted; typefaces, logo and pictures served by the installation; no analytics, no trackers, no content loaded from elsewhere (and a Content-Security-Policy that would refuse it)Branding
+Hardened pagesA Content-Security-Policy with a nonce and neither unsafe-inline nor unsafe-eval for scripts; no framing; uploads drawn again before they are servedSecurity
 
 Where each framework asks for it
 
@@ -1281,7 +1282,8 @@ EvidenceHow
 Who has access to whatAdministration → People and Applications (filters by role, status, second factor)
 Who did what, and whenAdministration → Audit log → Export CSV (the export is itself logged)
 That the log was not alteredphp artisan checkin:audit --json
-How the installation is configuredphp artisan checkin:security-check --json
+How the installation is configuredphp artisan checkin:security-check --json; Administration → Security → Configuration
+Who may have an account, and whereAdministration → Branding → Allowed e-mail domains; php artisan checkin:email-domains; each application's own list on its page
 Who has no second factorAdministration → People → Second factor: none; the overview
 What Checkin holds about a personSettings → Profile → Download my data, by the person
 Which version runs, and its changesAdministration → Updates; CHANGELOG.md
@@ -1305,7 +1307,7 @@ Said plainly, so they are in your risk assessment and not a surprise in an audit
 
 Sessions inside the applications are theirs: a suspension stops new sign-ins and new tokens at once, but an application that keeps its own long session lets the person stay until it ends. Back-channel logout would close this.
 The audit chain proves that entries were not changed or removed in the middle. It cannot prove that the newest ones were not cut off, or resist somebody who holds both the database and the application key: forward the entries to a collector (CHECKIN_AUDIT_LOG_CHANNEL) for that.
-The Content-Security-Policy allows unsafe-eval, which Livewire and Flux need to evaluate the expressions of the templates. Inline scripts still need the nonce of the response.
+The Content-Security-Policy allows inline styles (style-src 'unsafe-inline'), which Livewire and Flux need for the style attributes they write. Scripts are another matter: they run only from the installation or with the nonce of the response, and the policy has no unsafe-eval.
 Signing keys are one pair: rotating them signs everybody out of every application at once. There is no overlap of an old and a new key.
 Updates come from the GitHub repository over HTTPS and are checked against their tag, not against a cryptographic signature.
 RP-initiated logout ends a session on a request from another site, by design of the standard; it can only sign somebody out.
@@ -1333,6 +1335,7 @@ Role — making somebody an administrator is told to the other administrators by
 Connected accounts — the Google, GitHub or Microsoft identities the person connected (only when a provider is configured, see social-login.md). You can disconnect one (e.g. a stolen Google account); only the person can connect one, from Settings → Security.
 Assigned applications — the restricted applications this person may use. Applications open to everyone are not listed here.
 Send password link — re-sends the reset e-mail.
+Outside the allowed domains — the status of somebody whose address is not in the e-mail domains the installation admits: they cannot sign in. You can still rename, suspend or delete them, or give them an address inside; a new address outside the list is refused.
 You cannot suspend or demote yourself, and the last administrator cannot delete their own account.
 
 Applications
@@ -1342,6 +1345,7 @@ Regenerate secret — invalidates the old one immediately; update the applicatio
 Disabled — stops every sign-in to that application (invalid_client).
 Trusted — no consent screen. Keep it on for your own apps; turn it off for tools other people run.
 Access — Everyone or Assigned people only. The launcher shows a person only the applications they may use.
+Allowed e-mail domains — on top of the access: example.com, *.example.com. With a list, only people whose address is in one of the domains sign in, even when they are assigned; the page says how many assigned people a list would leave out, and the list of applications shows it beside the access. Empty: any address. The same list for the whole installation is in Branding.
 Roles — the default roles of the application and the roles of each person there, comma separated. They travel in the roles claim (scope roles); the application maps them onto its own roles. See oidc.md.
 
 Audit log
@@ -1380,7 +1384,7 @@ CHECKIN_AUDIT_LOG_CHANNEL=audit (or syslog, stderr) also writes every entry as a
 
 Security
 
-Configuration comes first: this installation read as an auditor would — debug mode, HTTPS, cookies, the second-factor policy, administrators without a second factor, the signing key, the mailer, the scheduler — with what to change for each. The same list from the server, failing a deploy on anything critical:
+Configuration comes first: this installation read as an auditor would — debug mode, HTTPS, cookies, the second-factor policy, administrators without a second factor, the signing key, the mailer, the scheduler — with what to change for each. What has to be fixed is in sight at once; when there are only notes, the card says nothing to fix and keeps them behind Show notes. The same list from the server, failing a deploy on anything critical:
 
 Terminal
 php artisan checkin:security-check
@@ -1389,7 +1393,7 @@ Then brute-force protection at work: the accounts locked and the addresses block
 
 Branding
 
-The name, the colours, the typeface, the picture of the sign-in page and its words, the links to your privacy notice and terms, and the domain the installation answers at — verified before it is used, because it is also the issuer the applications trust and the address passkeys are bound to. See branding.md.
+The name, your logo and the icon of the browser tab, the colours, the typeface, the picture of the sign-in page and its words, the links to your privacy notice and terms; the domain the installation answers at — verified before it is used, because it is also the issuer the applications trust and the address passkeys are bound to —; and the e-mail domains that may have an account. See branding.md.
 
 Updates
 
@@ -1410,9 +1414,9 @@ Interactive. The real screens, in motion: pause, step through them, or open them
 
 URL: https://checkin.web.ap.it/docs/branding/
 
-Your name, your colours, your typeface and your picture on the sign-in page — and the domain it answers at.
+Your name, your logo, your colours, your typeface and your picture on the sign-in page — the domain it answers at, and the e-mail domains that may have an account.
 
-Administration → Branding makes the sign-in page yours: the name, the colours, the typeface, the picture beside the form and the words over it, the links to your privacy notice and terms — and the domain the whole installation answers at. Nothing needs a deploy; with nothing chosen, Checkin looks and answers as it ships.
+Administration → Branding makes the sign-in page yours: the name, your logo and your icon, the colours, the typeface, the picture beside the form and the words over it, the links to your privacy notice and terms — then the domain the whole installation answers at, and the e-mail domains that may have an account. Nothing needs a deploy; with nothing chosen, Checkin looks and answers as it ships.
 
 Only administrators open the page, after confirming their password or a passkey, and every change is written to the audit log (Branding changed, Domain changed) with who made it.
 
@@ -1420,11 +1424,23 @@ Name
 
 Shown on every page, in the title of the browser and in the subject and the sender of the emails. Leave it empty for APP_NAME. The sign-in page then reads Your name · Single sign-on by Checkin.
 
+Logo and icon
+
+Your logo takes the place of the padlock at the top of every page — the sign-in page, the launcher, the administration — and your icon the place of Checkin's on the browser tab and on a phone's home screen.
+
+Logo — up to 1 MB, at least 32 × 32. A compact one sits in a square, with the name written beside it. One at least twice as wide as it is tall is a wordmark: it already says the name, so the name is not written again (a screen reader still hears it).
+Logo on dark — optional, for the dark theme: the same mark in light ink. Without it the one logo is shown on both, so choose one that reads on white and on almost black. It is shown only beside a logo, and leaves with it.
+Icon — up to 512 KB, at least 48 × 48. A picture that is not square is centred on a transparent square, never stretched. Pages that are not Checkin's own (a JSON answer opened in a tab) still show the padlock.
+
+Each one is a JPEG, PNG or WebP by its content, not by its name. SVG and ICO are refused: an SVG is a document that can carry scripts, and nothing needs an ICO any more. Like the picture of the sign-in page, a file is never served as it arrived: it is drawn again — as a PNG, transparency kept, no larger than 800 × 200 for a logo and 256 × 256 for an icon — so whatever travelled in it stays behind, and it is served by your installation from an address that carries the hash of the file, as a document that may do nothing at all (Content-Security-Policy: default-src 'none'; sandbox, nosniff). Remove brings the padlock back, in your colours.
+
+The emails carry your name, not the logo: a picture in a message is fetched from your server by whoever opens it, and tells you when.
+
 Colours
 
 One colour is enough.
 
-Primary — buttons, links and the focus ring. Checkin derives the shades of the light and of the dark theme from it and checks each for contrast (WCAG): a brand colour too pale for white text gets dark text, one too dark for the dark theme is lightened there. The padlock of the logo takes it too.
+Primary — buttons, links and the focus ring. Checkin derives the shades of the light and of the dark theme from it and checks each for contrast (WCAG): a brand colour too pale for white text gets dark text, one too dark for the dark theme is lightened there. The padlock takes it too, until a logo replaces it.
 Second colour — the glow of the sign-in panel and the second line of the motto. Empty: a lighter tint of the primary.
 Panel background — the ground of the sign-in panel. Empty: almost black.
 
@@ -1475,6 +1491,43 @@ php artisan checkin:domain --reset # back to APP_URL — also the way out if the
 
 Checkin answers only at the host of APP_URL, at the domain chosen here, and at the names listed in CHECKIN_TRUSTED_HOSTS. A request for any other host is refused before anything runs: a forged Host header never reaches a link in an email.
 
+Allowed e-mail domains
+
+Who may have an account at all, by the domain of their address: example.com, your own. The field is at the bottom of the page, under the domain; empty, every address is welcome.
+
+With a list:
+
+An address outside it cannot be registered (where registration is open), invited by an administrator, or chosen by somebody changing their own.
+An account that already has one cannot sign in — not with a password, a passkey, Google, GitHub or Microsoft, nor a code by email —, its open sessions end at their next request, and it gets no token from any application. On People it is marked Outside the allowed domains. Nothing of it is deleted: it comes back when the list admits it again, or when an administrator gives it an address inside.
+Somebody who knows the password of such an account is told why they cannot come in; to anybody else the answer is the one of an account that does not exist.
+
+An entry is a domain, and no more than that:
+
+WrittenAdmitsDoes not admit
+example.comada@example.comada@mail.example.com, ada@notexample.com
+*.example.comada@mail.example.com, ada@eu.mail.example.comada@example.com
+
+Separate them with commas; write both to admit a domain and what is under it. Names in other alphabets are compared the way the DNS writes them.
+
+Saving a list is checked before it happens:
+
+Nobody locks an administrator out — themselves first. A list that leaves an active administrator outside is refused, with their addresses: add their domain, or change their role.
+If accounts are left outside, Checkin says how many and which first. Confirming signs them out everywhere at once — browsers, "remember me", and the tokens of every application.
+The change is written to the audit log with the list before and after, and the other administrators are told by email.
+
+From the server — also the way out, should the list ever be wrong:
+
+Terminal
+php artisan checkin:email-domains # the list, and how many accounts are outside it
+php artisan checkin:email-domains example.com '*.example.com' # keep accounts to these
+php artisan checkin:email-domains --clear # every address again
+
+checkin:admin refuses to make an administrator of an address outside the list.
+
+An application can be kept to fewer domains than the installation: Allowed e-mail domains on its page — only example.com in the payroll, while partners at *.partners.example use the rest. It comes on top of Everyone or Assigned people only: an assigned person with an address outside still does not come in.
+
+A domain says where an address is, not whose it is. Checkin hands an address to an application only once its owner has confirmed it by the link in an email, and that rule does not change: the list narrows who may come in, it vouches for nobody.
+
 ---
 
 # Updates
@@ -1509,8 +1562,9 @@ URL: https://checkin.web.ap.it/docs/commands/
 
 CommandRole
 checkin:admin {email?} [--name] [--password]Create an administrator or promote an existing person (also lifts a suspension)
-checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--description=…]Register an application and print its credentials
+checkin:client {name?} --redirect=… [--launch=…] [--everyone] [--untrusted] [--domain=…] [--description=…]Register an application and print its credentials; --domain keeps it to e-mail domains
 checkin:domain {domain?} [--reset] [--force]Show the address of the installation, move it to a domain (verified first) or back to APP_URL
+checkin:email-domains {domains?*} [--clear] [--force]Show the e-mail domains that may have an account, keep accounts to a list (example.com, *.example.com) or admit every address again
 checkin:security-check [--json]Read the configuration as an auditor would; exit code 1 on anything critical — for a deploy script
 checkin:audit [verify\|seal] [--alert] [--json]Seal the audit log and check that no entry was changed, added or removed (nightly, with an email to the administrators)
 checkin:prune-accounts [--dry-run]Delete the accounts that never confirmed their address within CHECKIN_UNVERIFIED_RETENTION_DAYS (nightly)
@@ -1678,10 +1732,11 @@ CHECKIN_UNVERIFIED_RETENTION_DAYS, CHECKIN_BLOCK_RETENTION_DAYS0 (kept), 30Days 
 CHECKIN_REMEMBER_DAYS, CHECKIN_SESSION_MAX_HOURS, CHECKIN_ADMIN_CONFIRM_MINUTES30, 12, 30How long "remember me" lasts; the longest life of a session (0: idle time only); when the administration asks for the password again (0: never)
 CHECKIN_TRUSTED_PROXIES, CHECKIN_TRUSTED_HOSTS—The addresses of the reverse proxy in front (comma separated, CIDR, *); other host names to answer at besides APP_URL and the domain of Branding
 CHECKIN_SECURITY_HEADERS, CHECKIN_CSP, CHECKIN_HSTS_MAX_AGEtrue, true, 31536000The security headers and the Content-Security-Policy of every response
+CHECKIN_CSP_SAFEtrueLivewire's build of Alpine that evaluates nothing from text, so the policy has no unsafe-eval. false only for templates of your own that need the other build
 CHECKIN_REQUIRE_PKCE, CHECKIN_ACCESS_TOKEN_MINUTES, CHECKIN_REFRESH_TOKEN_DAYSfalse, 60, 14PKCE for every application (OAuth 2.1); token lifetimes
 CHECKIN_SECURITY_CONTACT—Where to report a weakness: published at /.well-known/security.txt
 
-The name, the colours, the typeface, the picture of the sign-in page and the domain are not in .env: administrators choose them in Administration → Branding. Scopes live in App\Providers\AppServiceProvider::configurePassport(); Fortify features in config/fortify.php.
+The name, the logo and the icon, the colours, the typeface, the picture of the sign-in page, the domain and the allowed e-mail domains are not in .env: administrators choose them in Administration → Branding. Scopes live in App\Providers\AppServiceProvider::configurePassport(); Fortify features in config/fortify.php.
 
 ---
 
@@ -1748,7 +1803,7 @@ Passport major versions: re-read App\Providers\PassportServiceProvider, App\Oidc
 
 Backups
 
-Database (people, passkeys, clients, settings, logs), the two key files, and storage/app/private/branding (the picture of the sign-in page). Passkey credentials cannot be re-created by an administrator. Restore one in a test now and then: a backup nobody has restored is a hope.
+Database (people, passkeys, clients, settings, logs), the two key files, and storage/app/private/branding (the logo, the icon and the picture of the sign-in page). Passkey credentials cannot be re-created by an administrator. Restore one in a test now and then: a backup nobody has restored is a hope.
 
 Upgrading to the release with branding and the security pass
 
@@ -1759,6 +1814,7 @@ Redirect URIs: the ones already registered keep working; a new http:// one is ac
 PKCE: an application that sends code_challenge_method=plain, or a challenge with no method, is refused: it must use S256 (a confidential application may still send none at all). Check each application once before upgrading.
 The administration asks for the password again after half an hour (CHECKIN_ADMIN_CONFIRM_MINUTES=0 turns it off).
 Livewire must be 4.4.14 or newer (composer install takes care of it): the releases before have a critical advisory.
+The Content-Security-Policy has no unsafe-eval any more. Checkin's own pages need nothing; if you added templates of your own with Alpine expressions longer than a property, a call or a comparison (an inline x-data="{ … }" with methods, an arrow function), move that code to resources/js/app.js as the existing components do, or set CHECKIN_CSP_SAFE=false to keep the previous policy. Run npm run build (the updater does).
 Run php artisan migrate --force; the first checkin:audit seal (the scheduler runs it) takes the entries already in the audit log as they are.
 
 ---
@@ -1860,4 +1916,4 @@ Terminalcomposer test # pint --test, phpstan, pest The Pest suite covers the For
 Terminal
 composer test # pint --test, phpstan, pest
 
-The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, at_hash, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled/unconfirmed), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, branding, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and not me reports, the audit log and its chain (an entry changed, removed or forged is found), sessions (suspension, sign-out everywhere, lifetimes), the security headers and the host check, branding and the change of domain, personal data export and erasure, and the Artisan commands. Keys are generated in memory per test process.
+The Pest suite covers the Fortify flows (starter kit), the full authorization code flow (PKCE, nonce, ID token verification against the JWKS, at_hash, UserInfo), consent approve/deny, access control (open/assigned/suspended/disabled/unconfirmed), RP-initiated logout, the launcher, every administration page (people and applications CRUD, filters, secrets, roles, audit log, security, overview, branding, updates), the second factors (app, passkey, codes by email), brute-force locks, the security emails and not me reports, the audit log and its chain (an entry changed, removed or forged is found), sessions (suspension, sign-out everywhere, lifetimes), the security headers and the host check (the policy has no unsafe-eval, and every template is read for what it would refuse), branding — logo, icon, pictures, the change of domain —, the allowed e-mail domains of the installation and of each application, personal data export and erasure, and the Artisan commands. Keys are generated in memory per test process.

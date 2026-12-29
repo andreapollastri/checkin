@@ -37,7 +37,7 @@
 Every response carries the headers that tell the browser what a page may do (`App\Http\Middleware\SecurityHeaders`):
 
 - `X-Frame-Options: DENY` and `frame-ancestors 'none'`: the sign-in form and the consent screen cannot be laid under another site's buttons.
-- A **Content-Security-Policy**: scripts only from this installation, inline ones only with the nonce of the response; no plugins, no frames, no foreign origin for styles, pictures, fonts or connections. Markup that slipped into a page does not become code. It keeps `'unsafe-eval'`, which Livewire and Flux need for the expressions of the templates, and has no `form-action`: after a sign-in the browser is redirected to the application, and browsers apply that directive to the whole chain.
+- A **Content-Security-Policy**: scripts only from this installation, inline ones only with the nonce of the response; no plugins, no frames, no foreign origin for styles, pictures, fonts or connections. Markup that slipped into a page does not become code: the policy has **neither `'unsafe-inline'` nor `'unsafe-eval'`** for scripts. Livewire runs the build of Alpine that reads the expressions of the templates with a parser of its own instead of turning them into functions (`config/livewire.php`, `csp_safe`), and what the pages do in the browser — passkeys, the second step, copying a setup key — lives in one file of this installation, `resources/js/app.js`. A test reads every template and fails on anything the strict policy would refuse. `CHECKIN_CSP_SAFE=false` brings `'unsafe-eval'` back, and nothing else, should a template of your own need the other build. The policy has no `form-action`: after a sign-in the browser is redirected to the application, and browsers apply that directive to the whole chain. Styles still allow `'unsafe-inline'`: the frameworks write `style` attributes.
 - `Strict-Transport-Security` (a year, with subdomains) over HTTPS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, a `Permissions-Policy` that leaves only WebAuthn on, and `Cache-Control: no-store` on pages — a recovery code or a client secret is not kept by the browser.
 - Checkin answers **only at its own names**: the host of `APP_URL`, the domain of [Branding](branding.md#domain) and `CHECKIN_TRUSTED_HOSTS`. Any other `Host` is refused with a 400 before anything runs — a forged one would otherwise end up in the link of a password email. `/up` answers anywhere, for the load balancer.
 - Behind a reverse proxy, `CHECKIN_TRUSTED_PROXIES` lists its addresses: only then are the forwarded address and scheme believed. Without it every visitor has the address of the proxy, and the locks per address lock everybody.
@@ -83,12 +83,14 @@ Every response carries the headers that tell the browser what a page may do (`Ap
 - **Erasure** (art. 17): deleting an account removes its passkeys, connected accounts and assignments, revokes its tokens, and leaves a pseudonym (`Deleted account #…`) in its entries of the audit log and in the failed attempts typed with its address.
 - **Nobody else**: self-hosted, typefaces served by the installation, no analytics, nothing loaded from another origin.
 
+![Settings → Profile: the name and the address, Download my data, Delete account](img/shots/profile-1080.webp)
+
 The frameworks these answer to, article by article and control by control: [compliance.md](compliance.md).
 
 ## Known limits
 
 - A suspension revokes the tokens of every application at once, but an application that keeps a long session of its own lets the person stay until it ends. Back-channel logout to the applications would close this gap.
 - The audit chain cannot prove that the newest entries were not cut off, nor resist somebody who holds both the database and the application key: forward the entries to a collector for that.
-- The Content-Security-Policy allows `unsafe-eval` (Livewire, Flux).
+- The Content-Security-Policy still allows inline **styles** (`style-src 'unsafe-inline'`): Livewire and Flux write `style` attributes. Scripts need the nonce of the response, and nothing is evaluated from text.
 - One signing key pair: rotating it signs everybody out of every application at once.
 - Updates are checked against their release tag, not against a cryptographic signature.

@@ -28,7 +28,7 @@ Install: `git clone https://github.com/andreapollastri/checkin.git && cd checkin
 ## Administration
 
 - [Administration](https://checkin.web.ap.it/docs/administration/): People, applications, roles, the audit log and the locks, day to day.
-- [Branding](https://checkin.web.ap.it/docs/branding/): Your name, your colours, your typeface and your picture on the sign-in page — and the domain it answers at.
+- [Branding](https://checkin.web.ap.it/docs/branding/): Your name, your logo, your colours, your typeface and your picture on the sign-in page — the domain it answers at, and the e-mail domains that may have an account.
 - [Updates](https://checkin.web.ap.it/docs/updates/): Checkin keeps itself up to date, with a backup and a way back.
 - [Artisan commands](https://checkin.web.ap.it/docs/commands/): 
 

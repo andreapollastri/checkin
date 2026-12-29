@@ -11,7 +11,7 @@ A certificate or a report is about an organisation: its people, its processes, i
 | **One identity per person** | One account for every application; a stable subject (`sub`) per person; no shared accounts needed | [Applications](../README.md#registering-an-application) |
 | **Multi-factor authentication** | Passkeys and security keys (WebAuthn), authenticator app, codes by email; required of the administrators or of everyone (`CHECKIN_REQUIRE_SECOND_FACTOR`); the method really used travels to the applications (`amr`, `acr`) so they can demand it | [Security](security.md#authentication) |
 | **Password policy** | 12+ characters, mixed, checked against known breaches; bcrypt; never logged, never exported | [Security](security.md#authentication) |
-| **Least privilege** | Applications open to everyone or to the people assigned; roles per application in the tokens; two roles on Checkin itself | [Roles](../README.md#roles) |
+| **Least privilege** | Applications open to everyone or to the people assigned, and kept to your e-mail domains; accounts kept to your e-mail domains; roles per application in the tokens; two roles on Checkin itself | [Roles](../README.md#roles), [e-mail domains](branding.md#allowed-e-mail-domains) |
 | **Privileged access** | The administration asks for the password or a passkey again (`CHECKIN_ADMIN_CONFIRM_MINUTES`); a second factor required of administrators by default; a new administrator, a change of domain and every lock are told to the others; nobody removes the last administrator | [Administration](administration.md) |
 | **Joiners, movers, leavers** | Invitation by email; a suspension takes effect at once — sessions, "remember me" and the tokens of every application; deleting an account revokes everything it held | [Administration](administration.md#people) |
 | **Session management** | Idle and absolute lifetimes, a bounded "remember me", sessions closed when the password changes or the account is signed out everywhere; cookies `Secure`, `HttpOnly`, `SameSite=Lax`, host-only (`__Host-`) | [Security](security.md#sessions) |
@@ -28,7 +28,8 @@ A certificate or a report is about an organisation: its people, its processes, i
 | **Storage limitation** | The audit log is deleted after `CHECKIN_AUDIT_RETENTION_DAYS`; ended locks, expired tokens and password links are purged; accounts that never confirmed their address can be deleted after `CHECKIN_UNVERIFIED_RETENTION_DAYS` | [Configuration](../README.md#configuration) |
 | **Rights of the person** | Access and portability: *Download my data* in Settings → Profile. Rectification: the profile. Erasure: *Delete account*, which leaves a pseudonym in the audit log | [Security](security.md#personal-data) |
 | **Transparency** | Links to your privacy notice and terms under the sign-in form; a consent screen that says what an application will know | [Branding](branding.md) |
-| **No third parties** | Self-hosted; typefaces served by the installation; no analytics, no trackers, no content loaded from elsewhere (and a Content-Security-Policy that would refuse it) | [Branding](branding.md#typeface) |
+| **No third parties** | Self-hosted; typefaces, logo and pictures served by the installation; no analytics, no trackers, no content loaded from elsewhere (and a Content-Security-Policy that would refuse it) | [Branding](branding.md#typeface) |
+| **Hardened pages** | A Content-Security-Policy with a nonce and neither `unsafe-inline` nor `unsafe-eval` for scripts; no framing; uploads drawn again before they are served | [Security](security.md#the-browser) |
 
 ## Where each framework asks for it
 
@@ -99,12 +100,15 @@ Points (a), (c) and (g) — risk policies, business continuity and backups, trai
 
 What to hand an auditor, and how to produce it:
 
+![Administration → Security with the notes of the configuration open: what the installation says of itself](img/shots/admin-security-configuration-1080.webp)
+
 | Evidence | How |
 | :--- | :--- |
 | Who has access to what | Administration → People and Applications (filters by role, status, second factor) |
 | Who did what, and when | Administration → Audit log → *Export CSV* (the export is itself logged) |
 | That the log was not altered | `php artisan checkin:audit --json` |
-| How the installation is configured | `php artisan checkin:security-check --json` |
+| How the installation is configured | `php artisan checkin:security-check --json`; Administration → Security → *Configuration* |
+| Who may have an account, and where | Administration → Branding → *Allowed e-mail domains*; `php artisan checkin:email-domains`; each application's own list on its page |
 | Who has no second factor | Administration → People → *Second factor: none*; the overview |
 | What Checkin holds about a person | Settings → Profile → *Download my data*, by the person |
 | Which version runs, and its changes | Administration → Updates; [CHANGELOG.md](https://github.com/andreapollastri/checkin/blob/main/CHANGELOG.md) |
@@ -128,7 +132,7 @@ Said plainly, so they are in your risk assessment and not a surprise in an audit
 
 - **Sessions inside the applications** are theirs: a suspension stops new sign-ins and new tokens at once, but an application that keeps its own long session lets the person stay until it ends. Back-channel logout would close this.
 - **The audit chain** proves that entries were not changed or removed in the middle. It cannot prove that the newest ones were not cut off, or resist somebody who holds both the database and the application key: forward the entries to a collector (`CHECKIN_AUDIT_LOG_CHANNEL`) for that.
-- **The Content-Security-Policy** allows `unsafe-eval`, which Livewire and Flux need to evaluate the expressions of the templates. Inline scripts still need the nonce of the response.
+- **The Content-Security-Policy** allows inline *styles* (`style-src 'unsafe-inline'`), which Livewire and Flux need for the `style` attributes they write. Scripts are another matter: they run only from the installation or with the nonce of the response, and the policy has no `unsafe-eval`.
 - **Signing keys** are one pair: rotating them signs everybody out of every application at once. There is no overlap of an old and a new key.
 - **Updates** come from the GitHub repository over HTTPS and are checked against their tag, not against a cryptographic signature.
 - **RP-initiated logout** ends a session on a request from another site, by design of the standard; it can only sign somebody out.

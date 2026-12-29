@@ -4,6 +4,7 @@ namespace App\Branding;
 
 use App\Settings\Settings;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Throwable;
@@ -39,6 +40,9 @@ class Branding
 
     /** Whether apply() is the one that forced https on the links. */
     private bool $forcedScheme = false;
+
+    /** @var array<string, bool> whether the file of a picture is where the settings say, asked once per request */
+    private array $present = [];
 
     public function __construct(private readonly Settings $settings) {}
 
@@ -317,6 +321,14 @@ class Branding
             return null;
         }
 
+        // A file that is gone — a database restored without its folder — is no picture: the page
+        // goes back to what Checkin draws by itself instead of showing a hole.
+        $this->present[$picture['path']] ??= (bool) rescue(fn (): bool => Storage::disk(self::DISK)->exists($picture['path']), false, report: false);
+
+        if (! $this->present[$picture['path']]) {
+            return null;
+        }
+
         return [
             'path' => $picture['path'],
             'mime' => $picture['mime'],
@@ -550,6 +562,7 @@ class Branding
      */
     public function refresh(): void
     {
+        $this->present = [];
         $this->settings->flush();
         $this->apply();
     }
