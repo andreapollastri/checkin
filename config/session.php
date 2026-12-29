@@ -47,7 +47,8 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    // A session holds the pending step of a sign-in and of an authorization: encrypted where it is stored.
+    'encrypt' => env('SESSION_ENCRYPT', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -129,7 +130,10 @@ return [
 
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session',
+        // Over HTTPS and without a cookie domain, the "__Host-" prefix: the browser then accepts this
+        // cookie only from this exact host, over HTTPS — a sibling subdomain cannot plant one.
+        (str_starts_with((string) env('APP_URL', ''), 'https://') && blank(env('SESSION_DOMAIN')) && env('SESSION_PATH', '/') === '/' && env('SESSION_SECURE_COOKIE', true) ? '__Host-' : '')
+            .Str::slug((string) env('APP_NAME', 'laravel')).'-session',
     ),
 
     /*
@@ -169,7 +173,8 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Secure whenever APP_URL is HTTPS, also behind a proxy that hides it from the application.
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\ClientAccess;
 use App\Models\Client;
+use App\Oidc\RedirectUri;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,14 @@ class MakeClientCommand extends Command
 
         if ($redirects === []) {
             $redirects = [text('Redirect URI', placeholder: 'https://app.test/auth/checkin/callback', required: true)];
+        }
+
+        foreach ($redirects as $redirect) {
+            if (($problem = RedirectUri::problem((string) $redirect)) !== null) {
+                $this->components->error($problem);
+
+                return self::INVALID;
+            }
         }
 
         $plainSecret = Str::random(40);

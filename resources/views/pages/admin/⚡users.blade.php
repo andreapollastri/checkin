@@ -83,7 +83,8 @@ new #[Title('People')] class extends Component {
             ->when($this->status === 'suspended', fn (Builder $query) => $query->whereNotNull('suspended_at'))
             ->when($this->factor === 'yes', fn (Builder $query) => $query->withSecondFactor())
             ->when($this->factor === 'no', fn (Builder $query) => $query->withoutSecondFactor())
-            ->orderBy($this->sortBy, $this->sortDirection === 'desc' ? 'desc' : 'asc')
+            // The column comes from the address of the page: only the ones the table offers.
+            ->orderBy(in_array($this->sortBy, ['name', 'role', 'last_login_at', 'created_at'], true) ? $this->sortBy : 'name', $this->sortDirection === 'desc' ? 'desc' : 'asc')
             ->orderBy('id')
             ->paginate(20);
     }
@@ -95,6 +96,7 @@ new #[Title('People')] class extends Component {
         $status = Password::broker()->sendResetLink(['email' => $user->email]);
 
         if ($status === Password::RESET_LINK_SENT) {
+            AccessLog::action(AccessEvent::PasswordLinkSent, $user);
             Flux::toast(variant: 'success', text: __('A password link was sent to :email.', ['email' => $user->email]));
         } else {
             Flux::toast(variant: 'danger', text: is_string($message = __($status)) ? $message : __('The link could not be sent.'));

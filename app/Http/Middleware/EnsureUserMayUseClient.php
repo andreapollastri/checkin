@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\AccessEvent;
 use App\Models\AccessLog;
 use App\Models\Client;
+use App\Oidc\IdTokenBuilder;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +30,15 @@ class EnsureUserMayUseClient
         // Unknown or disabled applications get Passport's own "invalid_client" answer.
         if ($client === null || $client->revoked) {
             return $next($request);
+        }
+
+        // An address nobody confirmed is not handed to an application: first the link in the email, then
+        // back here.
+        if (! $user->isSuspended() && ! $user->hasVerifiedEmail()) {
+            AccessLog::record(AccessEvent::AppDenied, $user, $client, ['reason' => 'unverified']);
+            redirect()->setIntendedUrl($request->fullUrl());
+
+            return redirect()->route('verification.notice');
         }
 
         if (! $user->canAccessClient($client)) {
@@ -59,6 +69,7 @@ class EnsureUserMayUseClient
             'error' => 'access_denied',
             'error_description' => 'You do not have access to '.$client->name.'.',
             'state' => $request->query('state'),
+            'iss' => IdTokenBuilder::issuer(),
         ]), '', '&', PHP_QUERY_RFC3986);
 
         return $redirectUri.(str_contains($redirectUri, '?') ? '&' : '?').$query;

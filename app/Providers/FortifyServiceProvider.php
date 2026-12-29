@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Auth\RedirectToSecondFactor;
 use App\Auth\SecondFactor;
+use App\Http\Responses\PasswordResetLinkRequested;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -24,6 +26,9 @@ class FortifyServiceProvider extends ServiceProvider
     {
         // After the password: the authenticator app, a passkey or security key, or a code by email.
         $this->app->bind(RedirectIfTwoFactorAuthenticatable::class, RedirectToSecondFactor::class);
+
+        // "Forgot your password?" answers the same for an address with an account and one without.
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkRequested::class);
     }
 
     /**

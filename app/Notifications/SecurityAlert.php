@@ -17,7 +17,10 @@ class SecurityAlert extends Notification
 {
     use Queueable;
 
-    public function __construct(public AccessLog $entry, public ?SecurityBlock $block = null, public ?int $minutes = null) {}
+    /**
+     * @param  string|null  $headline  what happened, for the alerts that are not about a lock or a report
+     */
+    public function __construct(public AccessLog $entry, public ?SecurityBlock $block = null, public ?int $minutes = null, public ?string $headline = null) {}
 
     /**
      * @return list<string>
@@ -29,7 +32,12 @@ class SecurityAlert extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $subject = match ($this->entry->event) {
+        $subject = $this->headline ?? match ($this->entry->event) {
+            AccessEvent::DomainChanged => __('The address of :app changed: :from → :to', [
+                'app' => config('app.name'),
+                'from' => (string) ($this->entry->context['from'] ?? '?'),
+                'to' => (string) ($this->entry->context['to'] ?? '?'),
+            ]),
             AccessEvent::AccountLocked => __('Account locked: :email', ['email' => $this->entry->email]),
             AccessEvent::AddressBlocked => __('Address blocked: :address', ['address' => $this->block?->value]),
             AccessEvent::Reported => __('Sign-in reported as not theirs: :email', ['email' => $this->entry->email]),
@@ -50,6 +58,14 @@ class SecurityAlert extends Notification
 
         if ($this->entry->event === AccessEvent::Reported) {
             $message->line(__('Their sessions and app tokens were signed out, and a link to choose a new password was sent to them.'));
+        }
+
+        if ($this->entry->event === AccessEvent::DomainChanged) {
+            $message->line(__('The issuer the applications trust and the address passkeys are bound to changed with it: update the applications, and expect people to add their passkeys again. If nobody meant this, go back with "php artisan checkin:domain --reset" and look at the audit log.'));
+        }
+
+        if ($this->entry->actor !== null) {
+            $message->line(__('By: :name', ['name' => $this->entry->actor->name.' <'.$this->entry->actor->email.'>']));
         }
 
         return $message

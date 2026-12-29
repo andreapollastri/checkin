@@ -40,6 +40,9 @@
                         <flux:sidebar.item icon="lock-closed" :href="route('admin.security')" :current="request()->routeIs('admin.security')" wire:navigate>
                             {{ __('Security') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="swatch" :href="route('admin.branding')" :current="request()->routeIs('admin.branding')" wire:navigate>
+                            {{ __('Branding') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="arrow-path" :href="route('admin.updates.index')" :current="request()->routeIs('admin.updates.*')" wire:navigate>
                             {{ __('Updates') }}
                         </flux:sidebar.item>
@@ -117,6 +120,6 @@
             </flux:toast.group>
         @endpersist
 
-        @fluxScripts
+        @fluxScripts(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
     </body>
 </html>

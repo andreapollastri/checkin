@@ -1,5 +1,10 @@
 <?php
 
+use App\Auth\RefuseSuspendedAccount;
+use Laravel\Fortify\Actions\AttemptToAuthenticate;
+use Laravel\Fortify\Actions\CanonicalizeUsername;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
+use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Features;
 
 return [
@@ -118,6 +123,28 @@ return [
         'login' => 'login',
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | The sign-in, step by step
+    |--------------------------------------------------------------------------
+    |
+    | Fortify's own steps, with one of Checkin's before the second factor: a
+    | suspended account is refused there, even with the right password. The
+    | second-factor step is App\Auth\RedirectToSecondFactor (bound in
+    | FortifyServiceProvider); the rate limit is the "login" limiter above.
+    |
+    */
+
+    'pipelines' => [
+        'login' => [
+            CanonicalizeUsername::class,
+            RefuseSuspendedAccount::class,
+            RedirectIfTwoFactorAuthenticatable::class,
+            AttemptToAuthenticate::class,
+            PrepareAuthenticatedSession::class,
+        ],
     ],
 
     /*

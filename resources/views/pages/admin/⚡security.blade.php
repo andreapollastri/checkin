@@ -5,6 +5,7 @@ use App\Models\AccessLog;
 use App\Models\SecurityBlock;
 use App\Models\User;
 use App\Security\BruteForce;
+use App\Security\Posture;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -62,6 +63,17 @@ new #[Title('Security')] class extends Component {
         return User::query()->withoutSecondFactor()->count();
     }
 
+    /**
+     * What an auditor would point at in the configuration of this installation (App\Security\Posture).
+     *
+     * @return list<array{level: string, title: string, detail: string}>
+     */
+    #[Computed]
+    public function posture(): array
+    {
+        return rescue(fn () => app(Posture::class)->findings(), [], report: false);
+    }
+
     public function lift(int $id, BruteForce $guard): void
     {
         $block = SecurityBlock::query()->findOrFail($id);
@@ -77,6 +89,33 @@ new #[Title('Security')] class extends Component {
 
 <div class="flex w-full flex-col gap-6" wire:poll.30s.visible>
     <x-admin.page-header :title="__('Security')" :description="__('Brute-force protection, the second factors and the sign-ins people reported as not theirs.')" />
+
+    @php($serious = array_values(array_filter($this->posture, fn (array $finding): bool => $finding['level'] !== Posture::NOTE)))
+    <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-test="security-posture">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <flux:heading>{{ __('Configuration') }}</flux:heading>
+            @if ($serious === [])
+                <flux:badge size="sm" color="emerald" icon="check-circle">{{ __('nothing to fix') }}</flux:badge>
+            @else
+                <flux:badge size="sm" color="amber" icon="exclamation-triangle">{{ trans_choice(':count thing to fix|:count things to fix', count($serious)) }}</flux:badge>
+            @endif
+        </div>
+        <flux:text class="mt-1 text-xs">{{ __('This installation, read as an auditor would. The same list, for a deploy script or a monitor: php artisan checkin:security-check.') }}</flux:text>
+
+        @if ($this->posture !== [])
+            <ul class="mt-4 divide-y divide-zinc-100 dark:divide-zinc-700/60">
+                @foreach ($this->posture as $finding)
+                    <li class="flex gap-3 py-3 text-sm" wire:key="posture-{{ $loop->index }}">
+                        <flux:badge size="sm" class="shrink-0 self-start" :color="match ($finding['level']) { Posture::CRITICAL => 'red', Posture::WARNING => 'amber', default => 'zinc' }">{{ match ($finding['level']) { Posture::CRITICAL => __('critical'), Posture::WARNING => __('to fix'), default => __('note') } }}</flux:badge>
+                        <div class="min-w-0">
+                            <div class="font-medium text-zinc-900 dark:text-white">{{ $finding['title'] }}</div>
+                            <flux:text class="mt-0.5 text-xs">{{ $finding['detail'] }}</flux:text>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
 
     <div class="grid gap-4 md:grid-cols-3">
         <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">

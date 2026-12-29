@@ -1,6 +1,9 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
+use App\Models\User;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -19,7 +22,22 @@ new class extends Component {
             'password' => $this->currentPasswordRules(),
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        /** @var User $user */
+        $user = Auth::user();
+
+        // Somebody must be left to open the administration.
+        if ($user->isLastAdministrator()) {
+            $this->addError('password', __('You are the only administrator: make somebody else one before deleting your account.'));
+
+            return;
+        }
+
+        $alias = AccessLog::alias($user);
+
+        tap($user, $logout(...))->delete();
+
+        // What is left of the account in the audit log: that it was deleted, by its owner.
+        AccessLog::record(AccessEvent::AccountDeleted, context: ['account' => $alias, 'by' => 'self']);
 
         $this->redirect('/', navigate: true);
     }

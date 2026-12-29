@@ -6,6 +6,7 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -19,6 +20,9 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        // Addresses are kept in lower case: it is how the sign-in looks them up.
+        $input['email'] = Str::lower(trim((string) ($input['email'] ?? '')));
+
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),

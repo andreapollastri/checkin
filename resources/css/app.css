@@ -295,3 +295,38 @@ select:focus[data-flux-control] {
   --door-c: #fbcfe8;
 }
 /* door:end */
+
+/* brand:start — what Administration → Branding adds to the door: the panel colour and a picture of one's own. */
+@media (min-width: 1024px) {
+    .door-art {
+        background: var(--door-bg, #09090b);
+    }
+
+    .door-picture {
+        position: absolute;
+        inset: 0;
+        z-index: -3;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Over a picture: no glow and no grid, and a shade under the words so they read on anything. */
+    .door-art--picture::before {
+        inset: 0;
+        z-index: -2;
+        background: linear-gradient(
+            to top,
+            color-mix(in srgb, var(--door-bg, #09090b) 92%, transparent) 0%,
+            color-mix(in srgb, var(--door-bg, #09090b) 55%, transparent) 38%,
+            transparent 70%
+        );
+        filter: none;
+        animation: none;
+    }
+
+    .door-art--picture::after {
+        display: none;
+    }
+}
+/* brand:end */

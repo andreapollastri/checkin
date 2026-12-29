@@ -77,7 +77,8 @@ class PasskeyChallengeController extends Controller
     private function challenged(Request $request): ?User
     {
         $id = $request->session()->get(self::USER);
+        $user = $id === null ? null : User::query()->whereKey($id)->first();
 
-        return $id === null ? null : User::query()->whereKey($id)->first();
+        return $user !== null && ! $user->isSuspended() ? $user : null;
     }
 }

@@ -20,13 +20,12 @@ class DatabaseSeeder extends Seeder
         $email = config('checkin.admin.email');
 
         if ($email && ! User::query()->where('email', $email)->exists()) {
-            $admin = User::query()->create([
+            $admin = new User([
                 'name' => config('checkin.admin.name', 'Administrator'),
-                'email' => $email,
+                'email' => strtolower((string) $email),
                 'password' => config('checkin.admin.password') ?: str()->random(32),
-                'role' => UserRole::Admin,
             ]);
-            $admin->forceFill(['email_verified_at' => now()])->save();
+            $admin->forceFill(['role' => UserRole::Admin, 'email_verified_at' => now()])->save();
 
             $this->command->info("Administrator {$email} created.");
         }

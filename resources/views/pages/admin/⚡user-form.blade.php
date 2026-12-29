@@ -7,12 +7,17 @@ use App\Models\AccessLog;
 use App\Models\Client;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Notifications\AccountChanged;
+use App\Notifications\SecurityAlert;
+use App\Security\AccountSessions;
 use Flux\Flux;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -98,8 +103,12 @@ new class extends Component {
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'username' => $validated['username'] ?: null,
-            'role' => $this->isSelf() ? $user->role : UserRole::from($validated['role']),
         ]);
+
+        // The role is never mass-assigned; nobody changes their own.
+        if (! $this->isSelf()) {
+            $user->role = UserRole::from($validated['role']);
+        }
 
         if ($validated['password'] !== null && $validated['password'] !== '') {
             $user->password = $validated['password'];
@@ -135,6 +144,27 @@ new class extends Component {
 
         if ($suspension !== null) {
             AccessLog::action($suspension, $user);
+        }
+
+        // A new administrator holds the keys of every account: the others hear of it.
+        if ($user->isAdmin() && ($isNew || array_key_exists('role', $changes)) && config('checkin.security.alert_administrators', true)) {
+            $entry = AccessLog::query()->where('user_id', $user->id)->whereIn('event', [AccessEvent::UserCreated->value, AccessEvent::UserUpdated->value])->latest('id')->first();
+            $others = User::query()->where('role', UserRole::Admin->value)->whereNull('suspended_at')->whereKeyNot($user->id)->get();
+
+            if ($entry !== null && $others->isNotEmpty()) {
+                rescue(fn () => Notification::send($others, new SecurityAlert($entry, headline: __(':name is now an administrator', ['name' => $user->name.' <'.$user->email.'>']))));
+            }
+        }
+
+        // A suspension, and a password somebody else chose, take effect now: every browser, every
+        // "remember me" and the tokens of every application are signed out.
+        if ($suspension === AccessEvent::UserSuspended || $passwordChanged) {
+            app(AccountSessions::class)->revoke($user);
+            AccessLog::action(AccessEvent::SessionsRevoked, $user, context: ['reason' => $suspension === AccessEvent::UserSuspended ? 'suspended' : 'password']);
+        }
+
+        if ($passwordChanged) {
+            rescue(fn () => $user->notify(new AccountChanged(AccountChanged::PASSWORD, byAdministrator: true)));
         }
 
         if ($invite) {
@@ -182,6 +212,46 @@ new class extends Component {
         unset($this->socialAccounts);
 
         Flux::toast(variant: 'success', text: __(':provider disconnected.', ['provider' => $account->provider->label()]));
+    }
+
+    /**
+     * For somebody who lost their phone or their key: the authenticator app, the passkeys and the
+     * codes by email are removed, the account is signed out everywhere, and the person sets them up
+     * again after signing in with the password. They are told by email.
+     */
+    public function resetSecondFactors(): void
+    {
+        if ($this->user === null || $this->isSelf()) {
+            return;
+        }
+
+        $user = $this->user;
+        $removed = array_filter([
+            'app' => $user->two_factor_secret !== null,
+            'passkeys' => $user->passkeys()->count(),
+            'email' => $user->usesEmailCodes(),
+        ]);
+
+        if ($removed === []) {
+            Flux::toast(text: __(':name has no second factor.', ['name' => $user->name]));
+
+            return;
+        }
+
+        if ($user->two_factor_secret !== null) {
+            app(DisableTwoFactorAuthentication::class)($user);
+        }
+
+        $user->passkeys()->delete();
+        $user->forceFill(['email_two_factor_at' => null])->save();
+
+        app(AccountSessions::class)->revoke($user);
+        AccessLog::action(AccessEvent::SecondFactorsReset, $user, context: ['removed' => $removed]);
+        rescue(fn () => $user->notify(new AccountChanged(AccountChanged::SECOND_FACTORS_RESET)));
+
+        $this->user = $user->fresh();
+
+        Flux::toast(variant: 'success', text: __('The second factors of :name were reset.', ['name' => $user->name]));
     }
 
     public function deleteUser(): void
@@ -275,6 +345,17 @@ new class extends Component {
                         <div class="flex justify-between gap-3"><dt class="text-zinc-500">{{ __('Subject (sub)') }}</dt><dd class="truncate font-mono text-xs" title="{{ $user->uuid }}">{{ Str::limit($user->uuid, 13) }}</dd></div>
                     </dl>
                     <flux:text class="mt-3 text-xs">{{ __('Second factors are set up by the person from Security settings.') }}</flux:text>
+                    @if (! $this->isSelf() && $user->hasSecondFactor())
+                        <flux:button
+                            type="button"
+                            size="sm"
+                            variant="filled"
+                            class="mt-3"
+                            wire:click="resetSecondFactors"
+                            wire:confirm="{{ __('Reset the second factors of :name? Their authenticator app, passkeys and codes by email are removed and the account is signed out everywhere: they sign in with the password and set them up again. Do it only once you know it is really them asking.', ['name' => $user->name]) }}"
+                            data-test="reset-second-factors"
+                        >{{ __('Reset second factors') }}</flux:button>
+                    @endif
                 </div>
 
                 @if ($this->socialAccounts->isNotEmpty())

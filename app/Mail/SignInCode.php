@@ -15,7 +15,8 @@ class SignInCode extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('Your :app code: :code', ['app' => config('app.name'), 'code' => $this->code]));
+        // The code stays in the body: a subject is what a lock screen, a preview and a mail log show.
+        return new Envelope(subject: __('Your :app sign-in code', ['app' => config('app.name')]));
     }
 
     public function content(): Content

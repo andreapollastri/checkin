@@ -5,6 +5,7 @@ use App\Models\AccessLog;
 use App\Enums\ClientAccess;
 use App\Models\Client;
 use App\Models\User;
+use App\Oidc\RedirectUri;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -149,8 +150,8 @@ new class extends Component {
         $uris = $this->parsedRedirectUris();
 
         foreach ($uris as $uri) {
-            if (! filter_var($uri, FILTER_VALIDATE_URL) || ! in_array(parse_url($uri, PHP_URL_SCHEME), ['http', 'https'], true)) {
-                $this->addError('redirectUris', __('":uri" is not a valid http(s) URL.', ['uri' => $uri]));
+            if (($problem = RedirectUri::problem($uri)) !== null) {
+                $this->addError('redirectUris', $problem);
 
                 return;
             }
@@ -287,7 +288,7 @@ new class extends Component {
     @if ($client !== null)
         <div class="grid gap-4 sm:grid-cols-2">
             <flux:input :value="$client->getKey()" :label="__('Client ID')" readonly copyable class="font-mono" />
-            <flux:input :value="rtrim((string) config('app.url'), '/').'/.well-known/openid-configuration'" :label="__('Discovery URL')" readonly copyable />
+            <flux:input :value="\App\Oidc\IdTokenBuilder::issuer().'/.well-known/openid-configuration'" :label="__('Discovery URL')" readonly copyable />
         </div>
     @endif
 

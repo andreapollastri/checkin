@@ -40,13 +40,8 @@ class MakeAdminCommand extends Command
         $password = $this->option('password');
         $password = is_string($password) && $password !== '' ? $password : password('Password', required: true);
 
-        $user = User::query()->create([
-            'name' => $name,
-            'email' => $email,
-            'password' => $password,
-            'role' => UserRole::Admin,
-        ]);
-        $user->forceFill(['email_verified_at' => now()])->save();
+        $user = new User(['name' => $name, 'email' => $email, 'password' => $password]);
+        $user->forceFill(['role' => UserRole::Admin, 'email_verified_at' => now()])->save();
 
         $this->components->info("Administrator {$name} <{$email}> created. Sign in at ".route('login').' and add a passkey or 2FA right away.');
 

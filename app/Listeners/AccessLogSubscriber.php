@@ -8,7 +8,9 @@ use App\Http\Controllers\Auth\SocialLoginController;
 use App\Models\AccessLog;
 use App\Models\Client;
 use App\Models\User;
+use App\Notifications\AccountChanged;
 use App\Notifications\NewSignIn;
+use App\Security\AccountSessions;
 use App\Security\BruteForce;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -63,6 +65,12 @@ class AccessLogSubscriber
 
         // How the person proved who they are: the `amr` and `auth_time` of the ID tokens.
         AuthenticationMethods::remember($request, $method);
+
+        // A sign-in made at the keyboard, just now, is also the confirmation the sensitive pages ask
+        // for. A session brought back by "remember me" is not: those pages ask again.
+        if ($request->hasSession() && $request->routeIs('login.store', 'two-factor.login.store', 'email-code.store', 'two-factor.passkey', 'passkey.login', 'social.callback')) {
+            $request->session()->passwordConfirmed();
+        }
         app(BruteForce::class)->succeeded($event->user->email);
 
         $knownDevice = $this->isKnownDevice($event->user, $request->ip(), $request->userAgent());
@@ -171,8 +179,18 @@ class AccessLogSubscriber
 
     public function onPasswordReset(PasswordReset $event): void
     {
-        if ($event->user instanceof User) {
-            AccessLog::record(AccessEvent::PasswordReset, $event->user);
+        if (! $event->user instanceof User) {
+            return;
+        }
+
+        AccessLog::record(AccessEvent::PasswordReset, $event->user);
+
+        // Whoever held the old password is out, everywhere: browsers, "remember me", the tokens of the applications.
+        app(AccountSessions::class)->revoke($event->user);
+
+        // An invitation is the first password of an account: there is nothing to warn about.
+        if ($event->user->last_login_at !== null) {
+            rescue(fn () => $event->user->notify(new AccountChanged(AccountChanged::PASSWORD, request()->ip())));
         }
     }
 

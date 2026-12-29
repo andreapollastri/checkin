@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -20,6 +21,8 @@ use Illuminate\Support\Carbon;
  */
 class SecurityBlock extends Model
 {
+    use MassPrunable;
+
     public const string ACCOUNT = 'account';
 
     public const string ADDRESS = 'address';
@@ -49,5 +52,16 @@ class SecurityBlock extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('blocked_until', '>', now());
+    }
+
+    /**
+     * A lock names an account, a block an address: once over, they are kept for the doubling of the
+     * next one (a day) and for the record, then forgotten (`checkin.retention.block_days`).
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        return self::query()->where('blocked_until', '<', now()->subDays(max(1, (int) config('checkin.retention.block_days', 30))));
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClientAccess;
 use App\Enums\UserRole;
+use App\Security\AccountSessions;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -38,10 +40,12 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $remember_token
  * @property Carbon|null $last_login_at
  * @property Carbon|null $suspended_at
+ * @property Carbon|null $sessions_invalidated_at sessions opened before this are closed (App\Security\AccountSessions)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role', 'username'])]
+// The role is not here on purpose: it is given by an administrator (forceFill), never by a form.
+#[Fillable(['name', 'email', 'password', 'username'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable, PasskeyUser
 {
@@ -52,6 +56,12 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
     {
         static::creating(function (User $user): void {
             $user->uuid ??= (string) Str::uuid();
+        });
+
+        // The tokens the applications hold die with the account, and its pending password link.
+        static::deleting(function (User $user): void {
+            app(AccountSessions::class)->revoke($user);
+            DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))->where('email', $user->email)->delete();
         });
 
         // What the account did stays in the audit log; who it was does not (GDPR, art. 17).
@@ -70,6 +80,7 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
             'two_factor_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'sessions_invalidated_at' => 'datetime',
             'email_two_factor_at' => 'datetime',
         ];
     }
@@ -102,6 +113,15 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
         return $this->hasMany(SocialAccount::class);
     }
 
+    /**
+     * Other administrators who can still sign in: nobody removes the last one.
+     */
+    public function isLastAdministrator(): bool
+    {
+        return $this->canAdminister()
+            && ! self::query()->where('role', UserRole::Admin->value)->whereNull('suspended_at')->whereKeyNot($this->getKey())->exists();
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
@@ -123,7 +143,8 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable,
      */
     public function canAccessClient(Client $client): bool
     {
-        if ($this->isSuspended() || $client->revoked) {
+        // An address nobody confirmed is not handed to an application: it could be anybody's.
+        if ($this->isSuspended() || ! $this->hasVerifiedEmail() || $client->revoked) {
             return false;
         }
 

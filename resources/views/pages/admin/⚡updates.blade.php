@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AccessEvent;
+use App\Models\AccessLog;
 use App\Updates\UpdateFailed;
 use App\Updates\Updater;
 use Flux\Flux;
@@ -52,6 +54,7 @@ new #[Title('Updates')] class extends Component {
         }
 
         $updater->request($force, auth()->user()?->email);
+        AccessLog::action(AccessEvent::UpdateRequested, context: ['force' => $force ?: null, 'channel' => $updater->channel(), 'installed' => $updater->version()]);
 
         Flux::toast(variant: 'success', text: __('The update starts within a minute.'));
     }
@@ -63,6 +66,7 @@ new #[Title('Updates')] class extends Component {
         }
 
         $this->updater()->setChannel($channel);
+        AccessLog::action(AccessEvent::UpdateSettingsChanged, context: ['channel' => $channel]);
 
         Flux::toast(variant: 'success', text: $channel === 'beta'
             ? __(':app now follows the main branch.', ['app' => config('app.name')])
@@ -72,6 +76,7 @@ new #[Title('Updates')] class extends Component {
     public function toggleAutomatic(): void
     {
         $this->updater()->setAutomatic(! $this->updater()->automatic());
+        AccessLog::action(AccessEvent::UpdateSettingsChanged, context: ['automatic' => $this->updater()->automatic()]);
 
         Flux::toast(variant: 'success', text: $this->updater()->automatic() ? __('Automatic updates are on.') : __('Automatic updates are off.'));
     }

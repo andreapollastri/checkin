@@ -213,6 +213,9 @@ new #[Title('Security settings')] class extends Component {
         // "remember me" cookie dies with its token; this browser stays signed in.
         Auth::logoutOtherDevices($validated['password']);
 
+        AccessLog::record(AccessEvent::PasswordChanged, Auth::user());
+        rescue(fn () => Auth::user()->notify(new \App\Notifications\AccountChanged(\App\Notifications\AccountChanged::PASSWORD, request()->ip())));
+
         $this->reset('current_password', 'password', 'password_confirmation');
 
         Flux::toast(variant: 'success', text: __('Password updated. Your other sessions are closed.'));
@@ -230,6 +233,8 @@ new #[Title('Security settings')] class extends Component {
             ->map(fn ($passkey) => [
                 'id' => $passkey->id,
                 'name' => $passkey->name,
+                // Registered at the previous address of this installation: it no longer answers here.
+                'stale' => ($changed = app(\App\Branding\Branding::class)->domainChangedAt()) !== null && $passkey->created_at->lessThanOrEqualTo($changed),
                 'authenticator' => $passkey->authenticator,
                 'created_at_diff' => $passkey->created_at->diffForHumans(),
                 'last_used_at_diff' => $passkey->last_used_at?->diffForHumans(),
@@ -358,6 +363,13 @@ new #[Title('Security settings')] class extends Component {
             </flux:callout>
         @endif
 
+        @if (collect($passkeys)->contains('stale', true))
+            <flux:callout variant="warning" icon="key" class="mt-6" data-test="stale-passkeys">
+                <flux:callout.heading>{{ __('Some of your passkeys no longer work here') }}</flux:callout.heading>
+                <flux:callout.text>{{ __('This portal changed its address, and a passkey is bound to the address it was created at. Remove the ones marked below and add them again.') }}</flux:callout.text>
+            </flux:callout>
+        @endif
+
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             <flux:input
                 wire:model="current_password"
@@ -454,6 +466,9 @@ new #[Title('Security settings')] class extends Component {
                                     <div class="space-y-1">
                                         <div class="flex items-center gap-2.5">
                                             <p class="font-medium tracking-tight">{{ $passkey['name'] }}</p>
+                                            @if ($passkey['stale'] ?? false)
+                                                <flux:badge size="sm" color="amber">{{ __('previous address') }}</flux:badge>
+                                            @endif
                                             @if ($passkey['authenticator'])
                                                 <flux:badge size="sm">{{ $passkey['authenticator'] }}</flux:badge>
                                             @endif
