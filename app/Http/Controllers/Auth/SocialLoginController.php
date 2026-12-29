@@ -115,10 +115,10 @@ class SocialLoginController extends Controller
 
         $user = $account->user;
 
-        if ($user->isSuspended()) {
-            AccessLog::record(AccessEvent::Failed, $user, context: ['method' => $provider->value, 'reason' => 'suspended']);
+        if (($reason = $user->barredFor()) !== null) {
+            AccessLog::record(AccessEvent::Failed, $user, context: ['method' => $provider->value, 'reason' => $reason]);
 
-            return redirect()->route('login')->with('social.error', __('Your account is suspended. Contact an administrator.'));
+            return redirect()->route('login')->with('social.error', User::barredMessage($reason));
         }
 
         $account->forceFill(SocialAccount::profileOf($identity) + ['last_used_at' => now()])->save();

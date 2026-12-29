@@ -2,6 +2,7 @@
 
 namespace App\Security;
 
+use App\Access\EmailDomains;
 use App\Branding\Branding;
 use App\Models\User;
 use App\Oidc\Keys;
@@ -87,8 +88,12 @@ final class Posture
             }
         }, report: false);
 
-        if (config('checkin.registration')) {
-            $add(self::NOTE, 'Anybody may register', 'CHECKIN_REGISTRATION=true: an account still needs a confirmed address, and an application open to "everyone" is open to them.');
+        $domains = rescue(fn (): array => EmailDomains::portal(), [], report: false);
+
+        if (config('checkin.registration') && $domains === []) {
+            $add(self::NOTE, 'Anybody may register', 'CHECKIN_REGISTRATION=true: an account still needs a confirmed address, and an application open to "everyone" is open to them. Administration → Branding keeps accounts to your e-mail domains.');
+        } elseif (config('checkin.registration')) {
+            $add(self::NOTE, 'Anybody with an address at '.EmailDomains::text($domains).' may register', 'CHECKIN_REGISTRATION=true, and accounts are kept to these e-mail domains: an account still needs a confirmed address.');
         }
 
         if (config('checkin.social.link_by_email')) {

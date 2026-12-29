@@ -220,6 +220,8 @@ new #[Title('People')] class extends Component {
                     <flux:table.cell>
                         @if ($user->isSuspended())
                             <flux:badge size="sm" color="red" icon="no-symbol">{{ __('Suspended') }}</flux:badge>
+                        @elseif ($user->barredFor() === 'domain')
+                            <flux:badge size="sm" color="red" icon="at-symbol" data-test="outside-domains">{{ __('Outside the allowed domains') }}</flux:badge>
                         @elseif (! $user->hasVerifiedEmail())
                             <flux:badge size="sm" color="amber">{{ __('Unverified') }}</flux:badge>
                         @else

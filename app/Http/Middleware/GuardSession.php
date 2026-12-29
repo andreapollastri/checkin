@@ -34,8 +34,8 @@ class GuardSession
             return $next($request);
         }
 
-        // The page that tells the person their account is suspended needs to know who they are.
-        if ($reason === 'suspended' && $request->routeIs('passport.authorizations.authorize')) {
+        // The page that tells the person why they cannot use an application needs to know who they are.
+        if (in_array($reason, ['suspended', 'domain'], true) && $request->routeIs('passport.authorizations.authorize')) {
             return $next($request);
         }
 
@@ -44,7 +44,7 @@ class GuardSession
         $request->session()->regenerateToken();
 
         $message = match ($reason) {
-            'suspended' => __('Your account is suspended. Contact an administrator.'),
+            'suspended', 'domain' => User::barredMessage($reason),
             'expired' => __('Your session has lasted long enough: sign in again.'),
             default => __('You were signed out everywhere. Sign in again.'),
         };
@@ -58,8 +58,8 @@ class GuardSession
 
     private function refusal(Request $request, User $user): ?string
     {
-        if ($user->isSuspended()) {
-            return 'suspended';
+        if (($barred = $user->barredFor()) !== null) {
+            return $barred;
         }
 
         $started = AuthenticationMethods::time($request);

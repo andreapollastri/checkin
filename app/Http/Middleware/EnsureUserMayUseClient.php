@@ -34,7 +34,7 @@ class EnsureUserMayUseClient
 
         // An address nobody confirmed is not handed to an application: first the link in the email, then
         // back here.
-        if (! $user->isSuspended() && ! $user->hasVerifiedEmail()) {
+        if (! $user->isBarred() && ! $user->hasVerifiedEmail()) {
             AccessLog::record(AccessEvent::AppDenied, $user, $client, ['reason' => 'unverified']);
             redirect()->setIntendedUrl($request->fullUrl());
 
@@ -42,11 +42,15 @@ class EnsureUserMayUseClient
         }
 
         if (! $user->canAccessClient($client)) {
-            AccessLog::record(AccessEvent::AppDenied, $user, $client, ['reason' => $user->isSuspended() ? 'suspended' : 'not_assigned']);
+            // Why, in the order a person can do something about it: the account, the address, the list.
+            $reason = $user->barredFor() ?? ($client->admitsEmail($user->email) ? 'not_assigned' : 'app_domain');
+
+            AccessLog::record(AccessEvent::AppDenied, $user, $client, ['reason' => $reason]);
 
             return response()->view('pages.oauth.denied', [
                 'client' => $client,
                 'user' => $user,
+                'reason' => $reason,
                 'redirectUri' => $this->redirectUriFor($request, $client),
             ], 403);
         }

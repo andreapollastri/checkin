@@ -18,7 +18,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'user' => $user,
-            'clients' => $user->accessibleClients()->get(),
+            'clients' => $user->launchableClients(),
             'hasSecondFactor' => $user->hasSecondFactor(),
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Access\EmailDomains;
 use App\Enums\ClientAccess;
 use App\Models\Client;
 use App\Oidc\RedirectUri;
@@ -18,6 +19,7 @@ class MakeClientCommand extends Command
         {--launch= : The launch URL shown on the dashboard}
         {--everyone : Open to every Checkin account (default: assigned people only)}
         {--untrusted : Show the consent screen (default: trusted, first-party)}
+        {--domain=* : Only addresses in these e-mail domains sign in, e.g. example.com or *.example.com (default: any)}
         {--description=}';
 
     protected $description = 'Register an application (OAuth 2.0 / OpenID Connect client) and print its credentials';
@@ -41,6 +43,14 @@ class MakeClientCommand extends Command
             }
         }
 
+        $typed = array_values(array_filter((array) $this->option('domain'), is_string(...)));
+
+        if (($rejected = EmailDomains::rejected($typed)) !== []) {
+            $this->components->error('Not an e-mail domain: '.implode(', ', $rejected).'. Write example.com, or *.example.com for its subdomains.');
+
+            return self::INVALID;
+        }
+
         $plainSecret = Str::random(40);
 
         $client = new Client;
@@ -55,6 +65,7 @@ class MakeClientCommand extends Command
             'revoked' => false,
             'trusted' => ! $this->option('untrusted'),
             'access' => $this->option('everyone') ? ClientAccess::Everyone : ClientAccess::Assigned,
+            'allowed_email_domains' => EmailDomains::parse($typed) ?: null,
         ])->save();
 
         $this->components->info("Application \"{$name}\" registered.");
@@ -68,6 +79,10 @@ class MakeClientCommand extends Command
         $this->line($client->packageEnvironment($plainSecret));
         $this->newLine();
         $this->components->warn('The secret is stored hashed and cannot be shown again.');
+
+        if (($domains = $client->emailDomains()) !== []) {
+            $this->components->info('Only addresses in these domains sign in: '.implode(', ', $domains).'.');
+        }
 
         if ($client->access === ClientAccess::Assigned) {
             $this->components->info('Access is restricted: assign people to this application in the admin panel.');

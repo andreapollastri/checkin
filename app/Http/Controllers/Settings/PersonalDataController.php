@@ -59,7 +59,7 @@ class PersonalDataController extends Controller
                 'connected_at' => $account->created_at?->toIso8601String(),
                 'last_used_at' => $account->last_used_at?->toIso8601String(),
             ])->all(),
-            'applications' => $user->accessibleClients()->get()->map(fn (Client $client): array => [
+            'applications' => $user->launchableClients()->map(fn (Client $client): array => [
                 'name' => $client->name,
                 'roles' => $user->rolesFor($client),
             ])->all(),

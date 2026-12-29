@@ -1,5 +1,7 @@
 <?php
 
+use App\Access\EmailDomains;
+use App\Access\PortalDomains;
 use App\Branding\BrandImage;
 use App\Branding\Branding;
 use App\Branding\Color;
@@ -12,6 +14,7 @@ use App\Notifications\SecurityAlert;
 use App\Settings\Settings;
 use Flux\Flux;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -54,8 +57,13 @@ new #[Title('Branding')] class extends Component {
 
     public bool $understood = false;
 
+    public string $emailDomains = '';
+
+    public bool $confirmingEmailDomains = false;
+
     public function mount(Settings $settings, Branding $branding): void
     {
+        $this->emailDomains = EmailDomains::text(EmailDomains::portal());
         $this->name = (string) $settings->string('brand.name');
         $this->primary = Color::normalize($settings->get('brand.primary')) ?? '';
         $this->secondary = Color::normalize($settings->get('brand.secondary')) ?? '';
@@ -292,6 +300,117 @@ new #[Title('Branding')] class extends Component {
         $this->redirect($this->branding()->url().'/login');
     }
 
+    /**
+     * The accounts the list in the field would leave outside: how many, and a few of them.
+     *
+     * @return array{count: int, sample: string}
+     */
+    #[Computed]
+    public function emailDomainOutsiders(): array
+    {
+        $outside = app(PortalDomains::class)->outside(EmailDomains::parse($this->emailDomains));
+
+        return ['count' => $outside->count(), 'sample' => $outside->take(4)->implode(', ').($outside->count() > 4 ? '…' : '')];
+    }
+
+    /**
+     * Asks for the list typed: stores it at once when it leaves nobody outside, and says who it
+     * leaves outside first when it does.
+     */
+    public function reviewEmailDomains(PortalDomains $portal): void
+    {
+        if (($domains = $this->emailDomainsTyped($portal)) === null) {
+            return;
+        }
+
+        $this->emailDomains = EmailDomains::text($domains);
+        unset($this->emailDomainOutsiders);
+
+        if ($portal->outside($domains)->isNotEmpty()) {
+            $this->confirmingEmailDomains = true;
+
+            return;
+        }
+
+        $this->saveEmailDomains($portal);
+    }
+
+    /**
+     * Stores the list. Checked again here: the field travels through the browser.
+     */
+    public function saveEmailDomains(PortalDomains $portal): void
+    {
+        $this->confirmingEmailDomains = false;
+
+        if (($domains = $this->emailDomainsTyped($portal)) === null) {
+            return;
+        }
+
+        $changed = $domains !== $portal->current();
+        $outside = $portal->store($domains);
+        $this->emailDomains = EmailDomains::text($domains);
+
+        // Who may have an account is what the whole installation rests on: the other administrators hear of it.
+        if ($changed && config('checkin.security.alert_administrators', true)) {
+            $entry = AccessLog::query()->where('event', AccessEvent::SettingsUpdated->value)->latest('id')->first();
+            $others = User::query()->where('role', 'admin')->whereNull('suspended_at')->whereKeyNot(auth()->id())->get();
+
+            if ($entry !== null && $others->isNotEmpty()) {
+                rescue(fn () => Notification::send($others, new SecurityAlert($entry, headline: $domains === []
+                    ? __('Every e-mail address may have an account again')
+                    : __('Accounts are now kept to: :domains', ['domains' => EmailDomains::text($domains)]))));
+            }
+        }
+
+        Flux::toast(variant: 'success', text: match (true) {
+            $domains === [] => __('Every address may have an account.'),
+            $outside > 0 => trans_choice('{1} Saved. :count account is outside the list and was signed out.|[2,*] Saved. :count accounts are outside the list and were signed out.', $outside, ['count' => $outside]),
+            default => __('Saved: accounts are kept to these domains.'),
+        });
+    }
+
+    /**
+     * The list in the field when it can be stored: domains only, and none that locks an
+     * administrator out — the one who is typing first of all.
+     *
+     * @return list<string>|null
+     */
+    private function emailDomainsTyped(PortalDomains $portal): ?array
+    {
+        $this->resetErrorBag('emailDomains');
+
+        if (($rejected = EmailDomains::rejected($this->emailDomains)) !== []) {
+            $this->addError('emailDomains', __('Not a domain: :entries. Write example.com, or *.example.com for its subdomains.', ['entries' => Str::limit(implode(', ', $rejected), 120)]));
+
+            return null;
+        }
+
+        $domains = EmailDomains::parse($this->emailDomains);
+
+        if (count($domains) > EmailDomains::MAX) {
+            $this->addError('emailDomains', __('At most :max domains.', ['max' => EmailDomains::MAX]));
+
+            return null;
+        }
+
+        /** @var User $admin */
+        $admin = auth()->user();
+
+        if (! EmailDomains::match($domains, $admin->email)) {
+            $this->addError('emailDomains', __('Your own address, :email, is outside this list: you would be signed out and could not come back.', ['email' => $admin->email]));
+
+            return null;
+        }
+
+        if (($others = $portal->administratorsOutside($domains))->isNotEmpty()) {
+            $this->addError('emailDomains', __('These administrators could not sign in any more: :people. Add their domain, or change their role first.', ['people' => Str::limit($others->implode(', '), 160)]));
+
+            return null;
+        }
+
+        return $domains;
+    }
+
     private function changeDomain(DomainCheck $check, ?string $domain): void
     {
         $from = $this->branding()->host();
@@ -431,6 +550,39 @@ new #[Title('Branding')] class extends Component {
 
         <flux:text class="mt-3 text-xs">{{ __('Point the DNS record and the web server (with its certificate) to this installation first: Checkin asks for itself at the domain, over HTTPS, and changes nothing unless it answers. From the server: php artisan checkin:domain.') }}</flux:text>
     </div>
+
+    <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-test="email-domains">
+        <flux:heading>{{ __('Allowed e-mail domains') }}</flux:heading>
+        <flux:text class="mt-1 text-xs">{{ __('Who may have an account here, by the domain of their address. Empty: any address. With a list, an address outside it cannot be registered, invited or chosen, and the accounts that already have one are signed out and cannot sign in until the list admits them again. Each application can be kept to fewer domains on its own page.') }}</flux:text>
+
+        <div class="mt-4 flex flex-wrap items-end gap-3">
+            <div class="min-w-64 flex-1">
+                <flux:input wire:model="emailDomains" :label="__('E-mail domains')" placeholder="example.com, *.example.org" class="font-mono" autocomplete="off" data-test="email-domains-input" />
+            </div>
+            <flux:button type="button" variant="filled" wire:click="reviewEmailDomains" data-test="save-email-domains">{{ __('Save domains') }}</flux:button>
+        </div>
+
+        <flux:text class="mt-3 text-xs">{{ __('Separated by commas. example.com is that domain alone; *.example.com is every name under it. From the server: php artisan checkin:email-domains.') }}</flux:text>
+    </div>
+
+    <flux:modal name="confirm-email-domains" wire:model="confirmingEmailDomains" class="max-w-lg md:min-w-lg">
+        <div class="space-y-5">
+            <div class="space-y-2">
+                <flux:heading size="lg">{{ __('Keep accounts to these domains?') }}</flux:heading>
+                <flux:text class="font-mono text-xs">{{ $emailDomains }}</flux:text>
+            </div>
+
+            <flux:text data-test="email-domains-outside">
+                {{ trans_choice('{1} :count account has an address outside the list (:sample).|[2,*] :count accounts have an address outside the list (:sample).', $this->emailDomainOutsiders['count'], $this->emailDomainOutsiders) }}
+                {{ __('They are signed out everywhere, now, and cannot sign in. Nothing of theirs is deleted: they come back when the list admits them again, or when an administrator changes their address.') }}
+            </flux:text>
+
+            <div class="flex justify-end gap-3">
+                <flux:button variant="outline" wire:click="$set('confirmingEmailDomains', false)">{{ __('Cancel') }}</flux:button>
+                <flux:button variant="primary" wire:click="saveEmailDomains" data-test="confirm-email-domains">{{ __('Save and sign them out') }}</flux:button>
+            </div>
+        </div>
+    </flux:modal>
 
     <flux:modal name="confirm-domain" wire:model="confirmingDomain" class="max-w-lg md:min-w-lg">
         <div class="space-y-5">

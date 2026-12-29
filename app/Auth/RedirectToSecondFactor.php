@@ -14,10 +14,11 @@ use Laravel\Fortify\Fortify;
  * passkey or security key, or codes by email. Bound in place of Fortify's own step, which knows
  * only the authenticator app.
  *
- * It is also where a suspended account is turned away: the password was just checked — once, so
+ * It is also where an account that may not sign in is turned away — suspended, or with an address
+ * outside the e-mail domains the installation admits: the password was just checked — once, so
  * the time the answer takes says nothing —, nobody is signed in yet, and only somebody who knows
- * the password learns that the account is suspended. To anybody else the answer is the one of an
- * account that does not exist.
+ * the password learns why. To anybody else the answer is the one of an account that does not
+ * exist.
  */
 class RedirectToSecondFactor extends RedirectIfTwoFactorAuthenticatable
 {
@@ -25,11 +26,11 @@ class RedirectToSecondFactor extends RedirectIfTwoFactorAuthenticatable
     {
         $user = $this->validateCredentials($request);
 
-        if ($user instanceof User && $user->isSuspended()) {
-            AccessLog::record(AccessEvent::Failed, $user, context: ['reason' => 'suspended']);
+        if ($user instanceof User && ($reason = $user->barredFor()) !== null) {
+            AccessLog::record(AccessEvent::Failed, $user, context: ['reason' => $reason]);
 
             throw ValidationException::withMessages([
-                Fortify::username() => __('Your account is suspended. Contact an administrator.'),
+                Fortify::username() => User::barredMessage($reason),
             ]);
         }
 

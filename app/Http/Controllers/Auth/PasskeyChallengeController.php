@@ -79,6 +79,6 @@ class PasskeyChallengeController extends Controller
         $id = $request->session()->get(self::USER);
         $user = $id === null ? null : User::query()->whereKey($id)->first();
 
-        return $user !== null && ! $user->isSuspended() ? $user : null;
+        return $user !== null && ! $user->isBarred() ? $user : null;
     }
 }

@@ -9,6 +9,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\AccountChanged;
 use App\Notifications\SecurityAlert;
+use App\Rules\AdmittedEmailDomain;
 use App\Security\AccountSessions;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -85,7 +86,12 @@ new class extends Component {
     {
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user?->id)],
+            'email' => [
+                'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user?->id),
+                // Only a new address is held to the allowed e-mail domains: somebody who is already
+                // outside can still be renamed, suspended or deleted from here.
+                Rule::when($this->user === null || strtolower(trim($this->email)) !== strtolower($this->user->email), [new AdmittedEmailDomain]),
+            ],
             'username' => ['nullable', 'string', 'alpha_dash', 'max:64', Rule::unique('users', 'username')->ignore($this->user?->id)],
             'role' => ['required', Rule::enum(UserRole::class)],
             'password' => ['nullable', 'string', PasswordRule::defaults()],
@@ -284,7 +290,7 @@ new class extends Component {
         <div class="flex flex-col gap-6 lg:col-span-2">
             <div class="grid gap-4 sm:grid-cols-2">
                 <flux:input wire:model="name" :label="__('Name')" required autofocus />
-                <flux:input wire:model="email" :label="__('E-mail')" type="email" required />
+                <flux:input wire:model="email" :label="__('E-mail')" type="email" required :description="($allowed = \App\Access\EmailDomains::portal()) === [] ? null : __('Accounts are kept to: :domains.', ['domains' => \App\Access\EmailDomains::text($allowed)])" />
                 <flux:input wire:model="username" :label="__('Username')" :description="__('Published to applications as preferred_username; the e-mail local part when empty.')" />
                 <flux:select wire:model="role" :label="__('Role')" :disabled="$this->isSelf()">
                     @foreach (UserRole::cases() as $case)

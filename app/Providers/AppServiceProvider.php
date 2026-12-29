@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureLivewire();
 
         // A suspended account does not sign in with a passkey either.
-        Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user, Passkey $passkey): bool => ! ($user instanceof User && $user->isSuspended()));
+        Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user, Passkey $passkey): bool => ! ($user instanceof User && $user->isBarred()));
 
         Event::subscribe(AccessLogSubscriber::class);
 
