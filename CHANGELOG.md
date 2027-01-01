@@ -2,6 +2,18 @@
 
 All notable changes to Checkin. Versions follow the release tags; the updater installs them on the stable channel.
 
+## 1.2.1 — 2027-01-01
+
+A security update of one package, and a version number that tells the truth.
+
+### Security
+
+- **`spomky-labs/cbor-php` 3.5.2**: it reads what a passkey sends at sign-in, and the version before had a known vulnerability (the advisory is public).
+
+### Fixed
+
+- **The version of 1.2.0 said 1.1.0**: the file `VERSION` had stayed behind. It now says the release you have.
+
 ## 1.2.0 — 2026-12-29
 
 Your sign-in page, with your name and your logo on it, your e-mail domains at the door — and a security pass over everything behind it.
