@@ -2,13 +2,13 @@
 
 > Checkin is an open-source (MIT), self-hosted identity portal built with Laravel (andreapollastri/checkin): one account for every application. People sign in with a password, a passkey or a security key, or Google, GitHub and Microsoft, then a second factor — an authenticator app, a passkey or a code by email. Applications sign people in with OpenID Connect (authorization code with PKCE, RS256 ID tokens with the real amr/acr of the sign-in, a roles claim per application). Brute-force locks, emails for new devices with a “this was not me” link, an audit log kept the way the GDPR asks, a launcher for people and an administration for administrators. The products of the family (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio) connect to it out of the box.
 
-Install: `git clone https://github.com/andreapollastri/checkin.git && cd checkin && composer run setup` on a server with PHP 8.4 and HTTPS. The whole documentation as one text file: https://checkin.web.ap.it/llms-full.txt
+Install: `git clone https://github.com/andreapollastri/checkin.git && cd checkin && composer run setup` on a server with PHP 8.6 (8.4 or newer) and HTTPS. The whole documentation as one text file: https://checkin.web.ap.it/llms-full.txt
 
 ## Start
 
 - [Overview](https://checkin.web.ap.it/docs/): Everything Checkin does, and where each part is explained.
 - [How it works](https://checkin.web.ap.it/docs/how-it-works/): Fortify in front, Passport and a thin OpenID Connect layer behind, one interface for people and administrators.
-- [Requirements](https://checkin.web.ap.it/docs/requirements/): PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…
+- [Requirements](https://checkin.web.ap.it/docs/requirements/): PHP 8.6 (8.4.1 or newer) with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, eve…
 - [Installation](https://checkin.web.ap.it/docs/installation/): From an empty folder to the first passkey.
 
 ## Applications

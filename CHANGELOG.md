@@ -14,6 +14,10 @@ A security update of one package, and a version number that tells the truth.
 
 - **The version of 1.2.0 said 1.1.0**: the file `VERSION` had stayed behind. It now says the release you have.
 
+### PHP 8.6
+
+- Checkin runs on PHP 8.6, the one the documentation now suggests. 8.4.1 or newer still works, so an update never stops on the PHP you have. The tests run on 8.4 and 8.6.
+
 ## 1.2.0 — 2026-12-29
 
 Your sign-in page, with your name and your logo on it, your e-mail domains at the door — and a security pass over everything behind it.

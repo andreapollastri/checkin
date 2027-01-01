@@ -145,7 +145,7 @@ $llms = '# Checkin
 > Checkin is an open-source (MIT), self-hosted identity portal built with Laravel (andreapollastri/checkin): one account for every application. People sign in with a password, a passkey or a security key, or Google, GitHub and Microsoft, then a second factor — an authenticator app, a passkey or a code by email. Applications sign people in with OpenID Connect (authorization code with PKCE, RS256 ID tokens with the real amr/acr of the sign-in, a roles claim per application). Brute-force locks, emails for new devices with a “this was not me” link, an audit log kept the way the GDPR asks, a launcher for people and an administration for administrators. The products of the family (Boogle, Hackly, Hub, IndieStats, Johnny, Newsletter, Studio) connect to it out of the box.
 
 '
-    .'Install: `'.INSTALL.'` on a server with PHP 8.4 and HTTPS. The whole documentation as one text file: '.SITE.'/llms-full.txt
+    .'Install: `'.INSTALL.'` on a server with PHP 8.6 (8.4 or newer) and HTTPS. The whole documentation as one text file: '.SITE.'/llms-full.txt
 ';
 foreach (nav_sections() as $section => $paths) {
     $llms .= "

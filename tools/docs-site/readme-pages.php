@@ -250,7 +250,7 @@ return (static function (): array {
             'body' => static function () use ($html, $path): void {
                 if ($path === '/docs/') {
                     echo cards([
-                        ['/docs/installation/', 'Install it', 'PHP 8.4, a database and HTTPS: the first passkey in a few minutes.', 'terminal'],
+                        ['/docs/installation/', 'Install it', 'PHP 8.6 (8.4 or newer), a database and HTTPS: the first passkey in a few minutes.', 'terminal'],
                         ['/docs/integration/', 'Connect an application', 'The products of the family in four fields; any other with OpenID Connect.', 'link'],
                         ['/docs/examples/', 'Copy an example', 'Boogle, Studio, Hub, a Filament panel, Grafana: the command, the lines, the roles.', 'code'],
                         ['/docs/roles/', 'Give out roles', 'Per application and per person, sent in the tokens, mapped by the application.', 'users'],

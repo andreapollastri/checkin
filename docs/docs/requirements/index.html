@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Requirements — Checkin</title>
-<meta name="description" content="PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…">
+<meta name="description" content="PHP 8.6 (8.4.1 or newer) with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, eve…">
 <link rel="canonical" href="https://checkin.web.ap.it/docs/requirements/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#fbf6f8" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Checkin">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Requirements">
-<meta property="og:description" content="PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…">
+<meta property="og:description" content="PHP 8.6 (8.4.1 or newer) with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, eve…">
 <meta property="og:url" content="https://checkin.web.ap.it/docs/requirements/">
 <meta property="og:image" content="https://checkin.web.ap.it/og/requirements.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Requirements — Checkin, one account for every application">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Requirements">
-<meta name="twitter:description" content="PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…">
+<meta name="twitter:description" content="PHP 8.6 (8.4.1 or newer) with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, eve…">
 <meta name="twitter:image" content="https://checkin.web.ap.it/og/requirements.png">
 <meta name="twitter:image:alt" content="Requirements — Checkin, one account for every application">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=142a9b89d3">
 <script>(function(){try{var t=localStorage.getItem('checkin-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://checkin.web.ap.it/#website","url":"https://checkin.web.ap.it/","name":"Checkin","description":"One account for every application: passkeys and second factors in front, OpenID Connect behind.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Requirements","description":"PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…","url":"https://checkin.web.ap.it/docs/requirements/","image":"https://checkin.web.ap.it/og/requirements.png","inLanguage":"en","dateModified":"2027-01-01","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://checkin.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Checkin"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Checkin","item":"https://checkin.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://checkin.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Requirements","item":"https://checkin.web.ap.it/docs/requirements/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://checkin.web.ap.it/#website","url":"https://checkin.web.ap.it/","name":"Checkin","description":"One account for every application: passkeys and second factors in front, OpenID Connect behind.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Requirements","description":"PHP 8.6 (8.4.1 or newer) with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, eve…","url":"https://checkin.web.ap.it/docs/requirements/","image":"https://checkin.web.ap.it/og/requirements.png","inLanguage":"en","dateModified":"2027-01-01","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://checkin.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Checkin"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Checkin","item":"https://checkin.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://checkin.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Requirements","item":"https://checkin.web.ap.it/docs/requirements/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -71,7 +71,7 @@
       <h1>Requirements</h1>
           </header>
     <article class="prose">
-<ul><li>PHP 8.4.1+ with <code>openssl</code></li><li>A database (SQLite is fine locally; MySQL/PostgreSQL in production)</li><li>Node 20.19+ or 22.12+ to build the assets</li><li><strong>HTTPS</strong>, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: <code>herd secure checkin</code>.</li></ul>    </article>
+<ul><li>PHP 8.6 (8.4.1 or newer) with <code>openssl</code></li><li>A database (SQLite is fine locally; MySQL/PostgreSQL in production)</li><li>Node 20.19+ or 22.12+ to build the assets</li><li><strong>HTTPS</strong>, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: <code>herd secure checkin</code>.</li></ul>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/how-it-works/"><small>← Previous</small>How it works</a>      <a class="next" href="/docs/installation/"><small>Next →</small>Installation</a>    </nav>
   </main>

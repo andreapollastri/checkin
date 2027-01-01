@@ -9,7 +9,7 @@
 return [
     [
         'label' => 'Clone',
-        'text' => 'Get the code, on a server with PHP 8.4, a database and HTTPS.',
+        'text' => 'Get the code, on a server with PHP 8.6 (8.4 or newer), a database and HTTPS.',
         'title' => 'checkin — clone',
         'script' => [
             ['c' => 'git clone https://github.com/andreapollastri/checkin.git && cd checkin'],

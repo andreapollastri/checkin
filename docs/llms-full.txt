@@ -285,7 +285,7 @@ URL: https://checkin.web.ap.it/docs/
 
 Everything Checkin does, and where each part is explained.
 
-Install itPHP 8.4, a database and HTTPS: the first passkey in a few minutes.
+Install itPHP 8.6 (8.4 or newer), a database and HTTPS: the first passkey in a few minutes.
  Connect an applicationThe products of the family in four fields; any other with OpenID Connect.
  Copy an exampleBoogle, Studio, Hub, a Filament panel, Grafana: the command, the lines, the roles.
  Give out rolesPer application and per person, sent in the tokens, mapped by the application.
@@ -352,9 +352,9 @@ Interactive. The real screens, in motion: pause, step through them, or open them
 
 URL: https://checkin.web.ap.it/docs/requirements/
 
-PHP 8.4.1+ with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, even locally: Web…
+PHP 8.6 (8.4.1 or newer) with opensslA database (SQLite is fine locally; MySQL/PostgreSQL in production)Node 20.19+ or 22.12+ to build the assetsHTTPS, eve…
 
-PHP 8.4.1+ with openssl
+PHP 8.6 (8.4.1 or newer) with openssl
 A database (SQLite is fine locally; MySQL/PostgreSQL in production)
 Node 20.19+ or 22.12+ to build the assets
 HTTPS, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: herd secure checkin.

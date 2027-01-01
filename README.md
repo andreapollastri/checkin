@@ -92,7 +92,7 @@ Read [docs/architecture.md](docs/architecture.md) for the full picture and the r
 
 ## Requirements
 
-- PHP 8.4.1+ with `openssl`
+- PHP 8.6 (8.4.1 or newer) with `openssl`
 - A database (SQLite is fine locally; MySQL/PostgreSQL in production)
 - Node 20.19+ or 22.12+ to build the assets
 - **HTTPS**, even locally: WebAuthn (passkeys and security keys) only works in a secure context. With Laravel Herd: `herd secure checkin`.
